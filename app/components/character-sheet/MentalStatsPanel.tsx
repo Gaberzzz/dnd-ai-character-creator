@@ -15,8 +15,10 @@ interface MentalStatsPanelProps {
   handleCharacterChange: (key: keyof CharacterData, value: any) => void;
   handleRollAbilityCheck: (abilityName: string, modifier: string) => void;
   handleSkillChange: (skillName: string, proficient: boolean) => void;
+  handleSkillBonusChange: (skillName: string, bonus: number) => void;
   handleRollSkillCheck: (skillName: string, modifier: string) => void;
   handleSavingThrowChange: (name: string, proficient: boolean) => void;
+  handleSavingThrowBonusChange: (name: string, bonus: number) => void;
   handleRollSavingThrow: (throwName: string, modifier: string) => void;
 }
 
@@ -33,8 +35,10 @@ export default function MentalStatsPanel({
   handleCharacterChange,
   handleRollAbilityCheck,
   handleSkillChange,
+  handleSkillBonusChange,
   handleRollSkillCheck,
   handleSavingThrowChange,
+  handleSavingThrowBonusChange,
   handleRollSavingThrow,
 }: MentalStatsPanelProps) {
   return (
@@ -46,8 +50,10 @@ export default function MentalStatsPanel({
       handleCharacterChange={handleCharacterChange}
       handleRollAbilityCheck={handleRollAbilityCheck}
       handleSkillChange={handleSkillChange}
+      handleSkillBonusChange={handleSkillBonusChange}
       handleRollSkillCheck={handleRollSkillCheck}
       handleSavingThrowChange={handleSavingThrowChange}
+      handleSavingThrowBonusChange={handleSavingThrowBonusChange}
       handleRollSavingThrow={handleRollSavingThrow}
     />
   );

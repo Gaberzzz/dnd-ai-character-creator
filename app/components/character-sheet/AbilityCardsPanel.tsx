@@ -24,8 +24,10 @@ interface AbilityCardsPanelProps {
   handleCharacterChange: (key: keyof CharacterData, value: any) => void;
   handleRollAbilityCheck: (abilityName: string, modifier: string) => void;
   handleSkillChange: (skillName: string, proficient: boolean) => void;
+  handleSkillBonusChange: (skillName: string, bonus: number) => void;
   handleRollSkillCheck: (skillName: string, modifier: string) => void;
   handleSavingThrowChange: (name: string, proficient: boolean) => void;
+  handleSavingThrowBonusChange: (name: string, bonus: number) => void;
   handleRollSavingThrow: (throwName: string, modifier: string) => void;
 }
 
@@ -41,8 +43,10 @@ export default function AbilityCardsPanel({
   handleCharacterChange,
   handleRollAbilityCheck,
   handleSkillChange,
+  handleSkillBonusChange,
   handleRollSkillCheck,
   handleSavingThrowChange,
+  handleSavingThrowBonusChange,
   handleRollSavingThrow,
 }: AbilityCardsPanelProps) {
   return (
@@ -103,7 +107,15 @@ export default function AbilityCardsPanel({
                   <span className={`text-xs font-bold group-hover:text-orange-200 transition-colors ${subHeadingText}`}>
                     {savingThrow.value}
                   </span>
-                  {!isEditing && (
+                  {isEditing ? (
+                    <input
+                      type="number"
+                      value={savingThrow.bonus ?? 0}
+                      onChange={(e) => handleSavingThrowBonusChange(ability.savingThrowKey, parseInt(e.target.value) || 0)}
+                      className={`w-10 text-center text-xs ${inputAccent}`}
+                      title="Manual bonus/penalty"
+                    />
+                  ) : (
                     <button
                       onClick={() => handleRollSavingThrow(ability.savingThrowKey, savingThrow.value)}
                       className={btnDice}
@@ -135,7 +147,15 @@ export default function AbilityCardsPanel({
                     <span className={`text-xs font-bold group-hover:text-orange-200 transition-colors ${subHeadingText}`}>
                       {skillData.value}
                     </span>
-                    {!isEditing && (
+                    {isEditing ? (
+                      <input
+                        type="number"
+                        value={skillData.bonus ?? 0}
+                        onChange={(e) => handleSkillBonusChange(skillKey, parseInt(e.target.value) || 0)}
+                        className={`w-10 text-center text-xs ${inputAccent}`}
+                        title="Manual bonus/penalty"
+                      />
+                    ) : (
                       <button
                         onClick={() => handleRollSkillCheck(displayName, skillData.value)}
                         className={btnDice}

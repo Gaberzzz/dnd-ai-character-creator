@@ -2,7 +2,7 @@ import { X } from 'lucide-react';
 import SpellEntry from '~/components/SpellEntry';
 import type { CharacterData } from '~/types/character';
 import { getSpellAttackType, hasVariableDamage, detectHealingSpell, getHealingSpell, extractHealingFormulaFromDescription } from '~/utils/spellAttackConfig';
-import { calculateSpellSlots, SPELL_LEVEL_LABELS } from '~/utils/characterUtils';
+import { calculateSpellSlots, calculateSorceryPoints, SPELL_LEVEL_LABELS } from '~/utils/characterUtils';
 import { cardBgAlt, cardBorder, headingText, subHeadingText, labelText, inputBase, inputAccent, btnSmall, checkboxAccent, divider } from '~/utils/theme';
 
 interface SpellsTabProps {
@@ -16,6 +16,7 @@ interface SpellsTabProps {
   handleRollDamage: (weaponName: string, damageFormula: string, diceSides?: number) => void;
   handleRollHealing: (spellName: string, healingFormula: string, applyModifier: boolean) => void;
   handleSpellSlotChange: (key: string, delta: number) => void;
+  handleSorceryPointChange: (delta: number) => void;
 }
 
 function SpellSlotPips({
@@ -59,9 +60,12 @@ export default function SpellsTab({
   handleRollDamage,
   handleRollHealing,
   handleSpellSlotChange,
+  handleSorceryPointChange,
 }: SpellsTabProps) {
   const { slots, warlockSlots } = calculateSpellSlots(character);
   const usedSlots = character.usedSpellSlots || {};
+  const totalSorceryPoints = calculateSorceryPoints(character);
+  const usedSorceryPoints = character.usedSorceryPoints || 0;
 
   const hasAnySlots = slots.some(s => s > 0) || !!warlockSlots;
 
@@ -152,6 +156,45 @@ export default function SpellsTab({
                 </div>
               );
             })()}
+          </div>
+        </div>
+      )}
+
+      {/* Sorcery Points Tracker */}
+      {totalSorceryPoints > 0 && (
+        <div className={`${cardBgAlt} rounded-lg p-3 space-y-2`}>
+          <h4 className={`text-sm font-semibold ${subHeadingText}`}>Sorcery Points</h4>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1 flex-wrap">
+              {Array.from({ length: totalSorceryPoints }).map((_, i) => {
+                const isUsed = i < usedSorceryPoints;
+                return (
+                  <button
+                    key={i}
+                    onClick={() => handleSorceryPointChange(isUsed ? -1 : 1)}
+                    title={isUsed ? 'Restore point' : 'Spend point'}
+                    className={`w-4 h-4 rounded-full border transition-colors ${
+                      isUsed
+                        ? 'bg-purple-500 border-purple-400'
+                        : 'bg-gray-700 border-gray-500 hover:border-purple-400'
+                    }`}
+                  />
+                );
+              })}
+            </div>
+            <span className={`text-xs ${labelText}`}>{usedSorceryPoints}/{totalSorceryPoints}</span>
+            <div className="flex gap-1 ml-auto">
+              <button
+                onClick={() => handleSorceryPointChange(-1)}
+                disabled={usedSorceryPoints === 0}
+                className="w-5 h-5 rounded bg-gray-600 hover:bg-gray-500 text-gray-300 text-xs disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center"
+              >−</button>
+              <button
+                onClick={() => handleSorceryPointChange(1)}
+                disabled={usedSorceryPoints >= totalSorceryPoints}
+                className="w-5 h-5 rounded bg-gray-600 hover:bg-gray-500 text-gray-300 text-xs disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center"
+              >+</button>
+            </div>
           </div>
         </div>
       )}

@@ -19,8 +19,10 @@ interface LeftStatsPanelProps {
   handleCharacterChange: (key: keyof CharacterData, value: any) => void;
   handleRollAbilityCheck: (abilityName: string, modifier: string) => void;
   handleSkillChange: (skillName: string, proficient: boolean) => void;
+  handleSkillBonusChange: (skillName: string, bonus: number) => void;
   handleRollSkillCheck: (skillName: string, modifier: string) => void;
   handleSavingThrowChange: (name: string, proficient: boolean) => void;
+  handleSavingThrowBonusChange: (name: string, bonus: number) => void;
   handleRollSavingThrow: (throwName: string, modifier: string) => void;
   parseModifier: (modString: string) => number;
   handleSpendHitDie: (dieSides: number) => void;
@@ -40,8 +42,10 @@ export default function LeftStatsPanel({
   handleCharacterChange,
   handleRollAbilityCheck,
   handleSkillChange,
+  handleSkillBonusChange,
   handleRollSkillCheck,
   handleSavingThrowChange,
+  handleSavingThrowBonusChange,
   handleRollSavingThrow,
   parseModifier,
   handleSpendHitDie,
@@ -153,8 +157,10 @@ export default function LeftStatsPanel({
         handleCharacterChange={handleCharacterChange}
         handleRollAbilityCheck={handleRollAbilityCheck}
         handleSkillChange={handleSkillChange}
+        handleSkillBonusChange={handleSkillBonusChange}
         handleRollSkillCheck={handleRollSkillCheck}
         handleSavingThrowChange={handleSavingThrowChange}
+        handleSavingThrowBonusChange={handleSavingThrowBonusChange}
         handleRollSavingThrow={handleRollSavingThrow}
       />
     </div>

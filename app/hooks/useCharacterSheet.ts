@@ -8,6 +8,9 @@ import {
   getHitDiceByClass,
   CLASS_HIT_DICE,
   calculateSpellSlots,
+  calculateSorceryPoints,
+  abilityToSkills,
+  skillToAbility,
 } from '~/utils/characterUtils';
 import {
   rollAbilityCheck,
@@ -89,16 +92,62 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
     return Object.entries(character.skills).sort(([a], [b]) => a.localeCompare(b));
   }, [character.skills]);
 
+  // Lookup tables for ability score recalculation
+  const abilityKeyToName: Record<string, string> = {
+    strength: 'Strength', dexterity: 'Dexterity', constitution: 'Constitution',
+    intelligence: 'Intelligence', wisdom: 'Wisdom', charisma: 'Charisma',
+  };
+  const abilityAbbrevToKey: Record<string, string> = {
+    STR: 'strength', DEX: 'dexterity', CON: 'constitution',
+    INT: 'intelligence', WIS: 'wisdom', CHA: 'charisma',
+  };
+  const formatMod = (n: number) => n >= 0 ? `+${n}` : `${n}`;
+
   // Character change handlers
   const handleCharacterChange = (key: keyof CharacterData, value: any) => {
-    setCharacter(prev => ({ ...prev, [key]: value }));
+    const abilityName = abilityKeyToName[key as string];
+    if (abilityName) {
+      setCharacter(prev => {
+        const pb = calculateProficiencyBonus(calculateTotalLevel(prev));
+        const newMod = calculateModifier(parseInt(value) || 0);
+
+        const newSkills = { ...prev.skills };
+        for (const skillName of abilityToSkills[abilityName] ?? []) {
+          if (newSkills[skillName]) {
+            const sk = newSkills[skillName];
+            const total = newMod + (sk.proficient ? pb : 0) + (sk.bonus || 0);
+            newSkills[skillName] = { ...sk, value: formatMod(total) };
+          }
+        }
+
+        // savingThrowKey uses lowercase (e.g. 'dexterity'), not the capitalized abilityName
+        const newSavingThrows = { ...prev.savingThrows };
+        const stKey = abilityName.toLowerCase();
+        if (newSavingThrows[stKey]) {
+          const st = newSavingThrows[stKey];
+          const total = newMod + (st.proficient ? pb : 0) + (st.bonus || 0);
+          newSavingThrows[stKey] = { ...st, value: formatMod(total) };
+        }
+
+        return { ...prev, [key]: value, skills: newSkills, savingThrows: newSavingThrows };
+      });
+    } else {
+      setCharacter(prev => ({ ...prev, [key]: value }));
+    }
   };
 
   const handleSkillChange = (skillName: string, proficient: boolean) => {
-    setCharacter(prev => ({
-      ...prev,
-      skills: { ...prev.skills, [skillName]: { ...prev.skills[skillName], proficient } },
-    }));
+    setCharacter(prev => {
+      const abilityKey = abilityAbbrevToKey[skillToAbility[skillName]] as keyof CharacterData;
+      const mod = abilityKey ? calculateModifier(parseInt(prev[abilityKey] as string) || 0) : 0;
+      const pb = calculateProficiencyBonus(calculateTotalLevel(prev));
+      const bonus = prev.skills[skillName]?.bonus || 0;
+      const total = mod + (proficient ? pb : 0) + bonus;
+      return {
+        ...prev,
+        skills: { ...prev.skills, [skillName]: { ...prev.skills[skillName], proficient, value: formatMod(total) } },
+      };
+    });
   };
 
   const handleSkillValueChange = (skillName: string, value: string) => {
@@ -109,10 +158,17 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
   };
 
   const handleSavingThrowChange = (name: string, proficient: boolean) => {
-    setCharacter(prev => ({
-      ...prev,
-      savingThrows: { ...prev.savingThrows, [name]: { ...prev.savingThrows[name], proficient } },
-    }));
+    setCharacter(prev => {
+      const abilityKey = name.toLowerCase() as keyof CharacterData;
+      const mod = calculateModifier(parseInt(prev[abilityKey] as string) || 0);
+      const pb = calculateProficiencyBonus(calculateTotalLevel(prev));
+      const bonus = prev.savingThrows[name]?.bonus || 0;
+      const total = mod + (proficient ? pb : 0) + bonus;
+      return {
+        ...prev,
+        savingThrows: { ...prev.savingThrows, [name]: { ...prev.savingThrows[name], proficient, value: formatMod(total) } },
+      };
+    });
   };
 
   const handleSavingThrowValueChange = (name: string, value: string) => {
@@ -120,6 +176,36 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
       ...prev,
       savingThrows: { ...prev.savingThrows, [name]: { ...prev.savingThrows[name], value } },
     }));
+  };
+
+  const handleSkillBonusChange = (skillName: string, bonus: number) => {
+    setCharacter(prev => {
+      const sk = prev.skills[skillName];
+      if (!sk) return prev;
+      const abilityKey = abilityAbbrevToKey[skillToAbility[skillName]] as keyof CharacterData;
+      const mod = abilityKey ? calculateModifier(parseInt(prev[abilityKey] as string) || 0) : 0;
+      const pb = calculateProficiencyBonus(calculateTotalLevel(prev));
+      const total = mod + (sk.proficient ? pb : 0) + bonus;
+      return {
+        ...prev,
+        skills: { ...prev.skills, [skillName]: { ...sk, bonus, value: formatMod(total) } },
+      };
+    });
+  };
+
+  const handleSavingThrowBonusChange = (name: string, bonus: number) => {
+    setCharacter(prev => {
+      const st = prev.savingThrows[name];
+      if (!st) return prev;
+      const abilityKey = name.toLowerCase() as keyof CharacterData;
+      const mod = calculateModifier(parseInt(prev[abilityKey] as string) || 0);
+      const pb = calculateProficiencyBonus(calculateTotalLevel(prev));
+      const total = mod + (st.proficient ? pb : 0) + bonus;
+      return {
+        ...prev,
+        savingThrows: { ...prev.savingThrows, [name]: { ...st, bonus, value: formatMod(total) } },
+      };
+    });
   };
 
   const handleAttackChange = (index: number, key: 'name' | 'atkBonus' | 'damage', value: string) => {
@@ -268,6 +354,7 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
       temporaryHitPoints: '0',
       spentHitDice: {},
       usedSpellSlots: {},
+      usedSorceryPoints: 0,
     }));
   };
 
@@ -281,6 +368,15 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
       const current = (prev.usedSpellSlots || {})[key] || 0;
       const next = Math.max(0, Math.min(total, current + delta));
       return { ...prev, usedSpellSlots: { ...(prev.usedSpellSlots || {}), [key]: next } };
+    });
+  };
+
+  const handleSorceryPointChange = (delta: number) => {
+    const total = calculateSorceryPoints(character);
+    setCharacter(prev => {
+      const current = prev.usedSorceryPoints || 0;
+      const next = Math.max(0, Math.min(total, current + delta));
+      return { ...prev, usedSorceryPoints: next };
     });
   };
 
@@ -425,8 +521,10 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
     handleCharacterChange,
     handleSkillChange,
     handleSkillValueChange,
+    handleSkillBonusChange,
     handleSavingThrowChange,
     handleSavingThrowValueChange,
+    handleSavingThrowBonusChange,
     handleAttackChange,
     handleSpellChange,
     handleAddSpell,
@@ -454,6 +552,7 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
     handleLongRest,
     handleSpendHitDie,
     handleSpellSlotChange,
+    handleSorceryPointChange,
     exportToPDF,
     exportToJSON,
     importFromJSON,

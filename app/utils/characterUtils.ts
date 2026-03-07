@@ -244,6 +244,21 @@ export const calculateSpellSlots = (character: CharacterData): SpellSlotInfo => 
 
 export const SPELL_LEVEL_LABELS = ['1st','2nd','3rd','4th','5th','6th','7th','8th','9th'];
 
+function getBloodwellVialBonus(equipment: string): number {
+  const match = equipment.toLowerCase().match(/bloodwell vial\s*\+(\d)/);
+  return match ? parseInt(match[1]) : 0;
+}
+
+export const calculateSorceryPoints = (character: CharacterData): number => {
+  const normalized = normalizeCharacterData(character);
+  const sorcerer = (normalized.classes || []).find(
+    cls => cls.name.toLowerCase().trim() === 'sorcerer'
+  );
+  if (!sorcerer || sorcerer.level < 2) return 0;
+  const bonus = getBloodwellVialBonus(character.equipment || '');
+  return sorcerer.level + bonus;
+};
+
 export const skillToAbility: Record<string, string> = {
   acrobatics: 'DEX',
   animalHandling: 'WIS',

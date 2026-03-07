@@ -58,8 +58,8 @@ export interface CharacterData {
     atkBonus: string;
     damage: string;
   }>;
-  skills: { [key: string]: { proficient: boolean; value: string } };
-  savingThrows: { [key: string]: { proficient: boolean; value: string } };
+  skills: { [key: string]: { proficient: boolean; value: string; bonus?: number } };
+  savingThrows: { [key: string]: { proficient: boolean; value: string; bonus?: number } };
   cantrips: Array<{
     name: string;
     level: string;
@@ -98,6 +98,7 @@ export interface CharacterData {
   spellSaveDC: string;
   spellAttackBonus: string;
   usedSpellSlots?: { [level: string]: number };
+  usedSorceryPoints?: number;
   cp: string;
   sp: string;
   ep: string;

@@ -77,8 +77,10 @@ export default function CharacterSheet({ character: initialCharacter, onBack, on
               handleCharacterChange={sheet.handleCharacterChange}
               handleRollAbilityCheck={sheet.handleRollAbilityCheck}
               handleSkillChange={sheet.handleSkillChange}
+              handleSkillBonusChange={sheet.handleSkillBonusChange}
               handleRollSkillCheck={sheet.handleRollSkillCheck}
               handleSavingThrowChange={sheet.handleSavingThrowChange}
+              handleSavingThrowBonusChange={sheet.handleSavingThrowBonusChange}
               handleRollSavingThrow={sheet.handleRollSavingThrow}
               parseModifier={sheet.parseModifier}
               handleSpendHitDie={sheet.handleSpendHitDie}
@@ -94,8 +96,10 @@ export default function CharacterSheet({ character: initialCharacter, onBack, on
               handleCharacterChange={sheet.handleCharacterChange}
               handleRollAbilityCheck={sheet.handleRollAbilityCheck}
               handleSkillChange={sheet.handleSkillChange}
+              handleSkillBonusChange={sheet.handleSkillBonusChange}
               handleRollSkillCheck={sheet.handleRollSkillCheck}
               handleSavingThrowChange={sheet.handleSavingThrowChange}
+              handleSavingThrowBonusChange={sheet.handleSavingThrowBonusChange}
               handleRollSavingThrow={sheet.handleRollSavingThrow}
             />
           </div>
@@ -154,6 +158,7 @@ export default function CharacterSheet({ character: initialCharacter, onBack, on
                     handleRollDamage={sheet.handleRollDamage}
                     handleRollHealing={sheet.handleRollHealing}
                     handleSpellSlotChange={sheet.handleSpellSlotChange}
+                    handleSorceryPointChange={sheet.handleSorceryPointChange}
                   />
                 )}
                 {sheet.activeTab === 'inventory' && (
