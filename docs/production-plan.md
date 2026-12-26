@@ -25,7 +25,7 @@ Before the first step, run `/speckit-constitution` once. Suggested principles ar
 | ---- | --------------------------------------- | ---------- | ----------- |
 | 0    | Revoke the leaked OpenRouter key        | none       | In progress |
 | 1    | Repo cleanup                            | none       | In review   |
-| 2    | CI merge gate                           | 1          | Not started |
+| 2    | CI merge gate                           | 1          | In review   |
 | 3    | Host on Cloudflare Workers              | 1          | Not started |
 | 4    | Protect the OpenRouter key and the bill | 3          | Not started |
 | 5    | Health check and alerts                 | 3          | Not started |
