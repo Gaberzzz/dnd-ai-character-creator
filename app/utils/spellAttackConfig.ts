@@ -66,7 +66,7 @@ export const OFFENSIVE_SPELLS: Record<string, SpellAttackConfig> = {
     damageDice: '1d6',
     saveType: 'DEX',
   },
-  'thunderwave': {
+  thunderwave: {
     name: 'Thunderwave',
     attackType: 'save',
     damageDice: '2d8',
@@ -129,13 +129,13 @@ export const OFFENSIVE_SPELLS: Record<string, SpellAttackConfig> = {
   },
 
   // 2nd Level - Saving Throw
-  'fireball': {
+  fireball: {
     name: 'Fireball',
     attackType: 'save',
     damageDice: '8d6',
     saveType: 'DEX',
   },
-  'shatter': {
+  shatter: {
     name: 'Shatter',
     attackType: 'save',
     damageDice: '3d8',
@@ -201,9 +201,7 @@ export function hasVariableDamage(spellName: string): boolean {
 /**
  * Get variable damage options for a spell
  */
-export function getVariableDamageOptions(
-  spellName: string
-): VariableDamageOption[] {
+export function getVariableDamageOptions(spellName: string): VariableDamageOption[] {
   const config = getSpellAttackType(spellName);
   return config.variableDamage || [];
 }
@@ -257,7 +255,7 @@ export const HEALING_SPELLS: Record<string, HealingSpellConfig> = {
     healingDice: '0',
     appliesAbilityModifier: false, // No dice roll
   },
-  'regenerate': {
+  regenerate: {
     name: 'Regenerate',
     healingDice: '4',
     appliesAbilityModifier: false, // Fixed 4 HP at start of turn
@@ -267,7 +265,7 @@ export const HEALING_SPELLS: Record<string, HealingSpellConfig> = {
     healingDice: '1d4',
     appliesAbilityModifier: true,
   },
-  'heal': {
+  heal: {
     name: 'Heal',
     healingDice: '70',
     appliesAbilityModifier: false, // Fixed amount
@@ -280,10 +278,10 @@ export const HEALING_SPELLS: Record<string, HealingSpellConfig> = {
  */
 export function detectHealingSpell(
   spellName: string,
-  description?: string
+  description?: string,
 ): { isHealing: boolean; appliesModifier: boolean } {
   const normalizedName = spellName.toLowerCase().trim();
-  
+
   // Check hardcoded healing spells first
   const healingConfig = HEALING_SPELLS[normalizedName];
   if (healingConfig) {
@@ -296,16 +294,30 @@ export function detectHealingSpell(
   // Auto-detect from description with keywords
   if (description) {
     const lowerDesc = description.toLowerCase();
-    
+
     // Keywords that indicate healing without ability modifier
-    const noModifierKeywords = ['regenerate', 'restore', 'cure disease', 'lesser restoration', 'greater restoration', 'remove', 'cleanse'];
-    if (noModifierKeywords.some(keyword => lowerDesc.includes(keyword))) {
+    const noModifierKeywords = [
+      'regenerate',
+      'restore',
+      'cure disease',
+      'lesser restoration',
+      'greater restoration',
+      'remove',
+      'cleanse',
+    ];
+    if (noModifierKeywords.some((keyword) => lowerDesc.includes(keyword))) {
       return { isHealing: true, appliesModifier: false };
     }
 
     // Keywords that indicate healing WITH ability modifier
-    const modifierKeywords = ['gain.*hit points', 'restore.*hit points', 'heal', 'regain.*hit points', 'recover.*hit point'];
-    if (modifierKeywords.some(keyword => new RegExp(keyword, 'i').test(lowerDesc))) {
+    const modifierKeywords = [
+      'gain.*hit points',
+      'restore.*hit points',
+      'heal',
+      'regain.*hit points',
+      'recover.*hit point',
+    ];
+    if (modifierKeywords.some((keyword) => new RegExp(keyword, 'i').test(lowerDesc))) {
       return { isHealing: true, appliesModifier: true };
     }
   }
@@ -327,15 +339,17 @@ export function getHealingSpell(spellName: string): HealingSpellConfig | null {
  */
 export function extractHealingFormulaFromDescription(description?: string): string | null {
   if (!description) return null;
-  
+
   // Match patterns like "1d4", "2d8+3", "1d4+WIS modifier", etc.
-  const match = description.match(/(\d+)d(\d+)(?:\s*\+\s*(?:your\s+)?(\w+(?:\s+modifier)?|Wisdom(?:\s+modifier)?|Intelligence(?:\s+modifier)?|Charisma(?:\s+modifier)?))?/i);
-  
+  const match = description.match(
+    /(\d+)d(\d+)(?:\s*\+\s*(?:your\s+)?(\w+(?:\s+modifier)?|Wisdom(?:\s+modifier)?|Intelligence(?:\s+modifier)?|Charisma(?:\s+modifier)?))?/i,
+  );
+
   if (match) {
     const diceCount = match[1];
     const diceSides = match[2];
     return `${diceCount}d${diceSides}`;
   }
-  
+
   return null;
 }

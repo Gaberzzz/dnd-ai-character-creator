@@ -1,7 +1,17 @@
 import { Dice5 } from 'lucide-react';
 import type { CharacterData } from '~/types/character';
 import { abilityToSkills } from '~/utils/characterUtils';
-import { card, headingText, subHeadingText, labelText, bodyText, inputAccent, checkboxAccent, btnDice, divider } from '~/utils/theme';
+import {
+  card,
+  headingText,
+  subHeadingText,
+  labelText,
+  bodyText,
+  inputAccent,
+  checkboxAccent,
+  btnDice,
+  divider,
+} from '~/utils/theme';
 
 export interface AbilityDef {
   name: string;
@@ -98,26 +108,37 @@ export default function AbilityCardsPanel({
                 <input
                   type="checkbox"
                   checked={savingThrow.proficient}
-                  onChange={(e) => handleSavingThrowChange(ability.savingThrowKey, e.target.checked)}
+                  onChange={(e) =>
+                    handleSavingThrowChange(ability.savingThrowKey, e.target.checked)
+                  }
                   disabled={!isEditing}
                   className={checkboxAccent}
                 />
                 <span className={`text-xs flex-1 font-medium ${bodyText}`}>Saving Throw</span>
                 <div className="flex items-center gap-1">
-                  <span className={`text-xs font-bold group-hover:text-orange-200 transition-colors ${subHeadingText}`}>
+                  <span
+                    className={`text-xs font-bold group-hover:text-orange-200 transition-colors ${subHeadingText}`}
+                  >
                     {savingThrow.value}
                   </span>
                   {isEditing ? (
                     <input
                       type="number"
                       value={savingThrow.bonus ?? 0}
-                      onChange={(e) => handleSavingThrowBonusChange(ability.savingThrowKey, parseInt(e.target.value) || 0)}
+                      onChange={(e) =>
+                        handleSavingThrowBonusChange(
+                          ability.savingThrowKey,
+                          parseInt(e.target.value) || 0,
+                        )
+                      }
                       className={`w-10 text-center text-xs ${inputAccent}`}
                       title="Manual bonus/penalty"
                     />
                   ) : (
                     <button
-                      onClick={() => handleRollSavingThrow(ability.savingThrowKey, savingThrow.value)}
+                      onClick={() =>
+                        handleRollSavingThrow(ability.savingThrowKey, savingThrow.value)
+                      }
                       className={btnDice}
                       title={`Roll ${ability.name} Save`}
                     >
@@ -144,14 +165,18 @@ export default function AbilityCardsPanel({
                   />
                   <span className={`text-xs flex-1 ${bodyText}`}>{displayName}</span>
                   <div className="flex items-center gap-1">
-                    <span className={`text-xs font-bold group-hover:text-orange-200 transition-colors ${subHeadingText}`}>
+                    <span
+                      className={`text-xs font-bold group-hover:text-orange-200 transition-colors ${subHeadingText}`}
+                    >
                       {skillData.value}
                     </span>
                     {isEditing ? (
                       <input
                         type="number"
                         value={skillData.bonus ?? 0}
-                        onChange={(e) => handleSkillBonusChange(skillKey, parseInt(e.target.value) || 0)}
+                        onChange={(e) =>
+                          handleSkillBonusChange(skillKey, parseInt(e.target.value) || 0)
+                        }
                         className={`w-10 text-center text-xs ${inputAccent}`}
                         title="Manual bonus/penalty"
                       />

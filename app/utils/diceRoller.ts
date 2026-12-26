@@ -50,10 +50,7 @@ export function calculateProficiencyBonus(level: number): number {
  * Calculate spell save DC dynamically
  * Formula: 8 + ability modifier + proficiency bonus
  */
-export function calculateSpellSaveDC(
-  abilityScore: number,
-  proficiencyBonus: number
-): number {
+export function calculateSpellSaveDC(abilityScore: number, proficiencyBonus: number): number {
   const abilityMod = calculateAbilityModifier(abilityScore);
   return 8 + abilityMod + proficiencyBonus;
 }
@@ -62,10 +59,7 @@ export function calculateSpellSaveDC(
  * Calculate spell attack bonus dynamically
  * Formula: ability modifier + proficiency bonus
  */
-export function calculateSpellAttackBonus(
-  abilityScore: number,
-  proficiencyBonus: number
-): number {
+export function calculateSpellAttackBonus(abilityScore: number, proficiencyBonus: number): number {
   const abilityMod = calculateAbilityModifier(abilityScore);
   return abilityMod + proficiencyBonus;
 }
@@ -103,7 +97,10 @@ export function parseDamageFormula(formula: string): {
   let normalized = formula.replace(/\s/g, '').toLowerCase();
 
   // Remove damage type suffix (piercing, slashing, bludgeoning, fire, cold, etc.)
-  normalized = normalized.replace(/(piercing|slashing|bludgeoning|fire|cold|acid|poison|psychic|radiant|necrotic|force|thunder|lightning)$/, '');
+  normalized = normalized.replace(
+    /(piercing|slashing|bludgeoning|fire|cold|acid|poison|psychic|radiant|necrotic|force|thunder|lightning)$/,
+    '',
+  );
 
   // Match patterns like "1d8+2", "2d6-1", "1d20+3"
   const match = normalized.match(/^(\d+)d(\d+)([\+\-])(\d+)$/);
@@ -136,10 +133,7 @@ export function parseDamageFormula(formula: string): {
 /**
  * Roll for an ability check (d20 + modifier)
  */
-export function rollAbilityCheck(
-  abilityName: string,
-  modifier: number
-): RollResult {
+export function rollAbilityCheck(abilityName: string, modifier: number): RollResult {
   const rolls = [rollDice(20)];
   const total = rolls[0] + modifier;
 
@@ -159,10 +153,7 @@ export function rollAbilityCheck(
 /**
  * Roll for a saving throw (d20 + modifier)
  */
-export function rollSavingThrow(
-  throwName: string,
-  modifier: number
-): RollResult {
+export function rollSavingThrow(throwName: string, modifier: number): RollResult {
   const rolls = [rollDice(20)];
   const total = rolls[0] + modifier;
 
@@ -182,10 +173,7 @@ export function rollSavingThrow(
 /**
  * Roll for a skill check (d20 + modifier)
  */
-export function rollSkillCheck(
-  skillName: string,
-  modifier: number
-): RollResult {
+export function rollSkillCheck(skillName: string, modifier: number): RollResult {
   const rolls = [rollDice(20)];
   const total = rolls[0] + modifier;
 
@@ -205,10 +193,7 @@ export function rollSkillCheck(
 /**
  * Roll for attack (d20 + attack bonus)
  */
-export function rollAttack(
-  weaponName: string,
-  attackBonus: number
-): RollResult {
+export function rollAttack(weaponName: string, attackBonus: number): RollResult {
   const rolls = [rollDice(20)];
   const total = rolls[0] + attackBonus;
 
@@ -232,11 +217,9 @@ export function rollAttack(
 export function rollDamage(
   weaponName: string,
   damageFormula: string,
-  overrideDiceSides?: number
+  overrideDiceSides?: number,
 ): RollResult {
-  let { diceCount, diceSides, modifier } = parseDamageFormula(
-    damageFormula
-  );
+  let { diceCount, diceSides, modifier } = parseDamageFormula(damageFormula);
 
   // Override dice sides if provided (e.g., for variable damage cantrips)
   if (overrideDiceSides !== undefined) {
@@ -249,11 +232,7 @@ export function rollDamage(
 
   const rollsBreakdown = rolls.join(' + ');
   const modifierPart =
-    modifier > 0
-      ? ` + ${modifier}`
-      : modifier < 0
-        ? ` - ${Math.abs(modifier)}`
-        : '';
+    modifier > 0 ? ` + ${modifier}` : modifier < 0 ? ` - ${Math.abs(modifier)}` : '';
 
   // Update formula if dice sides were overridden
   const displayFormula =
@@ -281,11 +260,9 @@ export function rollDamage(
 export function rollHealing(
   spellName: string,
   healingFormula: string,
-  abilityModifier: number = 0
+  abilityModifier: number = 0,
 ): RollResult {
-  let { diceCount, diceSides, modifier } = parseDamageFormula(
-    healingFormula
-  );
+  let { diceCount, diceSides, modifier } = parseDamageFormula(healingFormula);
 
   // For healing, the ability modifier is added to the parsed modifier
   // (or replaces it if there was no modifier in the formula)
@@ -299,11 +276,7 @@ export function rollHealing(
 
   const rollsBreakdown = rolls.join(' + ');
   const modifierPart =
-    modifier > 0
-      ? ` + ${modifier}`
-      : modifier < 0
-        ? ` - ${Math.abs(modifier)}`
-        : '';
+    modifier > 0 ? ` + ${modifier}` : modifier < 0 ? ` - ${Math.abs(modifier)}` : '';
 
   return {
     id: generateId(),
@@ -339,7 +312,8 @@ export function rollCustomFormula(formula: string): RollResult | null {
   const total = rollTotal + modifier;
 
   const rollsBreakdown = rolls.length === 1 ? `${rolls[0]}` : rolls.join(' + ');
-  const modifierPart = modifier > 0 ? ` + ${modifier}` : modifier < 0 ? ` - ${Math.abs(modifier)}` : '';
+  const modifierPart =
+    modifier > 0 ? ` + ${modifier}` : modifier < 0 ? ` - ${Math.abs(modifier)}` : '';
   const displayFormula = `${diceCount === 1 ? '' : diceCount}d${diceSides}${modifier >= 0 && match[3] ? '+' + modifier : modifier < 0 ? modifier : ''}`;
 
   return {

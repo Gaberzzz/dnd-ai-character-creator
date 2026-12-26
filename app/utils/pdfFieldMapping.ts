@@ -97,7 +97,7 @@ interface CharacterSheetData {
   'Check Box 40'?: boolean;
   Persuasion?: string;
   SleightofHand?: string;
-  'CHamod'?: string;
+  CHamod?: string;
   Survival?: string;
   AttacksSpellcasting?: string;
   Passive?: string;
@@ -179,9 +179,10 @@ export function mapCharacterToPDF(character: CharacterData): CharacterSheetData 
   let classLevelDisplay = '';
   if (character.classes && Array.isArray(character.classes) && character.classes.length > 0) {
     const totalLevel = character.classes.reduce((sum, c) => sum + c.level, 0);
-    classLevelDisplay = character.classes
-      .map(c => `${c.name}${c.subclass ? ` (${c.subclass})` : ''} ${c.level}`)
-      .join(' / ') + ` • Level ${totalLevel}`;
+    classLevelDisplay =
+      character.classes
+        .map((c) => `${c.name}${c.subclass ? ` (${c.subclass})` : ''} ${c.level}`)
+        .join(' / ') + ` • Level ${totalLevel}`;
   } else {
     classLevelDisplay = `${character.class}${character.subclass ? ` (${character.subclass})` : ''} ${character.level || ''}`;
   }
@@ -283,15 +284,13 @@ export function mapCharacterToPDF(character: CharacterData): CharacterSheetData 
   data.Flaws = truncate(character.flaws, 500);
 
   // Features & Equipment - Format features array with descriptions
-  const featuresText = character.features
-    .map((f) => `${f.name}: ${f.description}`)
-    .join('\n\n');
+  const featuresText = character.features.map((f) => `${f.name}: ${f.description}`).join('\n\n');
   data['Features and Traits'] = truncate(featuresText, 1000);
   data.Equipment = truncate(character.equipment, 1000);
 
   // Passive Wisdom (Perception) = 10 + WIS mod + Perception skill modifier (if proficient)
   const wisdomMod = parseInt(character.wisdomMod) || 0;
-  const perceptionBonus = character.skills.perception?.proficient 
+  const perceptionBonus = character.skills.perception?.proficient
     ? parseInt(character.skills.perception?.value || '0') || 0
     : 0;
   const passiveWisdom = 10 + wisdomMod + perceptionBonus;
@@ -302,16 +301,16 @@ export function mapCharacterToPDF(character: CharacterData): CharacterSheetData 
     .slice(0, 3)
     .map((atk) => `${atk.name} ${atk.atkBonus} ${atk.damage}`)
     .join(' | ');
-  
+
   const spellAttacks = character.spells
     .filter((spell) => spell.name && spell.name.trim())
     .slice(0, 3)
     .map((spell) => `${spell.name} (${character.spellAttackBonus})`)
     .join(' | ');
-  
+
   data.AttacksSpellcasting = truncate(
     [weaponAttacks, spellAttacks].filter(Boolean).join(' | '),
-    500
+    500,
   );
 
   // Spellcasting Info
@@ -425,14 +424,14 @@ export function mapCharacterToPDF2024(character: CharacterData): CharacterSheetD
   // Handle both multiclass and single-class format
   if (character.classes && Array.isArray(character.classes) && character.classes.length > 0) {
     const totalLevel = character.classes.reduce((sum, c) => sum + c.level, 0);
-    data.Class = truncate(character.classes.map(c => c.name).join(' / '), 50);
+    data.Class = truncate(character.classes.map((c) => c.name).join(' / '), 50);
     data.Level = truncate(totalLevel.toString(), 3);
     data.Subclass = truncate(
       character.classes
-        .filter(c => c.subclass)
-        .map(c => c.subclass)
+        .filter((c) => c.subclass)
+        .map((c) => c.subclass)
         .join(' / '),
-      100
+      100,
     );
   } else {
     data.Class = truncate(character.class || '', 50);
@@ -529,20 +528,21 @@ export function mapCharacterToPDF2024(character: CharacterData): CharacterSheetD
 
   // Features & Equipment
   // Combine all feature names and descriptions as plain text for CLASS FEATURES 1
-  const allFeaturesText = character.features
-    .map((f) => `${f.name}: ${f.description}`)
-    .join('\n\n');
+  const allFeaturesText = character.features.map((f) => `${f.name}: ${f.description}`).join('\n\n');
   // Place all features in CLASS FEATURES 1 (plain text)
   data['CLASS FEATURES 1'] = truncate(allFeaturesText, 1000);
   // Optionally, still include class and subclass in CLASS FEATURES 2 for reference
-  data['CLASS FEATURES 2'] = truncate(`${character.class}${character.subclass ? ' / ' + character.subclass : ''}`, 100);
+  data['CLASS FEATURES 2'] = truncate(
+    `${character.class}${character.subclass ? ' / ' + character.subclass : ''}`,
+    100,
+  );
   data['SPECIES TRAITS'] = truncate(allFeaturesText.substring(0, 500), 500);
   data['FEATS'] = truncate(character.featuresAndTraits, 500);
   data.EQUIPMENT = truncate(character.equipment, 1000);
 
   // Passive Wisdom (Perception) = 10 + WIS mod + Perception skill modifier (if proficient)
   const wisdomMod = parseInt(character.wisdomMod) || 0;
-  const perceptionBonus = character.skills.perception?.proficient 
+  const perceptionBonus = character.skills.perception?.proficient
     ? parseInt(character.skills.perception?.value || '0') || 0
     : 0;
   const passiveWisdom = 10 + wisdomMod + perceptionBonus;
@@ -599,7 +599,7 @@ export function mapCharacterToPDF2024(character: CharacterData): CharacterSheetD
   for (let level = 0; level <= 9; level++) {
     const levelSpells = spellsByLevel[level.toString()];
     const baseFieldName = level === 0 ? 'SPELL NAME' : `SPELL NAME${level * 10 - 10}`;
-    
+
     levelSpells.forEach((spellName, i) => {
       const fieldName = i === 0 && level === 0 ? 'SPELL NAME' : `SPELL NAME${spellIndex}`;
       data[fieldName] = truncate(spellName, 255);

@@ -1,5 +1,5 @@
 // app/utils/dnd5e-api.ts
-const DND5E_API_BASE = "https://www.dnd5eapi.co/api";
+const DND5E_API_BASE = 'https://www.dnd5eapi.co/api';
 
 export interface Spell {
   index: string;
@@ -39,19 +39,19 @@ export interface Equipment {
 async function webSearchDnD5e(query: string, apiKey: string): Promise<string | null> {
   try {
     console.log(`🌐 Attempting OpenRouter web search for: "${query}"`);
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
+    const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
       headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${apiKey}`,
-        "HTTP-Referer": "http://localhost:5173",
-        "X-Title": "D&D Character Generator",
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+        'HTTP-Referer': 'http://localhost:5173',
+        'X-Title': 'D&D Character Generator',
       },
       body: JSON.stringify({
-        model: "openai/gpt-4o-mini",
+        model: 'openai/gpt-4o-mini',
         messages: [
           {
-            role: "user",
+            role: 'user',
             content: `Search for official D&D 5e information about "${query}". Provide a brief summary if found.`,
           },
         ],
@@ -62,7 +62,7 @@ async function webSearchDnD5e(query: string, apiKey: string): Promise<string | n
     });
 
     if (!response.ok) {
-      console.error("❌ Web search failed:", response.status);
+      console.error('❌ Web search failed:', response.status);
       return null;
     }
 
@@ -73,7 +73,7 @@ async function webSearchDnD5e(query: string, apiKey: string): Promise<string | n
     }
     return result;
   } catch (error) {
-    console.error("❌ Web search error:", error);
+    console.error('❌ Web search error:', error);
     return null;
   }
 }
@@ -84,10 +84,10 @@ async function webSearchDnD5e(query: string, apiKey: string): Promise<string | n
 export async function searchSpells(
   query: string | undefined,
   options?: { level?: number; school?: string; className?: string },
-  apiKey?: string
+  apiKey?: string,
 ): Promise<Spell[]> {
   if (!query) return [];
-  
+
   try {
     // Try 5e API first
     const response = await fetch(`${DND5E_API_BASE}/spells`);
@@ -98,9 +98,7 @@ export async function searchSpells(
 
     // Filter by name
     const lowerQuery = query.toLowerCase();
-    results = results.filter((spell: any) =>
-      spell.name.toLowerCase().includes(lowerQuery)
-    );
+    results = results.filter((spell: any) => spell.name.toLowerCase().includes(lowerQuery));
 
     // Apply additional filters
     if (options?.level !== undefined) {
@@ -108,14 +106,14 @@ export async function searchSpells(
     }
     if (options?.school) {
       results = results.filter((spell: any) =>
-        spell.school.name.toLowerCase().includes(options.school!.toLowerCase())
+        spell.school.name.toLowerCase().includes(options.school!.toLowerCase()),
       );
     }
 
     // If found in 5e API, return those results
     if (results.length > 0) {
       const detailedSpells = await Promise.all(
-        results.slice(0, 5).map((spell: any) => getSpellDetails(spell.index))
+        results.slice(0, 5).map((spell: any) => getSpellDetails(spell.index)),
       );
       return detailedSpells.filter(Boolean) as Spell[];
     }
@@ -125,24 +123,26 @@ export async function searchSpells(
       console.log(`📚 5e API found no spells for "${query}", trying web search...`);
       const webResult = await webSearchDnD5e(query, apiKey);
       if (webResult) {
-        return [{
-          index: query.toLowerCase().replace(/\s+/g, "-"),
-          name: query,
-          level: options?.level ?? 1,
-          school: { name: "Unknown" },
-          classes: [],
-          casting_time: "1 action",
-          range: "Unknown",
-          components: [],
-          duration: "Unknown",
-          concentration: false,
-        } as Spell];
+        return [
+          {
+            index: query.toLowerCase().replace(/\s+/g, '-'),
+            name: query,
+            level: options?.level ?? 1,
+            school: { name: 'Unknown' },
+            classes: [],
+            casting_time: '1 action',
+            range: 'Unknown',
+            components: [],
+            duration: 'Unknown',
+            concentration: false,
+          } as Spell,
+        ];
       }
     }
 
     return [];
   } catch (error) {
-    console.error("❌ Error searching spells:", error);
+    console.error('❌ Error searching spells:', error);
     return [];
   }
 }
@@ -166,7 +166,7 @@ export async function getSpellDetails(spellIndex: string): Promise<Spell | null>
  */
 export async function searchFeats(query: string | undefined, apiKey?: string): Promise<Feat[]> {
   if (!query) return [];
-  
+
   try {
     // Try 5e API first
     const response = await fetch(`${DND5E_API_BASE}/feats`);
@@ -176,14 +176,12 @@ export async function searchFeats(query: string | undefined, apiKey?: string): P
     let results = data.results || [];
 
     const lowerQuery = query.toLowerCase();
-    results = results.filter((feat: any) =>
-      feat.name.toLowerCase().includes(lowerQuery)
-    );
+    results = results.filter((feat: any) => feat.name.toLowerCase().includes(lowerQuery));
 
     // If found in 5e API, return those results
     if (results.length > 0) {
       const detailedFeats = await Promise.all(
-        results.slice(0, 5).map((feat: any) => getFeatDetails(feat.index))
+        results.slice(0, 5).map((feat: any) => getFeatDetails(feat.index)),
       );
       return detailedFeats.filter(Boolean) as Feat[];
     }
@@ -193,17 +191,19 @@ export async function searchFeats(query: string | undefined, apiKey?: string): P
       console.log(`📚 5e API found no feats for "${query}", trying web search...`);
       const webResult = await webSearchDnD5e(query, apiKey);
       if (webResult) {
-        return [{
-          index: query.toLowerCase().replace(/\s+/g, "-"),
-          name: query,
-          prerequisites: [],
-        } as Feat];
+        return [
+          {
+            index: query.toLowerCase().replace(/\s+/g, '-'),
+            name: query,
+            prerequisites: [],
+          } as Feat,
+        ];
       }
     }
 
     return [];
   } catch (error) {
-    console.error("❌ Error searching feats:", error);
+    console.error('❌ Error searching feats:', error);
     return [];
   }
 }
@@ -227,42 +227,40 @@ export async function getFeatDetails(featIndex: string): Promise<Feat | null> {
  */
 export async function getClassFeatures(className: string | undefined): Promise<ClassFeature[]> {
   if (!className) return [];
-  
+
   try {
     const lowerClassName = className.toLowerCase();
-    
+
     // First get the class index
     const classResponse = await fetch(`${DND5E_API_BASE}/classes`);
     if (!classResponse.ok) throw new Error(`Failed to fetch classes: ${classResponse.status}`);
 
     const classData = await classResponse.json();
-    let classResult = classData.results.find(
-      (c: any) => c.name.toLowerCase() === lowerClassName
-    );
+    let classResult = classData.results.find((c: any) => c.name.toLowerCase() === lowerClassName);
 
     // If not found as a class, it might be a subclass - try to find parent class
     if (!classResult) {
       // Common subclass mappings
       const subclassMap: Record<string, string> = {
-        "eldritch knight": "fighter",
-        "arcane trickster": "rogue",
-        "draconic bloodline": "sorcerer",
-        "evocation": "wizard",
-        "abjuration": "wizard",
-        "cleric": "cleric",
-        "paladin": "paladin",
-        "ranger": "ranger",
-        "monk": "monk",
-        "barbarian": "barbarian",
-        "bard": "bard",
-        "druid": "druid",
-        "warlock": "warlock",
+        'eldritch knight': 'fighter',
+        'arcane trickster': 'rogue',
+        'draconic bloodline': 'sorcerer',
+        evocation: 'wizard',
+        abjuration: 'wizard',
+        cleric: 'cleric',
+        paladin: 'paladin',
+        ranger: 'ranger',
+        monk: 'monk',
+        barbarian: 'barbarian',
+        bard: 'bard',
+        druid: 'druid',
+        warlock: 'warlock',
       };
 
       const parentClass = subclassMap[lowerClassName];
       if (parentClass) {
         classResult = classData.results.find(
-          (c: any) => c.name.toLowerCase() === parentClass.toLowerCase()
+          (c: any) => c.name.toLowerCase() === parentClass.toLowerCase(),
         );
       }
     }
@@ -270,9 +268,7 @@ export async function getClassFeatures(className: string | undefined): Promise<C
     if (!classResult) return [];
 
     // Get features for this class
-    const featuresResponse = await fetch(
-      `${DND5E_API_BASE}/classes/${classResult.index}/features`
-    );
+    const featuresResponse = await fetch(`${DND5E_API_BASE}/classes/${classResult.index}/features`);
     if (!featuresResponse.ok) return [];
 
     const features = await featuresResponse.json();
@@ -301,7 +297,7 @@ export async function getSubclasses(className: string): Promise<SubclassInfo[]> 
     const classData = await classResponse.json();
     const lowerClassName = className.toLowerCase().trim();
     const classResult = classData.results?.find(
-      (c: { name: string; index: string }) => c.name.toLowerCase() === lowerClassName
+      (c: { name: string; index: string }) => c.name.toLowerCase() === lowerClassName,
     );
     if (!classResult) return [];
 
@@ -310,7 +306,10 @@ export async function getSubclasses(className: string): Promise<SubclassInfo[]> 
 
     const detail = await detailResponse.json();
     const subclasses = detail.subclasses || [];
-    return subclasses.map((s: { index: string; name: string }) => ({ index: s.index, name: s.name }));
+    return subclasses.map((s: { index: string; name: string }) => ({
+      index: s.index,
+      name: s.name,
+    }));
   } catch (error) {
     console.error(`❌ Error fetching subclasses for ${className}:`, error);
     return [];
@@ -320,9 +319,12 @@ export async function getSubclasses(className: string): Promise<SubclassInfo[]> 
 /**
  * Search for equipment/items by name
  */
-export async function searchEquipment(query: string | undefined, apiKey?: string): Promise<Equipment[]> {
+export async function searchEquipment(
+  query: string | undefined,
+  apiKey?: string,
+): Promise<Equipment[]> {
   if (!query) return [];
-  
+
   try {
     // Try 5e API first
     const response = await fetch(`${DND5E_API_BASE}/equipment`);
@@ -332,14 +334,12 @@ export async function searchEquipment(query: string | undefined, apiKey?: string
     let results = data.results || [];
 
     const lowerQuery = query.toLowerCase();
-    results = results.filter((item: any) =>
-      item.name.toLowerCase().includes(lowerQuery)
-    );
+    results = results.filter((item: any) => item.name.toLowerCase().includes(lowerQuery));
 
     // If found in 5e API, return those results
     if (results.length > 0) {
       const detailedEquipment = await Promise.all(
-        results.slice(0, 5).map((item: any) => getEquipmentDetails(item.index))
+        results.slice(0, 5).map((item: any) => getEquipmentDetails(item.index)),
       );
       return detailedEquipment.filter(Boolean) as Equipment[];
     }
@@ -349,16 +349,18 @@ export async function searchEquipment(query: string | undefined, apiKey?: string
       console.log(`📚 5e API found no equipment for "${query}", trying web search...`);
       const webResult = await webSearchDnD5e(query, apiKey);
       if (webResult) {
-        return [{
-          index: query.toLowerCase().replace(/\s+/g, "-"),
-          name: query,
-        } as Equipment];
+        return [
+          {
+            index: query.toLowerCase().replace(/\s+/g, '-'),
+            name: query,
+          } as Equipment,
+        ];
       }
     }
 
     return [];
   } catch (error) {
-    console.error("❌ Error searching equipment:", error);
+    console.error('❌ Error searching equipment:', error);
     return [];
   }
 }

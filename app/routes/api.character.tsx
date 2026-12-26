@@ -1,5 +1,5 @@
 // app/routes/api.character.tsx
-import type { ActionFunction } from "react-router";
+import type { ActionFunction } from 'react-router';
 import {
   searchSpells,
   searchFeats,
@@ -8,104 +8,107 @@ import {
   searchEquipment,
   validateSpell,
   validateFeat,
-} from "../utils/dnd5e-api";
+} from '../utils/dnd5e-api';
 
 // Define the tools available to the AI model
 const tools = [
   {
-    type: "function",
+    type: 'function',
     function: {
-      name: "search_spells",
-      description: "Search for D&D 5e spells by name, level, or school. Use this to find accurate spell information.",
+      name: 'search_spells',
+      description:
+        'Search for D&D 5e spells by name, level, or school. Use this to find accurate spell information.',
       parameters: {
-        type: "object",
+        type: 'object',
         properties: {
           query: {
-            type: "string",
-            description: "The spell name or partial name to search for",
+            type: 'string',
+            description: 'The spell name or partial name to search for',
           },
           level: {
-            type: "number",
-            description: "Optional: Filter by spell level (0-9)",
+            type: 'number',
+            description: 'Optional: Filter by spell level (0-9)',
           },
           school: {
-            type: "string",
+            type: 'string',
             description: "Optional: Filter by school of magic (e.g., 'evocation', 'abjuration')",
           },
           className: {
-            type: "string",
-            description: "Optional: Filter by class that can cast the spell",
+            type: 'string',
+            description: 'Optional: Filter by class that can cast the spell',
           },
         },
-        required: ["query"],
+        required: ['query'],
       },
     },
   },
   {
-    type: "function",
+    type: 'function',
     function: {
-      name: "search_feats",
-      description: "Search for D&D 5e feats by name. Use this to validate feat choices and get feat details.",
+      name: 'search_feats',
+      description:
+        'Search for D&D 5e feats by name. Use this to validate feat choices and get feat details.',
       parameters: {
-        type: "object",
+        type: 'object',
         properties: {
           query: {
-            type: "string",
-            description: "The feat name or partial name to search for",
+            type: 'string',
+            description: 'The feat name or partial name to search for',
           },
         },
-        required: ["query"],
+        required: ['query'],
       },
     },
   },
   {
-    type: "function",
+    type: 'function',
     function: {
-      name: "get_class_features",
-      description: "Get all features and abilities for a D&D 5e class.",
+      name: 'get_class_features',
+      description: 'Get all features and abilities for a D&D 5e class.',
       parameters: {
-        type: "object",
+        type: 'object',
         properties: {
           className: {
-            type: "string",
+            type: 'string',
             description: "The name of the class (e.g., 'Wizard', 'Fighter', 'Cleric')",
           },
         },
-        required: ["className"],
+        required: ['className'],
       },
     },
   },
   {
-    type: "function",
+    type: 'function',
     function: {
-      name: "search_equipment",
-      description: "Search for D&D 5e equipment and items by name.",
+      name: 'search_equipment',
+      description: 'Search for D&D 5e equipment and items by name.',
       parameters: {
-        type: "object",
+        type: 'object',
         properties: {
           query: {
-            type: "string",
-            description: "The equipment or item name to search for",
+            type: 'string',
+            description: 'The equipment or item name to search for',
           },
         },
-        required: ["query"],
+        required: ['query'],
       },
     },
   },
   {
-    type: "function",
+    type: 'function',
     function: {
-      name: "get_subclasses",
-      description: "Get official D&D 5e subclass names for a class. Use when building a clarification for subclass choice (e.g. at Rogue 3).",
+      name: 'get_subclasses',
+      description:
+        'Get official D&D 5e subclass names for a class. Use when building a clarification for subclass choice (e.g. at Rogue 3).',
       parameters: {
-        type: "object",
+        type: 'object',
         properties: {
           className: {
-            type: "string",
+            type: 'string',
             description: "The name of the class (e.g., 'Rogue', 'Fighter', 'Wizard')",
           },
         },
-        required: ["className"],
+        required: ['className'],
       },
     },
   },
@@ -115,43 +118,51 @@ const tools = [
 async function executeTool(
   toolName: string,
   toolInput: string | Record<string, any>,
-  apiKey: string
+  apiKey: string,
 ): Promise<string> {
   try {
     // Parse arguments if it's a string (from OpenRouter)
     const args = typeof toolInput === 'string' ? JSON.parse(toolInput) : toolInput;
-    
+
     console.log(`🔧 Executing ${toolName} with args:`, args);
 
     switch (toolName) {
-      case "search_spells":
-        if (!args.query) return JSON.stringify({ error: "Missing required parameter: query" });
-        const spells = await searchSpells(args.query, {
-          level: args.level,
-          school: args.school,
-          className: args.className,
-        }, apiKey);
-        return JSON.stringify(spells.length > 0 ? spells : { error: "No spells found" });
+      case 'search_spells':
+        if (!args.query) return JSON.stringify({ error: 'Missing required parameter: query' });
+        const spells = await searchSpells(
+          args.query,
+          {
+            level: args.level,
+            school: args.school,
+            className: args.className,
+          },
+          apiKey,
+        );
+        return JSON.stringify(spells.length > 0 ? spells : { error: 'No spells found' });
 
-      case "search_feats":
-        if (!args.query) return JSON.stringify({ error: "Missing required parameter: query" });
+      case 'search_feats':
+        if (!args.query) return JSON.stringify({ error: 'Missing required parameter: query' });
         const feats = await searchFeats(args.query, apiKey);
-        return JSON.stringify(feats.length > 0 ? feats : { error: "No feats found" });
+        return JSON.stringify(feats.length > 0 ? feats : { error: 'No feats found' });
 
-      case "get_class_features":
-        if (!args.className) return JSON.stringify({ error: "Missing required parameter: className" });
+      case 'get_class_features':
+        if (!args.className)
+          return JSON.stringify({ error: 'Missing required parameter: className' });
         const features = await getClassFeatures(args.className);
-        return JSON.stringify(features.length > 0 ? features : { error: "No features found" });
+        return JSON.stringify(features.length > 0 ? features : { error: 'No features found' });
 
-      case "search_equipment":
-        if (!args.query) return JSON.stringify({ error: "Missing required parameter: query" });
+      case 'search_equipment':
+        if (!args.query) return JSON.stringify({ error: 'Missing required parameter: query' });
         const equipment = await searchEquipment(args.query, apiKey);
-        return JSON.stringify(equipment.length > 0 ? equipment : { error: "No equipment found" });
+        return JSON.stringify(equipment.length > 0 ? equipment : { error: 'No equipment found' });
 
-      case "get_subclasses":
-        if (!args.className) return JSON.stringify({ error: "Missing required parameter: className" });
+      case 'get_subclasses':
+        if (!args.className)
+          return JSON.stringify({ error: 'Missing required parameter: className' });
         const subclasses = await getSubclasses(args.className);
-        return JSON.stringify(subclasses.length > 0 ? subclasses : { error: "No subclasses found" });
+        return JSON.stringify(
+          subclasses.length > 0 ? subclasses : { error: 'No subclasses found' },
+        );
 
       default:
         return JSON.stringify({ error: `Unknown tool: ${toolName}` });
@@ -168,17 +179,21 @@ function validateCharacterSpells(characterJson: any): { isValid: boolean; errors
 
   // Calculate total level from either old single-class format or new multiclass format
   let totalLevel = 0;
-  if (characterJson.classes && Array.isArray(characterJson.classes) && characterJson.classes.length > 0) {
+  if (
+    characterJson.classes &&
+    Array.isArray(characterJson.classes) &&
+    characterJson.classes.length > 0
+  ) {
     totalLevel = characterJson.classes.reduce((sum: number, cls: any) => sum + (cls.level || 0), 0);
   } else if (characterJson.level) {
     totalLevel = parseInt(characterJson.level);
   } else {
-    errors.push("Character level not specified");
+    errors.push('Character level not specified');
     return { isValid: false, errors };
   }
 
   if (isNaN(totalLevel) || totalLevel <= 0) {
-    errors.push("Character level is not a valid number");
+    errors.push('Character level is not a valid number');
     return { isValid: false, errors };
   }
 
@@ -193,19 +208,21 @@ function validateCharacterSpells(characterJson: any): { isValid: boolean; errors
       if (!spellName) return; // Skip if no name found
 
       const highLevelSpells: Record<string, number> = {
-        "counterspell": 3,
-        "fireball": 3,
-        "lightning bolt": 3,
-        "cone of cold": 5,
-        "meteor swarm": 9,
-        "wish": 9,
-        "time stop": 9,
+        counterspell: 3,
+        fireball: 3,
+        'lightning bolt': 3,
+        'cone of cold': 5,
+        'meteor swarm': 9,
+        wish: 9,
+        'time stop': 9,
       };
 
       const spellNameLower = spellName.toLowerCase();
       for (const [name, level] of Object.entries(highLevelSpells)) {
         if (spellNameLower.includes(name) && level > maxSpellLevel) {
-          errors.push(`${spellName} is level ${level}, but level ${totalLevel} characters can only cast up to level ${maxSpellLevel} spells`);
+          errors.push(
+            `${spellName} is level ${level}, but level ${totalLevel} characters can only cast up to level ${maxSpellLevel} spells`,
+          );
         }
       }
     });
@@ -215,40 +232,45 @@ function validateCharacterSpells(characterJson: any): { isValid: boolean; errors
 }
 
 export const action: ActionFunction = async ({ request }) => {
-  console.log("➡️ Action triggered: /api/character");
+  console.log('➡️ Action triggered: /api/character');
 
   const formData = await request.formData();
-  const prompt = formData.get("prompt");
-  const apiKey = formData.get("apiKey");
-  const existingCharacterRaw = formData.get("existingCharacter");
-  const messagesRaw = formData.get("messages");
+  const prompt = formData.get('prompt');
+  const apiKey = formData.get('apiKey');
+  const existingCharacterRaw = formData.get('existingCharacter');
+  const messagesRaw = formData.get('messages');
 
-  if (typeof apiKey !== "string" || !apiKey.trim()) {
+  if (typeof apiKey !== 'string' || !apiKey.trim()) {
     return Response.json(
-      { error: "Missing API key", details: "Enter your OpenRouter API key to generate a character." },
-      { status: 400 }
+      {
+        error: 'Missing API key',
+        details: 'Enter your OpenRouter API key to generate a character.',
+      },
+      { status: 400 },
     );
   }
 
   let existingCharacter: any = null;
   try {
     existingCharacter = existingCharacterRaw
-      ? (typeof existingCharacterRaw === "string" ? JSON.parse(existingCharacterRaw) : existingCharacterRaw)
+      ? typeof existingCharacterRaw === 'string'
+        ? JSON.parse(existingCharacterRaw)
+        : existingCharacterRaw
       : null;
   } catch (parseErr) {
     throw parseErr;
   }
   let conversationMessages: Array<{ role: string; content: string }> | null = null;
-  if (messagesRaw && typeof messagesRaw === "string") {
+  if (messagesRaw && typeof messagesRaw === 'string') {
     try {
       const parsed = JSON.parse(messagesRaw);
       if (Array.isArray(parsed) && parsed.length > 0) conversationMessages = parsed;
     } catch (_) {}
   }
 
-  console.log("📝 Received Form Data:", {
+  console.log('📝 Received Form Data:', {
     prompt,
-    apiKey: apiKey ? "(provided)" : "(missing)",
+    apiKey: apiKey ? '(provided)' : '(missing)',
     levelUp: !!existingCharacter,
     conversationTurns: conversationMessages?.length ?? 0,
   });
@@ -392,7 +414,7 @@ You are applying a level-up to an existing character. The user's message describ
 - When the level-up grants new spells known/prepared: if the user did not specify, return a clarification; use search_spells with class and level to suggest options, or use empty options and ask for comma-separated spell names.
 After the user answers a clarification, continue from the conversation and apply their choice, then return the full updated character JSON.
 ═══════════════════════════════════════════════════════════════`
-      : "";
+      : '';
 
     const systemPrompt = baseSystemPrompt + levelUpSystemBlock;
 
@@ -402,12 +424,12 @@ After the user answers a clarification, continue from the conversation and apply
     } else if (existingCharacter) {
       messages = [
         {
-          role: "user",
+          role: 'user',
           content: `Existing character (apply level-up to this):\n${JSON.stringify(existingCharacter)}\n\nUser request: ${prompt}`,
         },
       ];
     } else {
-      messages = [{ role: "user", content: prompt as string }];
+      messages = [{ role: 'user', content: prompt as string }];
     }
 
     let assistantMessage: any = null;
@@ -417,37 +439,41 @@ After the user answers a clarification, continue from the conversation and apply
     // Agentic loop: keep calling model until no more tool calls
     while (toolCallCount < maxToolCalls) {
       const requestBody = {
-        model: "openai/gpt-4o-mini",
+        model: 'openai/gpt-4o-mini',
         max_tokens: 4096,
         system: systemPrompt,
         messages,
         tools,
       };
 
-      console.log("📤 Sending Request to OpenRouter with tools...");
+      console.log('📤 Sending Request to OpenRouter with tools...');
 
-      const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-        method: "POST",
+      const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
         headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${apiKey as string}`,
-          "HTTP-Referer": "http://localhost:5173",
-          "X-Title": "D&D Character Generator",
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey as string}`,
+          'HTTP-Referer': 'http://localhost:5173',
+          'X-Title': 'D&D Character Generator',
         },
         body: JSON.stringify(requestBody),
       });
 
-      console.log("📥 OpenRouter Response Status:", response.status);
+      console.log('📥 OpenRouter Response Status:', response.status);
 
       const rawText = await response.text();
-      console.log("📥 Raw response (first 500 chars):", rawText.substring(0, 500));
+      console.log('📥 Raw response (first 500 chars):', rawText.substring(0, 500));
 
       if (!response.ok) {
-        console.error("❌ OpenRouter API Error Response:", rawText);
+        console.error('❌ OpenRouter API Error Response:', rawText);
         if (response.status === 401 || response.status === 403) {
           return Response.json(
-            { error: "Invalid or expired API key", details: "Your OpenRouter API key was rejected. Please check your key at openrouter.ai/app/keys and try again." },
-            { status: 401 }
+            {
+              error: 'Invalid or expired API key',
+              details:
+                'Your OpenRouter API key was rejected. Please check your key at openrouter.ai/app/keys and try again.',
+            },
+            { status: 401 },
           );
         }
         throw new Error(`OpenRouter API failed: ${response.status} - ${rawText.substring(0, 200)}`);
@@ -455,10 +481,10 @@ After the user answers a clarification, continue from the conversation and apply
 
       const data = JSON.parse(rawText);
 
-      console.log("✅ Parsed Response JSON:", data);
+      console.log('✅ Parsed Response JSON:', data);
 
       assistantMessage = data.choices[0].message;
-      
+
       // Check if model wants to call tools
       if (assistantMessage.tool_calls && assistantMessage.tool_calls.length > 0) {
         toolCallCount++;
@@ -466,52 +492,62 @@ After the user answers a clarification, continue from the conversation and apply
 
         // Add assistant's message to conversation
         messages.push({
-          role: "assistant",
-          content: assistantMessage.content || "",
+          role: 'assistant',
+          content: assistantMessage.content || '',
           tool_calls: assistantMessage.tool_calls,
         });
 
         // Execute each tool call
         for (const toolCall of assistantMessage.tool_calls) {
-          const toolResult = await executeTool(toolCall.function.name, toolCall.function.arguments, apiKey as string);
+          const toolResult = await executeTool(
+            toolCall.function.name,
+            toolCall.function.arguments,
+            apiKey as string,
+          );
           console.log(`📍 Tool "${toolCall.function.name}" result:`, toolResult);
 
           // Add tool result to conversation with correct OpenAI format
           messages.push({
-            role: "tool",
+            role: 'tool',
             tool_call_id: toolCall.id,
             content: toolResult,
           });
         }
       } else {
         // No more tool calls, we're done
-        console.log("✅ Character generation complete, no more tool calls");
+        console.log('✅ Character generation complete, no more tool calls');
         break;
       }
     }
 
     // Extract JSON from assistant's response
     let characterData: any = null;
-    let jsonContent = assistantMessage.content || "";
+    let jsonContent = assistantMessage.content || '';
 
-    console.log("📝 Assistant final response:", jsonContent.substring(0, 500));
+    console.log('📝 Assistant final response:', jsonContent.substring(0, 500));
 
     try {
       // Try to extract JSON from markdown code blocks
       const jsonMatch = jsonContent.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
       if (jsonMatch) {
         jsonContent = jsonMatch[1];
-        console.log("📋 Extracted JSON from code block");
+        console.log('📋 Extracted JSON from code block');
       } else {
         // No code block: take the first { ... } (outer object)
-        const firstBrace = jsonContent.indexOf("{");
+        const firstBrace = jsonContent.indexOf('{');
         if (firstBrace !== -1) {
           let depth = 0;
           let end = firstBrace;
           for (let i = firstBrace; i < jsonContent.length; i++) {
             const c = jsonContent[i];
-            if (c === "{") depth++;
-            else if (c === "}") { depth--; if (depth === 0) { end = i + 1; break; } }
+            if (c === '{') depth++;
+            else if (c === '}') {
+              depth--;
+              if (depth === 0) {
+                end = i + 1;
+                break;
+              }
+            }
           }
           if (depth === 0) jsonContent = jsonContent.slice(firstBrace, end);
         }
@@ -519,33 +555,36 @@ After the user answers a clarification, continue from the conversation and apply
 
       jsonContent = jsonContent.trim();
       // Fix common invalid JSON from LLMs: trailing commas before } or ]
-      jsonContent = jsonContent.replace(/,(\s*[}\]])/g, "$1");
+      jsonContent = jsonContent.replace(/,(\s*[}\]])/g, '$1');
 
       characterData = JSON.parse(jsonContent);
 
       // Level-up clarification: return as-is for frontend to display
-      if (characterData && characterData.type === "clarification") {
-        console.log("📋 Level-up clarification returned");
+      if (characterData && characterData.type === 'clarification') {
+        console.log('📋 Level-up clarification returned');
         return Response.json({
           choices: [{ message: { content: JSON.stringify(characterData) } }],
           toolCallCount,
         });
       }
 
-      console.log("✅ Parsed character data successfully");
-      console.log("📊 Character format:", characterData.classes ? "MULTICLASS" : "SINGLE-CLASS");
-      console.log("📊 Classes:", characterData.classes || `${characterData.class} (Level ${characterData.level})`);
+      console.log('✅ Parsed character data successfully');
+      console.log('📊 Character format:', characterData.classes ? 'MULTICLASS' : 'SINGLE-CLASS');
+      console.log(
+        '📊 Classes:',
+        characterData.classes || `${characterData.class} (Level ${characterData.level})`,
+      );
 
       // Validate character spells against level
       const validation = validateCharacterSpells(characterData);
       if (!validation.isValid) {
-        console.warn("⚠️ Character validation warnings:", validation.errors);
-        validation.errors.forEach(err => console.warn(`  - ${err}`));
+        console.warn('⚠️ Character validation warnings:', validation.errors);
+        validation.errors.forEach((err) => console.warn(`  - ${err}`));
       }
     } catch (parseError) {
-      console.error("❌ Failed to parse character JSON:", parseError);
-      console.error("📄 Raw content attempted to parse:", jsonContent.substring(0, 500));
-      console.error("❌ Error details:", {
+      console.error('❌ Failed to parse character JSON:', parseError);
+      console.error('📄 Raw content attempted to parse:', jsonContent.substring(0, 500));
+      console.error('❌ Error details:', {
         error: String(parseError),
         contentLength: jsonContent.length,
         contentStart: jsonContent.substring(0, 100),
@@ -558,18 +597,17 @@ After the user answers a clarification, continue from the conversation and apply
       choices: [
         {
           message: {
-            content: JSON.stringify(characterData)
-          }
-        }
+            content: JSON.stringify(characterData),
+          },
+        },
       ],
       toolCallCount,
     });
-
   } catch (error) {
-    console.error("❌ API Error:", error);
+    console.error('❌ API Error:', error);
     return Response.json(
-      { error: "Failed to generate character", details: String(error) },
-      { status: 500 }
+      { error: 'Failed to generate character', details: String(error) },
+      { status: 500 },
     );
   }
 };

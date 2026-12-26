@@ -1,11 +1,11 @@
-import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react";
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
-  base: "/obr/",
+  base: '/obr/',
   build: {
-    outDir: "../public/obr",
+    outDir: '../public/obr',
     emptyOutDir: true,
   },
 });

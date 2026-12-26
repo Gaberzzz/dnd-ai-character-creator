@@ -2,8 +2,28 @@ import { ChevronDown, X, Dice5 } from 'lucide-react';
 import SpellEntry from '~/components/SpellEntry';
 import type { CharacterData } from '~/types/character';
 import type { BonusDamageFeature } from '~/utils/bonusDamageFeatures';
-import { getSpellAttackType, hasVariableDamage, detectHealingSpell, getHealingSpell, extractHealingFormulaFromDescription } from '~/utils/spellAttackConfig';
-import { cardAlt, cardBgAlt, cardBorder, headingText, subHeadingText, labelText, bodyText, inputBase, inputAccent, btnSmall, btnDice, checkboxAccent, divider } from '~/utils/theme';
+import {
+  getSpellAttackType,
+  hasVariableDamage,
+  detectHealingSpell,
+  getHealingSpell,
+  extractHealingFormulaFromDescription,
+} from '~/utils/spellAttackConfig';
+import {
+  cardAlt,
+  cardBgAlt,
+  cardBorder,
+  headingText,
+  subHeadingText,
+  labelText,
+  bodyText,
+  inputBase,
+  inputAccent,
+  btnSmall,
+  btnDice,
+  checkboxAccent,
+  divider,
+} from '~/utils/theme';
 
 interface ActionsTabProps {
   character: CharacterData;
@@ -47,7 +67,9 @@ export default function ActionsTab({
         <div className="flex items-center justify-between mb-4">
           <h3 className={`text-lg font-bold ${headingText}`}>Weapons & Attacks</h3>
           {isEditing && (
-            <button onClick={handleAddAttack} className={btnSmall}>+ Add Weapon</button>
+            <button onClick={handleAddAttack} className={btnSmall}>
+              + Add Weapon
+            </button>
           )}
         </div>
         {character.attacks.length > 0 ? (
@@ -73,14 +95,26 @@ export default function ActionsTab({
                         onChange={(e) => handleAttackChange(idx, 'atkBonus', e.target.value)}
                         className={`w-20 text-sm font-medium ml-2 ${inputAccent}`}
                       />
-                      <button onClick={() => handleDeleteAttack(idx)} className="text-red-400 hover:text-red-300 ml-2" title="Delete weapon">
+                      <button
+                        onClick={() => handleDeleteAttack(idx)}
+                        className="text-red-400 hover:text-red-300 ml-2"
+                        title="Delete weapon"
+                      >
                         <X size={16} />
                       </button>
                     </>
                   ) : (
                     <div className="flex items-center gap-1 group">
-                      <span className={`text-sm font-medium group-hover:text-orange-200 transition-colors ${subHeadingText}`}>{attack.atkBonus} to hit</span>
-                      <button onClick={() => handleRollAttack(attack.name, attack.atkBonus)} className={btnDice} title={`Roll ${attack.name} Attack`}>
+                      <span
+                        className={`text-sm font-medium group-hover:text-orange-200 transition-colors ${subHeadingText}`}
+                      >
+                        {attack.atkBonus} to hit
+                      </span>
+                      <button
+                        onClick={() => handleRollAttack(attack.name, attack.atkBonus)}
+                        className={btnDice}
+                        title={`Roll ${attack.name} Attack`}
+                      >
                         <Dice5 className="w-4 h-4" />
                       </button>
                     </div>
@@ -96,7 +130,11 @@ export default function ActionsTab({
                 ) : (
                   <div className="flex items-center gap-1 group">
                     <div className={`text-sm flex-1 ${bodyText}`}>{attack.damage}</div>
-                    <button onClick={() => handleRollDamage(attack.name, attack.damage)} className={btnDice} title={`Roll ${attack.name} Damage`}>
+                    <button
+                      onClick={() => handleRollDamage(attack.name, attack.damage)}
+                      className={btnDice}
+                      title={`Roll ${attack.name} Damage`}
+                    >
                       <Dice5 className="w-4 h-4" />
                     </button>
                   </div>
@@ -116,10 +154,14 @@ export default function ActionsTab({
                               title={feature.condition}
                             >
                               <span>{feature.label}</span>
-                              <ChevronDown className={`w-3 h-3 transition-transform ${isPickerOpen ? 'rotate-180' : ''}`} />
+                              <ChevronDown
+                                className={`w-3 h-3 transition-transform ${isPickerOpen ? 'rotate-180' : ''}`}
+                              />
                             </button>
                             {isPickerOpen && (
-                              <div className={`absolute left-0 top-full mt-1 ${cardBgAlt} border border-orange-500 rounded-lg shadow-lg z-10 min-w-[160px]`}>
+                              <div
+                                className={`absolute left-0 top-full mt-1 ${cardBgAlt} border border-orange-500 rounded-lg shadow-lg z-10 min-w-[160px]`}
+                              >
                                 {feature.options.map((opt, oIdx) => (
                                   <button
                                     key={oIdx}
@@ -163,7 +205,9 @@ export default function ActionsTab({
           <div className="flex items-center justify-between mb-4">
             <h3 className={`text-lg font-bold ${headingText}`}>Cantrips</h3>
             {isEditing && (
-              <button onClick={handleAddCantrip} className={btnSmall}>+ Add Cantrip</button>
+              <button onClick={handleAddCantrip} className={btnSmall}>
+                + Add Cantrip
+              </button>
             )}
           </div>
           {isEditing ? (
@@ -194,10 +238,15 @@ export default function ActionsTab({
                         className={`w-full mt-1 text-xs ${inputBase}`}
                       />
                     </div>
-                    <button onClick={() => handleDeleteCantrip(idx)} className="text-red-400 hover:text-red-300 ml-2"><X size={16} /></button>
+                    <button
+                      onClick={() => handleDeleteCantrip(idx)}
+                      className="text-red-400 hover:text-red-300 ml-2"
+                    >
+                      <X size={16} />
+                    </button>
                   </div>
                   <div className="space-y-1 text-xs mb-2">
-                    {(['castingTime', 'range', 'duration'] as const).map(field => (
+                    {(['castingTime', 'range', 'duration'] as const).map((field) => (
                       <input
                         key={field}
                         type="text"
@@ -211,7 +260,7 @@ export default function ActionsTab({
                         className={`w-full ${inputBase}`}
                       />
                     ))}
-                    {(['damage', 'saveDC', 'components'] as const).map(field => (
+                    {(['damage', 'saveDC', 'components'] as const).map((field) => (
                       <input
                         key={field}
                         type="text"
@@ -221,12 +270,18 @@ export default function ActionsTab({
                           newCantrips[idx] = { ...newCantrips[idx], [field]: e.target.value };
                           handleCharacterChange('cantrips', newCantrips);
                         }}
-                        placeholder={field === 'damage' ? 'Damage (e.g., 1d8 fire)' : field === 'saveDC' ? 'Save DC (e.g., DEX 15)' : 'Components (e.g., V, S, M)'}
+                        placeholder={
+                          field === 'damage'
+                            ? 'Damage (e.g., 1d8 fire)'
+                            : field === 'saveDC'
+                              ? 'Save DC (e.g., DEX 15)'
+                              : 'Components (e.g., V, S, M)'
+                        }
                         className={`w-full ${inputBase}`}
                       />
                     ))}
                     <div className="flex gap-2">
-                      {(['concentration', 'ritual'] as const).map(field => (
+                      {(['concentration', 'ritual'] as const).map((field) => (
                         <label key={field} className="flex items-center gap-1 cursor-pointer">
                           <input
                             type="checkbox"
@@ -272,14 +327,21 @@ export default function ActionsTab({
                 const attackConfig = getSpellAttackType(cantrip.name);
                 const hasVarDamage = hasVariableDamage(cantrip.name);
                 let altDamage: string | undefined;
-                if (hasVarDamage && attackConfig.variableDamage && attackConfig.variableDamage.length > 1) {
+                if (
+                  hasVarDamage &&
+                  attackConfig.variableDamage &&
+                  attackConfig.variableDamage.length > 1
+                ) {
                   altDamage = cantrip.altDamage || `1d${attackConfig.variableDamage[1].diceSides}`;
                 }
                 const healingInfo = detectHealingSpell(cantrip.name, cantrip.description);
                 let healingFormula: string | undefined;
                 if (healingInfo.isHealing) {
                   const healConfig = getHealingSpell(cantrip.name);
-                  healingFormula = (healConfig && healConfig.healingDice !== '0') ? healConfig.healingDice : (extractHealingFormulaFromDescription(cantrip.description) || undefined);
+                  healingFormula =
+                    healConfig && healConfig.healingDice !== '0'
+                      ? healConfig.healingDice
+                      : extractHealingFormulaFromDescription(cantrip.description) || undefined;
                 }
                 return (
                   <SpellEntry

@@ -26,11 +26,15 @@ import { getBonusDamageFeatures } from '~/utils/bonusDamageFeatures';
 import { useSharedRolls } from '~/hooks/useSharedRolls';
 
 export function useCharacterSheet(initialCharacter: CharacterData) {
-  const [character, setCharacter] = useState<CharacterData>(normalizeCharacterData(initialCharacter));
+  const [character, setCharacter] = useState<CharacterData>(
+    normalizeCharacterData(initialCharacter),
+  );
   const [isEditing, setIsEditing] = useState(false);
   const [hpAdjustAmount, setHpAdjustAmount] = useState<string>('');
   const [editingTempHp, setEditingTempHp] = useState(false);
-  const [activeTab, setActiveTab] = useState<'actions' | 'spells' | 'inventory' | 'features' | 'background'>('actions');
+  const [activeTab, setActiveTab] = useState<
+    'actions' | 'spells' | 'inventory' | 'features' | 'background'
+  >('actions');
   const [expandedFeatures, setExpandedFeatures] = useState<{ [key: string | number]: boolean }>({});
   const [pdfVersion, setPdfVersion] = useState<'2024' | 'original'>('2024');
   const [rollHistory, setRollHistory] = useState<RollResult[]>([]);
@@ -43,15 +47,15 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
 
   // Derived values
   const combinedRolls = useMemo(() => {
-    const localIds = new Set(rollHistory.map(r => r.id));
+    const localIds = new Set(rollHistory.map((r) => r.id));
     const remoteRolls = sharedRolls
-      .filter(r => !localIds.has(r.id))
-      .map(r => ({
+      .filter((r) => !localIds.has(r.id))
+      .map((r) => ({
         ...r,
         timestamp: new Date(r.timestamp),
         isRemote: true as const,
       }));
-    const localRolls = rollHistory.map(r => ({
+    const localRolls = rollHistory.map((r) => ({
       ...r,
       characterName: character.characterName || 'Unknown',
       isRemote: false as const,
@@ -62,11 +66,17 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
   }, [rollHistory, sharedRolls, character.characterName]);
 
   const bonusDamageFeatures = useMemo(() => {
-    const primaryClassName = character.classes && character.classes.length > 0
-      ? character.classes[0].name
-      : character.class || '';
+    const primaryClassName =
+      character.classes && character.classes.length > 0
+        ? character.classes[0].name
+        : character.class || '';
     const totalLevel = calculateTotalLevel(character);
-    return getBonusDamageFeatures(primaryClassName, totalLevel.toString(), character.features, character.race);
+    return getBonusDamageFeatures(
+      primaryClassName,
+      totalLevel.toString(),
+      character.features,
+      character.race,
+    );
   }, [character.classes, character.class, character.features, character.race]);
 
   const proficiencyBonus = useMemo(() => {
@@ -74,14 +84,24 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
     return calculateProficiencyBonus(totalLevel);
   }, [character.classes, character.level]);
 
-  const abilityModifiers = useMemo(() => ({
-    strength: calculateModifier(parseInt(character.strength) || 0),
-    dexterity: calculateModifier(parseInt(character.dexterity) || 0),
-    constitution: calculateModifier(parseInt(character.constitution) || 0),
-    intelligence: calculateModifier(parseInt(character.intelligence) || 0),
-    wisdom: calculateModifier(parseInt(character.wisdom) || 0),
-    charisma: calculateModifier(parseInt(character.charisma) || 0),
-  }), [character.strength, character.dexterity, character.constitution, character.intelligence, character.wisdom, character.charisma]);
+  const abilityModifiers = useMemo(
+    () => ({
+      strength: calculateModifier(parseInt(character.strength) || 0),
+      dexterity: calculateModifier(parseInt(character.dexterity) || 0),
+      constitution: calculateModifier(parseInt(character.constitution) || 0),
+      intelligence: calculateModifier(parseInt(character.intelligence) || 0),
+      wisdom: calculateModifier(parseInt(character.wisdom) || 0),
+      charisma: calculateModifier(parseInt(character.charisma) || 0),
+    }),
+    [
+      character.strength,
+      character.dexterity,
+      character.constitution,
+      character.intelligence,
+      character.wisdom,
+      character.charisma,
+    ],
+  );
 
   const calculatedInitiative = useMemo(() => {
     const dexMod = abilityModifiers.dexterity;
@@ -94,20 +114,28 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
 
   // Lookup tables for ability score recalculation
   const abilityKeyToName: Record<string, string> = {
-    strength: 'Strength', dexterity: 'Dexterity', constitution: 'Constitution',
-    intelligence: 'Intelligence', wisdom: 'Wisdom', charisma: 'Charisma',
+    strength: 'Strength',
+    dexterity: 'Dexterity',
+    constitution: 'Constitution',
+    intelligence: 'Intelligence',
+    wisdom: 'Wisdom',
+    charisma: 'Charisma',
   };
   const abilityAbbrevToKey: Record<string, string> = {
-    STR: 'strength', DEX: 'dexterity', CON: 'constitution',
-    INT: 'intelligence', WIS: 'wisdom', CHA: 'charisma',
+    STR: 'strength',
+    DEX: 'dexterity',
+    CON: 'constitution',
+    INT: 'intelligence',
+    WIS: 'wisdom',
+    CHA: 'charisma',
   };
-  const formatMod = (n: number) => n >= 0 ? `+${n}` : `${n}`;
+  const formatMod = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 
   // Character change handlers
   const handleCharacterChange = (key: keyof CharacterData, value: any) => {
     const abilityName = abilityKeyToName[key as string];
     if (abilityName) {
-      setCharacter(prev => {
+      setCharacter((prev) => {
         const pb = calculateProficiencyBonus(calculateTotalLevel(prev));
         const newMod = calculateModifier(parseInt(value) || 0);
 
@@ -132,12 +160,12 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
         return { ...prev, [key]: value, skills: newSkills, savingThrows: newSavingThrows };
       });
     } else {
-      setCharacter(prev => ({ ...prev, [key]: value }));
+      setCharacter((prev) => ({ ...prev, [key]: value }));
     }
   };
 
   const handleSkillChange = (skillName: string, proficient: boolean) => {
-    setCharacter(prev => {
+    setCharacter((prev) => {
       const abilityKey = abilityAbbrevToKey[skillToAbility[skillName]] as keyof CharacterData;
       const mod = abilityKey ? calculateModifier(parseInt(prev[abilityKey] as string) || 0) : 0;
       const pb = calculateProficiencyBonus(calculateTotalLevel(prev));
@@ -145,20 +173,23 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
       const total = mod + (proficient ? pb : 0) + bonus;
       return {
         ...prev,
-        skills: { ...prev.skills, [skillName]: { ...prev.skills[skillName], proficient, value: formatMod(total) } },
+        skills: {
+          ...prev.skills,
+          [skillName]: { ...prev.skills[skillName], proficient, value: formatMod(total) },
+        },
       };
     });
   };
 
   const handleSkillValueChange = (skillName: string, value: string) => {
-    setCharacter(prev => ({
+    setCharacter((prev) => ({
       ...prev,
       skills: { ...prev.skills, [skillName]: { ...prev.skills[skillName], value } },
     }));
   };
 
   const handleSavingThrowChange = (name: string, proficient: boolean) => {
-    setCharacter(prev => {
+    setCharacter((prev) => {
       const abilityKey = name.toLowerCase() as keyof CharacterData;
       const mod = calculateModifier(parseInt(prev[abilityKey] as string) || 0);
       const pb = calculateProficiencyBonus(calculateTotalLevel(prev));
@@ -166,20 +197,23 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
       const total = mod + (proficient ? pb : 0) + bonus;
       return {
         ...prev,
-        savingThrows: { ...prev.savingThrows, [name]: { ...prev.savingThrows[name], proficient, value: formatMod(total) } },
+        savingThrows: {
+          ...prev.savingThrows,
+          [name]: { ...prev.savingThrows[name], proficient, value: formatMod(total) },
+        },
       };
     });
   };
 
   const handleSavingThrowValueChange = (name: string, value: string) => {
-    setCharacter(prev => ({
+    setCharacter((prev) => ({
       ...prev,
       savingThrows: { ...prev.savingThrows, [name]: { ...prev.savingThrows[name], value } },
     }));
   };
 
   const handleSkillBonusChange = (skillName: string, bonus: number) => {
-    setCharacter(prev => {
+    setCharacter((prev) => {
       const sk = prev.skills[skillName];
       if (!sk) return prev;
       const abilityKey = abilityAbbrevToKey[skillToAbility[skillName]] as keyof CharacterData;
@@ -194,7 +228,7 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
   };
 
   const handleSavingThrowBonusChange = (name: string, bonus: number) => {
-    setCharacter(prev => {
+    setCharacter((prev) => {
       const st = prev.savingThrows[name];
       if (!st) return prev;
       const abilityKey = name.toLowerCase() as keyof CharacterData;
@@ -208,30 +242,56 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
     });
   };
 
-  const handleAttackChange = (index: number, key: 'name' | 'atkBonus' | 'damage', value: string) => {
+  const handleAttackChange = (
+    index: number,
+    key: 'name' | 'atkBonus' | 'damage',
+    value: string,
+  ) => {
     const newAttacks = [...character.attacks];
     newAttacks[index] = { ...newAttacks[index], [key]: value };
     handleCharacterChange('attacks', newAttacks);
   };
 
-  const handleSpellChange = (index: number, key: keyof CharacterData['spells'][0], value: string) => {
+  const handleSpellChange = (
+    index: number,
+    key: keyof CharacterData['spells'][0],
+    value: string,
+  ) => {
     const newSpells = [...character.spells];
     newSpells[index] = { ...newSpells[index], [key]: value };
     handleCharacterChange('spells', newSpells);
   };
 
   const handleAddSpell = () => {
-    handleCharacterChange('spells', [...character.spells, {
-      name: 'New Spell', level: '0', school: '', castingTime: '1 action',
-      range: 'Self', duration: 'Instantaneous', description: '', concentration: false, ritual: false, components: '',
-    }]);
+    handleCharacterChange('spells', [
+      ...character.spells,
+      {
+        name: 'New Spell',
+        level: '0',
+        school: '',
+        castingTime: '1 action',
+        range: 'Self',
+        duration: 'Instantaneous',
+        description: '',
+        concentration: false,
+        ritual: false,
+        components: '',
+      },
+    ]);
   };
 
   const handleDeleteSpell = (index: number) => {
-    handleCharacterChange('spells', character.spells.filter((_, i) => i !== index));
+    handleCharacterChange(
+      'spells',
+      character.spells.filter((_, i) => i !== index),
+    );
   };
 
-  const handleFeatureChange = (index: number, key: 'name' | 'description' | 'category', value: string) => {
+  const handleFeatureChange = (
+    index: number,
+    key: 'name' | 'description' | 'category',
+    value: string,
+  ) => {
     const newFeatures = [...character.features];
     newFeatures[index] = { ...newFeatures[index], [key]: value };
     handleCharacterChange('features', newFeatures);
@@ -243,30 +303,53 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
   };
 
   const handleDeleteFeature = (index: number) => {
-    handleCharacterChange('features', character.features.filter((_, i) => i !== index));
+    handleCharacterChange(
+      'features',
+      character.features.filter((_, i) => i !== index),
+    );
   };
 
   const toggleFeatureExpanded = (index: number | string) => {
-    setExpandedFeatures(prev => ({ ...prev, [index]: !prev[index as any] }));
+    setExpandedFeatures((prev) => ({ ...prev, [index]: !prev[index as any] }));
   };
 
   const handleAddCantrip = () => {
-    handleCharacterChange('cantrips', [...character.cantrips, {
-      name: 'New Cantrip', level: '0', school: '', castingTime: '1 action',
-      range: 'Self', duration: 'Instantaneous', description: '', concentration: false, ritual: false, components: '',
-    }]);
+    handleCharacterChange('cantrips', [
+      ...character.cantrips,
+      {
+        name: 'New Cantrip',
+        level: '0',
+        school: '',
+        castingTime: '1 action',
+        range: 'Self',
+        duration: 'Instantaneous',
+        description: '',
+        concentration: false,
+        ritual: false,
+        components: '',
+      },
+    ]);
   };
 
   const handleDeleteCantrip = (index: number) => {
-    handleCharacterChange('cantrips', character.cantrips.filter((_, i) => i !== index));
+    handleCharacterChange(
+      'cantrips',
+      character.cantrips.filter((_, i) => i !== index),
+    );
   };
 
   const handleAddAttack = () => {
-    handleCharacterChange('attacks', [...character.attacks, { name: 'New Weapon', atkBonus: '+0', damage: '1d4' }]);
+    handleCharacterChange('attacks', [
+      ...character.attacks,
+      { name: 'New Weapon', atkBonus: '+0', damage: '1d4' },
+    ]);
   };
 
   const handleDeleteAttack = (index: number) => {
-    handleCharacterChange('attacks', character.attacks.filter((_, i) => i !== index));
+    handleCharacterChange(
+      'attacks',
+      character.attacks.filter((_, i) => i !== index),
+    );
   };
 
   // Roll helpers
@@ -276,7 +359,7 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
   };
 
   const addRoll = (roll: RollResult) => {
-    setRollHistory(prev => [roll, ...prev].slice(0, 50));
+    setRollHistory((prev) => [roll, ...prev].slice(0, 50));
     setHistoryMinimized(false);
     submitRoll({
       ...roll,
@@ -306,7 +389,9 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
   };
 
   const handleRollHealing = (spellName: string, healingFormula: string, applyModifier: boolean) => {
-    const abilityMod = applyModifier ? calculateModifier(getSpellcastingAbilityScore(character)) : 0;
+    const abilityMod = applyModifier
+      ? calculateModifier(getSpellcastingAbilityScore(character))
+      : 0;
     addRoll(rollHealing(spellName, healingFormula, abilityMod));
   };
 
@@ -348,7 +433,7 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
   };
 
   const handleLongRest = () => {
-    setCharacter(prev => ({
+    setCharacter((prev) => ({
       ...prev,
       currentHitPoints: prev.hitPointMaximum,
       temporaryHitPoints: '0',
@@ -361,10 +446,9 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
   // key: "1"-"9" for regular spell levels, "warlock" for Pact Magic
   const handleSpellSlotChange = (key: string, delta: number) => {
     const { slots, warlockSlots } = calculateSpellSlots(character);
-    const total = key === 'warlock'
-      ? (warlockSlots?.count ?? 0)
-      : (slots[(parseInt(key) || 1) - 1] ?? 0);
-    setCharacter(prev => {
+    const total =
+      key === 'warlock' ? (warlockSlots?.count ?? 0) : (slots[(parseInt(key) || 1) - 1] ?? 0);
+    setCharacter((prev) => {
       const current = (prev.usedSpellSlots || {})[key] || 0;
       const next = Math.max(0, Math.min(total, current + delta));
       return { ...prev, usedSpellSlots: { ...(prev.usedSpellSlots || {}), [key]: next } };
@@ -373,7 +457,7 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
 
   const handleSorceryPointChange = (delta: number) => {
     const total = calculateSorceryPoints(character);
-    setCharacter(prev => {
+    setCharacter((prev) => {
       const current = prev.usedSorceryPoints || 0;
       const next = Math.max(0, Math.min(total, current + delta));
       return { ...prev, usedSorceryPoints: next };
@@ -383,11 +467,14 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
   const handleSpendHitDie = (dieSides: number) => {
     const spent = character.spentHitDice || {};
     const spentForDie = spent[String(dieSides)] || 0;
-    const classes = character.classes && character.classes.length > 0
-      ? character.classes
-      : character.class ? [{ name: character.class, level: parseInt(character.level ?? '') || 1 }] : [];
+    const classes =
+      character.classes && character.classes.length > 0
+        ? character.classes
+        : character.class
+          ? [{ name: character.class, level: parseInt(character.level ?? '') || 1 }]
+          : [];
     const total = classes
-      .filter(cls => CLASS_HIT_DICE[cls.name.toLowerCase().trim()] === dieSides)
+      .filter((cls) => CLASS_HIT_DICE[cls.name.toLowerCase().trim()] === dieSides)
       .reduce((sum, cls) => sum + cls.level, 0);
     if (spentForDie >= total) return;
 
@@ -396,7 +483,7 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
     addRoll(result);
     const currentHP = parseInt(character.currentHitPoints) || 0;
     const maxHP = parseInt(character.hitPointMaximum) || 0;
-    setCharacter(prev => ({
+    setCharacter((prev) => ({
       ...prev,
       currentHitPoints: Math.min(currentHP + result.total, maxHP).toString(),
       spentHitDice: { ...prev.spentHitDice, [String(dieSides)]: spentForDie + 1 },
@@ -408,23 +495,36 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
     try {
       const { PDFDocument } = await import('pdf-lib');
       const { mapCharacterToPDF, mapCharacterToPDF2024 } = await import('~/utils/pdfFieldMapping');
-      const pdfPath = pdfVersion === '2024'
-        ? '/DnD_2024_Character-Sheet - fillable - V2.pdf'
-        : '/dnd_character_sheet_fillable.pdf';
+      const pdfPath =
+        pdfVersion === '2024'
+          ? '/DnD_2024_Character-Sheet - fillable - V2.pdf'
+          : '/dnd_character_sheet_fillable.pdf';
       const mappingFunction = pdfVersion === '2024' ? mapCharacterToPDF2024 : mapCharacterToPDF;
       const pdfResponse = await fetch(pdfPath);
-      if (!pdfResponse.ok) throw new Error(`Failed to load PDF template: ${pdfResponse.statusText}`);
+      if (!pdfResponse.ok)
+        throw new Error(`Failed to load PDF template: ${pdfResponse.statusText}`);
       const pdfBytes = await pdfResponse.arrayBuffer();
       const pdfDoc = await PDFDocument.load(pdfBytes);
       const form = pdfDoc.getForm();
       const pdfData = mappingFunction({ ...character, class: character.class || '' });
-      const smallFontFields = pdfVersion === '2024'
-        ? ['CLASS FEATURES 1', 'CLASS FEATURES 2', 'SPECIES TRAITS', 'FEATS', 'EQUIPMENT', 'PERSONALITY', 'IDEALS', 'BONDS', 'FLAWS']
-        : ['Features and Traits', 'Equipment', 'AttacksSpellcasting', 'Backstory'];
+      const smallFontFields =
+        pdfVersion === '2024'
+          ? [
+              'CLASS FEATURES 1',
+              'CLASS FEATURES 2',
+              'SPECIES TRAITS',
+              'FEATS',
+              'EQUIPMENT',
+              'PERSONALITY',
+              'IDEALS',
+              'BONDS',
+              'FLAWS',
+            ]
+          : ['Features and Traits', 'Equipment', 'AttacksSpellcasting', 'Backstory'];
       Object.entries(pdfData).forEach(([fieldName, value]) => {
         try {
           if (value === undefined || value === null) return;
-          const field = form.getFields().find(f => f.getName() === fieldName);
+          const field = form.getFields().find((f) => f.getName() === fieldName);
           if (!field) return;
           if (typeof value === 'boolean') {
             const checkBox = form.getCheckBox(fieldName);
@@ -434,9 +534,13 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
               const textField = form.getTextField(fieldName);
               textField.setText(String(value));
               if (smallFontFields.includes(fieldName)) textField.setFontSize(8);
-            } catch { /* skip non-text fields */ }
+            } catch {
+              /* skip non-text fields */
+            }
           }
-        } catch { /* field missing, continue */ }
+        } catch {
+          /* field missing, continue */
+        }
       });
       const pdfBytes2 = await pdfDoc.save();
       const blob = new Blob([new Uint8Array(pdfBytes2)], { type: 'application/pdf' });
@@ -467,7 +571,9 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
       URL.revokeObjectURL(url);
     } catch (error) {
       console.error('Error exporting JSON:', error);
-      alert(`Failed to export character data: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      alert(
+        `Failed to export character data: ${error instanceof Error ? error.message : 'Unknown error'}`,
+      );
     }
   };
 
@@ -478,12 +584,15 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
     reader.onload = (e) => {
       try {
         const jsonData = JSON.parse(e.target?.result as string);
-        if (!jsonData.characterName) throw new Error('Invalid character data: missing characterName field');
+        if (!jsonData.characterName)
+          throw new Error('Invalid character data: missing characterName field');
         setCharacter(jsonData as CharacterData);
         alert(`Successfully imported character: ${jsonData.characterName}`);
       } catch (error) {
         console.error('Error importing JSON:', error);
-        alert(`Failed to import character data: ${error instanceof Error ? error.message : 'Invalid JSON file'}`);
+        alert(
+          `Failed to import character data: ${error instanceof Error ? error.message : 'Invalid JSON file'}`,
+        );
       }
     };
     reader.readAsText(file);

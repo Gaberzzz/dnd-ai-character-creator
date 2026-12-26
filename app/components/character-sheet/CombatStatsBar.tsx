@@ -2,7 +2,15 @@ import { Heart, Shield, Sword, Dice5 } from 'lucide-react';
 import type { CharacterData } from '~/types/character';
 import { rollAbilityCheck } from '~/utils/diceRoller';
 import type { RollResult } from '~/utils/diceRoller';
-import { cardBgAlt, cardBorder, headingText, subHeadingText, labelText, inputAccent, btnDice } from '~/utils/theme';
+import {
+  cardBgAlt,
+  cardBorder,
+  headingText,
+  subHeadingText,
+  labelText,
+  inputAccent,
+  btnDice,
+} from '~/utils/theme';
 
 interface CombatStatsBarProps {
   character: CharacterData;
@@ -101,28 +109,42 @@ export default function CombatStatsBar({
             <div className="flex-1 text-center">
               <div className="flex items-baseline justify-center gap-3">
                 <div className="text-center">
-                  <div className={`text-[10px] uppercase font-semibold tracking-wide ${labelText}`}>Current</div>
-                  <span className={`text-3xl font-bold ${headingText}`}>{character.currentHitPoints}</span>
+                  <div className={`text-[10px] uppercase font-semibold tracking-wide ${labelText}`}>
+                    Current
+                  </div>
+                  <span className={`text-3xl font-bold ${headingText}`}>
+                    {character.currentHitPoints}
+                  </span>
                 </div>
                 <span className="text-gray-500 text-xl font-light">/</span>
                 <div className="text-center">
-                  <div className={`text-[10px] uppercase font-semibold tracking-wide ${labelText}`}>Max</div>
-                  <span className={`text-2xl font-bold ${subHeadingText}`}>{character.hitPointMaximum}</span>
+                  <div className={`text-[10px] uppercase font-semibold tracking-wide ${labelText}`}>
+                    Max
+                  </div>
+                  <span className={`text-2xl font-bold ${subHeadingText}`}>
+                    {character.hitPointMaximum}
+                  </span>
                 </div>
               </div>
-              <div className={`text-xs font-bold uppercase tracking-wide mt-0.5 ${headingText}`}>Hit Points</div>
+              <div className={`text-xs font-bold uppercase tracking-wide mt-0.5 ${headingText}`}>
+                Hit Points
+              </div>
             </div>
 
             {/* Temp HP */}
             <div className="text-center px-2">
-              <div className={`text-[10px] uppercase font-semibold tracking-wide ${labelText}`}>Temp</div>
+              <div className={`text-[10px] uppercase font-semibold tracking-wide ${labelText}`}>
+                Temp
+              </div>
               {editingTempHp ? (
                 <input
                   type="number"
                   value={character.temporaryHitPoints}
                   onChange={(e) => handleCharacterChange('temporaryHitPoints', e.target.value)}
                   onBlur={() => setEditingTempHp(false)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') setEditingTempHp(false); }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') setEditingTempHp(false);
+                  }}
                   autoFocus
                   min="0"
                   className="w-12 text-lg text-gray-300 font-medium bg-gray-800 border border-gray-600 rounded px-1 text-center"
@@ -133,7 +155,11 @@ export default function CombatStatsBar({
                   className="text-lg text-gray-300 font-medium cursor-pointer hover:bg-gray-600 rounded px-1 transition-colors"
                   title="Click to set temp HP"
                 >
-                  {parseInt(character.temporaryHitPoints || '0') > 0 ? character.temporaryHitPoints : <span className="text-gray-500">--</span>}
+                  {parseInt(character.temporaryHitPoints || '0') > 0 ? (
+                    character.temporaryHitPoints
+                  ) : (
+                    <span className="text-gray-500">--</span>
+                  )}
                 </div>
               )}
             </div>
@@ -142,7 +168,9 @@ export default function CombatStatsBar({
       </div>
 
       {/* AC */}
-      <div className={`${cardBgAlt} border-2 border-orange-500 rounded-lg px-4 py-2 text-center min-w-24`}>
+      <div
+        className={`${cardBgAlt} border-2 border-orange-500 rounded-lg px-4 py-2 text-center min-w-24`}
+      >
         <div className="flex items-center justify-center gap-1 mb-1">
           <Shield className={headingText} size={14} />
           <span className={`text-xs font-bold uppercase ${headingText}`}>AC</span>
@@ -160,7 +188,9 @@ export default function CombatStatsBar({
       </div>
 
       {/* Initiative */}
-      <div className={`${cardBgAlt} border-2 border-orange-500 rounded-lg px-4 py-2 text-center min-w-24 group`}>
+      <div
+        className={`${cardBgAlt} border-2 border-orange-500 rounded-lg px-4 py-2 text-center min-w-24 group`}
+      >
         <div className="flex items-center justify-center gap-1 mb-1">
           <Sword className={headingText} size={14} />
           <span className={`text-xs font-bold uppercase ${headingText}`}>Init</span>

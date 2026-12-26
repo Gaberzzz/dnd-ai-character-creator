@@ -13,27 +13,43 @@ interface RollHistoryInlinePanelProps {
 
 function getTypeLabel(type: string): string {
   switch (type) {
-    case 'ability-check': return 'Ability Checks';
-    case 'saving-throw':  return 'Saving Throws';
-    case 'skill-check':   return 'Skill Checks';
-    case 'attack':        return 'Attacks';
-    case 'damage':        return 'Damage Rolls';
-    case 'healing':       return 'Healing';
-    case 'custom':        return 'Custom Rolls';
-    default:              return type;
+    case 'ability-check':
+      return 'Ability Checks';
+    case 'saving-throw':
+      return 'Saving Throws';
+    case 'skill-check':
+      return 'Skill Checks';
+    case 'attack':
+      return 'Attacks';
+    case 'damage':
+      return 'Damage Rolls';
+    case 'healing':
+      return 'Healing';
+    case 'custom':
+      return 'Custom Rolls';
+    default:
+      return type;
   }
 }
 
 function getTypeColor(type: string): string {
   switch (type) {
-    case 'ability-check': return 'bg-blue-900 border-blue-700';
-    case 'saving-throw':  return 'bg-purple-900 border-purple-700';
-    case 'skill-check':   return 'bg-green-900 border-green-700';
-    case 'attack':        return 'bg-red-900 border-red-700';
-    case 'damage':        return 'bg-orange-900 border-orange-700';
-    case 'healing':       return 'bg-green-900 border-green-700';
-    case 'custom':        return 'bg-gray-700 border-gray-500';
-    default:              return 'bg-gray-800 border-gray-700';
+    case 'ability-check':
+      return 'bg-blue-900 border-blue-700';
+    case 'saving-throw':
+      return 'bg-purple-900 border-purple-700';
+    case 'skill-check':
+      return 'bg-green-900 border-green-700';
+    case 'attack':
+      return 'bg-red-900 border-red-700';
+    case 'damage':
+      return 'bg-orange-900 border-orange-700';
+    case 'healing':
+      return 'bg-green-900 border-green-700';
+    case 'custom':
+      return 'bg-gray-700 border-gray-500';
+    default:
+      return 'bg-gray-800 border-gray-700';
   }
 }
 
@@ -66,20 +82,22 @@ function RollItem({ roll, compact = false }: RollItemProps) {
             <p className="text-xs text-gray-500 mt-1">{formatTimestamp(roll.timestamp)}</p>
           )}
         </div>
-        <div className={`${getTypeColor(roll.type)} border rounded px-2 py-1 text-right whitespace-nowrap flex-shrink-0`}>
-          <p className={`font-bold text-white ${compact ? 'text-xs' : 'text-sm'}`}>
-            {roll.total}
-          </p>
-          {!compact && (
-            <p className="text-xs text-gray-300">{roll.formula}</p>
-          )}
+        <div
+          className={`${getTypeColor(roll.type)} border rounded px-2 py-1 text-right whitespace-nowrap flex-shrink-0`}
+        >
+          <p className={`font-bold text-white ${compact ? 'text-xs' : 'text-sm'}`}>{roll.total}</p>
+          {!compact && <p className="text-xs text-gray-300">{roll.formula}</p>}
         </div>
       </div>
     </div>
   );
 }
 
-export default function RollHistoryInlinePanel({ rolls, onClearHistory, addRoll }: RollHistoryInlinePanelProps) {
+export default function RollHistoryInlinePanel({
+  rolls,
+  onClearHistory,
+  addRoll,
+}: RollHistoryInlinePanelProps) {
   const [sortBy, setSortBy] = useState<'recent' | 'type'>('recent');
   const [formula, setFormula] = useState('');
   const [invalid, setInvalid] = useState(false);
@@ -100,14 +118,17 @@ export default function RollHistoryInlinePanel({ rolls, onClearHistory, addRoll 
   const sortedRolls = [...rolls].sort((a, b) =>
     sortBy === 'recent'
       ? b.timestamp.getTime() - a.timestamp.getTime()
-      : a.type.localeCompare(b.type)
+      : a.type.localeCompare(b.type),
   );
 
-  const rollsByType = rolls.reduce((acc, roll) => {
-    if (!acc[roll.type]) acc[roll.type] = [];
-    acc[roll.type].push(roll);
-    return acc;
-  }, {} as Record<string, DisplayRoll[]>);
+  const rollsByType = rolls.reduce(
+    (acc, roll) => {
+      if (!acc[roll.type]) acc[roll.type] = [];
+      acc[roll.type].push(roll);
+      return acc;
+    },
+    {} as Record<string, DisplayRoll[]>,
+  );
 
   return (
     <div className={`${card} flex flex-col`} style={{ height: '80vh', minHeight: '400px' }}>
@@ -115,9 +136,7 @@ export default function RollHistoryInlinePanel({ rolls, onClearHistory, addRoll 
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <Dice5 className={`w-4 h-4 ${subHeadingText}`} />
-          <h3 className={`text-sm font-bold uppercase ${headingText}`}>
-            Roll History
-          </h3>
+          <h3 className={`text-sm font-bold uppercase ${headingText}`}>Roll History</h3>
           <span className={`text-xs ${labelText}`}>({rolls.length})</span>
         </div>
         <button
@@ -136,8 +155,13 @@ export default function RollHistoryInlinePanel({ rolls, onClearHistory, addRoll 
           ref={inputRef}
           type="text"
           value={formula}
-          onChange={(e) => { setFormula(e.target.value); setInvalid(false); }}
-          onKeyDown={(e) => { if (e.key === 'Enter') handleRoll(); }}
+          onChange={(e) => {
+            setFormula(e.target.value);
+            setInvalid(false);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') handleRoll();
+          }}
           placeholder="2d6+3, d20, 1d8-1…"
           className={`flex-1 bg-gray-700 text-gray-200 text-xs rounded px-2 py-1.5 border outline-none focus:border-orange-500 transition-colors placeholder-gray-500 ${
             invalid ? 'border-red-500 animate-pulse' : 'border-gray-600'
@@ -183,9 +207,7 @@ export default function RollHistoryInlinePanel({ rolls, onClearHistory, addRoll 
             <p className={`text-sm ${labelText}`}>No rolls yet</p>
           </div>
         ) : sortBy === 'recent' ? (
-          sortedRolls.map((roll) => (
-            <RollItem key={roll.id} roll={roll} />
-          ))
+          sortedRolls.map((roll) => <RollItem key={roll.id} roll={roll} />)
         ) : (
           Object.entries(rollsByType).map(([type, typeRolls]) => (
             <div key={type}>

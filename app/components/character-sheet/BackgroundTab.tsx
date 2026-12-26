@@ -26,7 +26,11 @@ const PERSONALITY_FIELDS: FieldDef[] = [
   { label: 'Flaws', key: 'flaws', multiline: true },
 ];
 
-export default function BackgroundTab({ character, isEditing, handleCharacterChange }: BackgroundTabProps) {
+export default function BackgroundTab({
+  character,
+  isEditing,
+  handleCharacterChange,
+}: BackgroundTabProps) {
   const renderField = ({ label, key, multiline }: FieldDef) => (
     <div key={String(key)}>
       <div className={`font-medium mb-1 ${labelText}`}>{label}</div>

@@ -29,9 +29,7 @@ export interface BonusDamageFeature {
 }
 
 function hasFeature(features: Feature[], name: string): boolean {
-  return features.some(
-    (f) => f.name.toLowerCase().includes(name.toLowerCase())
-  );
+  return features.some((f) => f.name.toLowerCase().includes(name.toLowerCase()));
 }
 
 function getSneakAttackDice(level: number): string {
@@ -105,7 +103,7 @@ export function getBonusDamageFeatures(
   className: string,
   level: string,
   features: Feature[],
-  race: string
+  race: string,
 ): BonusDamageFeature[] {
   const result: BonusDamageFeature[] = [];
   const levelNum = parseInt(level) || 1;
@@ -145,7 +143,12 @@ export function getBonusDamageFeatures(
   }
 
   // Ranger subclass features (detected via features array)
-  if (cls.includes('ranger') || hasFeature(features, 'Colossus Slayer') || hasFeature(features, 'Dread Ambusher') || hasFeature(features, 'Planar Warrior')) {
+  if (
+    cls.includes('ranger') ||
+    hasFeature(features, 'Colossus Slayer') ||
+    hasFeature(features, 'Dread Ambusher') ||
+    hasFeature(features, 'Planar Warrior')
+  ) {
     if (hasFeature(features, 'Colossus Slayer')) {
       result.push({
         name: 'Colossus Slayer',
@@ -181,7 +184,8 @@ export function getBonusDamageFeatures(
       result.push({
         name: 'Eldritch Smite',
         label: 'Eldritch Smite',
-        condition: 'On pact weapon hit, expend warlock spell slot. Knocks prone if Huge or smaller.',
+        condition:
+          'On pact weapon hit, expend warlock spell slot. Knocks prone if Huge or smaller.',
         options: smiteOptions,
       });
     }

@@ -54,14 +54,15 @@ export default function LeftStatsPanel({
 
   const hitDiceGroups = getHitDiceGroups(character);
   const hasMultipleTypes = hitDiceGroups.length > 1;
-  const allSpent = hitDiceGroups.length > 0 && hitDiceGroups.every(g => g.remaining === 0);
-  const remainingDisplay = hitDiceGroups.length > 0
-    ? hitDiceGroups.map(g => `${g.remaining}d${g.dieSides}`).join(' + ')
-    : getHitDiceByClass(character);
+  const allSpent = hitDiceGroups.length > 0 && hitDiceGroups.every((g) => g.remaining === 0);
+  const remainingDisplay =
+    hitDiceGroups.length > 0
+      ? hitDiceGroups.map((g) => `${g.remaining}d${g.dieSides}`).join(' + ')
+      : getHitDiceByClass(character);
 
   const handleDieButtonClick = () => {
     if (hasMultipleTypes) {
-      setShowPicker(prev => !prev);
+      setShowPicker((prev) => !prev);
     } else if (hitDiceGroups.length === 1 && !allSpent) {
       handleSpendHitDie(hitDiceGroups[0].dieSides);
     }
@@ -90,13 +91,17 @@ export default function LeftStatsPanel({
             <div className="flex justify-between items-center">
               <span className={`text-xs font-medium ${labelText}`}>Hit Dice</span>
               <div className="flex items-center gap-1">
-                <span className={`text-sm font-bold ${allSpent ? 'text-gray-500' : subHeadingText}`}>
+                <span
+                  className={`text-sm font-bold ${allSpent ? 'text-gray-500' : subHeadingText}`}
+                >
                   {remainingDisplay}
                 </span>
                 <button
                   onClick={handleDieButtonClick}
                   disabled={allSpent}
-                  title={allSpent ? 'No hit dice remaining' : 'Spend a hit die to heal (roll + CON)'}
+                  title={
+                    allSpent ? 'No hit dice remaining' : 'Spend a hit die to heal (roll + CON)'
+                  }
                   className={`text-xs px-1 py-0.5 rounded font-bold transition-colors leading-none ${
                     allSpent
                       ? 'bg-gray-600 text-gray-400 cursor-not-allowed'
@@ -110,7 +115,7 @@ export default function LeftStatsPanel({
             {showPicker && (
               <div className="absolute right-0 top-full mt-1 z-10 bg-gray-800 border border-gray-600 rounded shadow-lg p-2 min-w-[100px]">
                 <div className="text-xs text-gray-400 mb-1 font-medium">Choose die:</div>
-                {hitDiceGroups.map(group => (
+                {hitDiceGroups.map((group) => (
                   <button
                     key={group.dieSides}
                     onClick={() => handlePickerSelect(group.dieSides)}

@@ -15,7 +15,11 @@ const COINS = [
   { label: 'PP', key: 'pp' as const },
 ];
 
-export default function InventoryTab({ character, isEditing, handleCharacterChange }: InventoryTabProps) {
+export default function InventoryTab({
+  character,
+  isEditing,
+  handleCharacterChange,
+}: InventoryTabProps) {
   return (
     <div className="space-y-4">
       <h3 className={`text-lg font-bold ${headingText}`}>Inventory & Currency</h3>

@@ -15,10 +15,12 @@ An AI-powered D&D 5e character generator with an interactive, D&D Beyond-style c
 ## Components
 
 ### Routes
+
 - **`/character-generator`** - Main character generation interface. Input API key and character description to generate new characters.
 - **`/character-sheet`** - Interactive character sheet display (accessed after generation)
 
 ### Sub-Components (`app/components/`)
+
 - **`AbilityScoreBox.tsx`** - Displays ability scores (STR, DEX, CON, INT, WIS, CHA) with modifiers
 - **`SkillRow.tsx`** - Individual skill row with proficiency checkbox and value input
 - **`SavingThrowSection.tsx`** - Organized saving throws with proficiency toggles
@@ -83,12 +85,14 @@ pnpm build:obr
 ## Character Sheet Features
 
 ### Left Sidebar
+
 - **Ability Scores**: STR, DEX, CON, INT, WIS, CHA with modifiers
 - **Quick Stats**: AC, Initiative, Hit Points (current/max/temp)
 - **Other Stats**: Speed, Proficiency Bonus, Hit Dice
 - **Saving Throws**: All 6 ability saves with proficiency toggles
 
 ### Center Area
+
 - **Skills**: All 18 D&D 5e skills with proficiency toggles and bonus values
 - **Tabs**:
   - **Actions**: Weapons and attacks with attack bonuses and damage
@@ -97,6 +101,7 @@ pnpm build:obr
   - **Features**: Class features, racial traits, and other special abilities
 
 ### Right Sidebar
+
 - **Character Details**: Alignment and Experience Points
 - **Personality Traits**: Personality, Ideals, Bonds, and Flaws
 
@@ -131,6 +136,7 @@ in the app; it is sent with their request and never stored on the server.
 ### Character Generation Endpoint
 
 The app uses `/api/character` endpoint (via `app/routes/api.character.tsx`) to:
+
 1. Receive the character prompt and user's OpenRouter API key
 2. Forward the request to OpenRouter's Claude model
 3. Parse and return the generated character JSON
