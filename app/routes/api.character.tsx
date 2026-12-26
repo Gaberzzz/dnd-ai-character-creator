@@ -225,6 +225,13 @@ export const action: ActionFunction = async ({ request }) => {
   const existingCharacterRaw = formData.get("existingCharacter");
   const messagesRaw = formData.get("messages");
 
+  if (typeof apiKey !== "string" || !apiKey.trim()) {
+    return Response.json(
+      { error: "Missing API key", details: "Enter your OpenRouter API key to generate a character." },
+      { status: 400 }
+    );
+  }
+
   // #region agent log
   fetch('http://127.0.0.1:7242/ingest/50b3ff2c-f993-4284-93b3-0578016c45d3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'api.character.tsx:formData',message:'level-up request params',data:{hasExistingChar:!!existingCharacterRaw,typeOfExistingChar:typeof existingCharacterRaw,existingCharLength:typeof existingCharacterRaw==='string'?existingCharacterRaw.length:0,hasMessages:!!messagesRaw},timestamp:Date.now(),hypothesisId:'H1'})}).catch(()=>{});
   // #endregion
