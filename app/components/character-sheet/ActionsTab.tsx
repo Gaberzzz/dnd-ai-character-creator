@@ -1,6 +1,6 @@
 import { ChevronDown, X, Dice5 } from 'lucide-react';
 import SpellEntry from '~/components/SpellEntry';
-import type { CharacterData } from '~/types/character';
+import type { CharacterData, CharacterChangeHandler } from '~/types/character';
 import type { BonusDamageFeature } from '~/utils/bonusDamageFeatures';
 import {
   getSpellAttackType,
@@ -10,7 +10,6 @@ import {
   extractHealingFormulaFromDescription,
 } from '~/utils/spellAttackConfig';
 import {
-  cardAlt,
   cardBgAlt,
   cardBorder,
   headingText,
@@ -31,7 +30,7 @@ interface ActionsTabProps {
   bonusDamageFeatures: BonusDamageFeature[];
   openSmitePicker: string | null;
   setOpenSmitePicker: (key: string | null) => void;
-  handleCharacterChange: (key: keyof CharacterData, value: any) => void;
+  handleCharacterChange: CharacterChangeHandler;
   handleAttackChange: (index: number, key: 'name' | 'atkBonus' | 'damage', value: string) => void;
   handleAddAttack: () => void;
   handleDeleteAttack: (index: number) => void;

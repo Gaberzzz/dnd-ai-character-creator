@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { CharacterData } from '~/types/character';
+import type { CharacterData, CharacterChangeHandler } from '~/types/character';
 import AbilityCardsPanel, { type AbilityDef } from './AbilityCardsPanel';
 import { card, headingText, subHeadingText, labelText, divider } from '~/utils/theme';
 import { getHitDiceByClass, getHitDiceGroups } from '~/utils/characterUtils';
@@ -16,7 +16,7 @@ interface LeftStatsPanelProps {
     charisma: number;
   };
   proficiencyBonus: number;
-  handleCharacterChange: (key: keyof CharacterData, value: any) => void;
+  handleCharacterChange: CharacterChangeHandler;
   handleRollAbilityCheck: (abilityName: string, modifier: string) => void;
   handleSkillChange: (skillName: string, proficient: boolean) => void;
   handleSkillBonusChange: (skillName: string, bonus: number) => void;

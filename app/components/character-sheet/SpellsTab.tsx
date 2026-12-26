@@ -1,6 +1,6 @@
 import { X } from 'lucide-react';
 import SpellEntry from '~/components/SpellEntry';
-import type { CharacterData } from '~/types/character';
+import type { CharacterData, CharacterChangeHandler } from '~/types/character';
 import {
   getSpellAttackType,
   hasVariableDamage,
@@ -32,7 +32,7 @@ interface SpellsTabProps {
   handleSpellChange: (index: number, key: keyof CharacterData['spells'][0], value: string) => void;
   handleAddSpell: () => void;
   handleDeleteSpell: (index: number) => void;
-  handleCharacterChange: (key: keyof CharacterData, value: any) => void;
+  handleCharacterChange: CharacterChangeHandler;
   handleRollAttack: (weaponName: string, bonus: string) => void;
   handleRollDamage: (weaponName: string, damageFormula: string, diceSides?: number) => void;
   handleRollHealing: (spellName: string, healingFormula: string, applyModifier: boolean) => void;

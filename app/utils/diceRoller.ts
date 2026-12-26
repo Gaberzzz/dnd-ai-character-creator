@@ -103,7 +103,7 @@ export function parseDamageFormula(formula: string): {
   );
 
   // Match patterns like "1d8+2", "2d6-1", "1d20+3"
-  const match = normalized.match(/^(\d+)d(\d+)([\+\-])(\d+)$/);
+  const match = normalized.match(/^(\d+)d(\d+)([+-])(\d+)$/);
 
   if (!match) {
     // Try to match without modifier (e.g., "1d8" or "2d6")
@@ -219,12 +219,10 @@ export function rollDamage(
   damageFormula: string,
   overrideDiceSides?: number,
 ): RollResult {
-  let { diceCount, diceSides, modifier } = parseDamageFormula(damageFormula);
-
+  const parsed = parseDamageFormula(damageFormula);
+  const { diceCount, modifier } = parsed;
   // Override dice sides if provided (e.g., for variable damage cantrips)
-  if (overrideDiceSides !== undefined) {
-    diceSides = overrideDiceSides;
-  }
+  const diceSides = overrideDiceSides !== undefined ? overrideDiceSides : parsed.diceSides;
 
   const rolls = rollMultipleDice(diceCount, diceSides);
   const rollTotal = rolls.reduce((sum, roll) => sum + roll, 0);
@@ -262,13 +260,12 @@ export function rollHealing(
   healingFormula: string,
   abilityModifier: number = 0,
 ): RollResult {
-  let { diceCount, diceSides, modifier } = parseDamageFormula(healingFormula);
+  const parsed = parseDamageFormula(healingFormula);
+  const { diceCount, diceSides } = parsed;
 
   // For healing, the ability modifier is added to the parsed modifier
   // (or replaces it if there was no modifier in the formula)
-  if (abilityModifier !== 0) {
-    modifier = abilityModifier;
-  }
+  const modifier = abilityModifier !== 0 ? abilityModifier : parsed.modifier;
 
   const rolls = rollMultipleDice(diceCount, diceSides);
   const rollTotal = rolls.reduce((sum, roll) => sum + roll, 0);

@@ -1,6 +1,15 @@
 import React, { useState, useCallback } from 'react';
 import { PDFDocument, PDFForm, PDFField } from 'pdf-lib';
 
+/** pdf-lib's field classes, told apart by the methods they have. */
+interface DuckTypedField {
+  getText?: () => string | undefined;
+  getMaxLength?: () => number | undefined;
+  isChecked?: () => boolean;
+  getOptions?: () => string[];
+  getSelected?: () => string[];
+}
+
 interface FormField {
   name: string;
   type: string;
@@ -46,7 +55,8 @@ const PDFFormAnalyzer: React.FC = () => {
 
         // Type-specific information - use duck typing to detect field types
         try {
-          const fieldAny = field as any;
+          // pdf-lib's field classes, detected by the methods they have.
+          const fieldAny = field as unknown as DuckTypedField;
 
           // Check if it's a text field
           if (fieldAny.getText && typeof fieldAny.getText === 'function') {
@@ -68,13 +78,15 @@ const PDFFormAnalyzer: React.FC = () => {
           // Fallback - try to determine from method availability
           else {
             // Check what methods are available to infer type
-            const methods = Object.getOwnPropertyNames(Object.getPrototypeOf(fieldAny));
+            // Not narrowed by the checks above, which ruled these methods out as own functions.
+            const fallback = field as unknown as DuckTypedField;
+            const methods = Object.getOwnPropertyNames(Object.getPrototypeOf(fallback));
             if (methods.includes('setText') || methods.includes('getText')) {
               fieldInfo.type = 'PDFTextField';
-              fieldInfo.value = fieldAny.getText?.() || '';
+              fieldInfo.value = fallback.getText?.() || '';
             } else if (methods.includes('check') || methods.includes('uncheck')) {
               fieldInfo.type = 'PDFCheckBox';
-              fieldInfo.isChecked = fieldAny.isChecked?.() || false;
+              fieldInfo.isChecked = fallback.isChecked?.() || false;
             } else {
               // Keep the original constructor name as fallback
               fieldInfo.type = 'Unknown';
@@ -175,12 +187,12 @@ ${textFields
   const generateFieldsJSON = (): string => {
     if (!analysisResult) return '';
 
-    const fieldsMap: Record<string, any> = {};
+    const fieldsMap: Record<string, Record<string, unknown>> = {};
 
     analysisResult.fields.forEach((field) => {
       // KEEP EXACT FIELD NAME - no trimming or cleaning!
       const exactFieldName = field.name; // Preserve trailing spaces and special chars
-      const fieldData: any = {
+      const fieldData: Record<string, unknown> = {
         fieldName: exactFieldName, // Exact PDF field name for pdf-lib
         displayName: exactFieldName.trim(), // Clean name for display purposes
         type:
@@ -219,7 +231,7 @@ ${textFields
     });
 
     // Generate simple form data with EXACT field names
-    const simpleFormData: Record<string, any> = {};
+    const simpleFormData: Record<string, string | boolean> = {};
     analysisResult.fields.forEach((field) => {
       const exactFieldName = field.name; // Keep exact name!
       if (field.type === 'PDFTextField') {
@@ -358,7 +370,7 @@ ${textFields
 
     analysisResult.fields.forEach((field) => {
       let typeAnnotation = 'string';
-      let optional = '?';
+      const optional = '?';
 
       if (field.type === 'PDFCheckBox') {
         typeAnnotation = 'boolean';

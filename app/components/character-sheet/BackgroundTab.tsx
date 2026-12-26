@@ -1,10 +1,10 @@
-import type { CharacterData } from '~/types/character';
+import type { CharacterData, CharacterChangeHandler } from '~/types/character';
 import { card, headingText, subHeadingText, labelText, inputBase } from '~/utils/theme';
 
 interface BackgroundTabProps {
   character: CharacterData;
   isEditing: boolean;
-  handleCharacterChange: (key: keyof CharacterData, value: any) => void;
+  handleCharacterChange: CharacterChangeHandler;
 }
 
 interface FieldDef {

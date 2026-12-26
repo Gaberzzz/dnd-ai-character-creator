@@ -6,9 +6,39 @@ import {
   getClassFeatures,
   getSubclasses,
   searchEquipment,
-  validateSpell,
-  validateFeat,
 } from '../utils/dnd5e-api';
+
+/** Arguments the model passes to a tool. Unchecked: they come from the model. */
+interface ToolArgs {
+  query?: string;
+  level?: number;
+  school?: string;
+  className?: string;
+}
+
+interface ToolCall {
+  id: string;
+  function: { name: string; arguments: string };
+}
+
+/** One message in the OpenRouter (OpenAI-format) chat. */
+type ChatMessage =
+  | { role: string; content: string; tool_calls?: ToolCall[] }
+  | { role: 'tool'; tool_call_id: string; content: string };
+
+interface AssistantMessage {
+  content?: string | null;
+  tool_calls?: ToolCall[];
+}
+
+/** The parts of a parsed character this route reads. Unchecked: it comes from the model. */
+interface ParsedCharacter {
+  type?: string;
+  class?: string;
+  level?: string;
+  classes?: Array<{ level?: number }>;
+  spells?: Array<string | { name?: string }>;
+}
 
 // Define the tools available to the AI model
 const tools = [
@@ -117,17 +147,17 @@ const tools = [
 // Execute tool calls and return results
 async function executeTool(
   toolName: string,
-  toolInput: string | Record<string, any>,
+  toolInput: string | ToolArgs,
   apiKey: string,
 ): Promise<string> {
   try {
     // Parse arguments if it's a string (from OpenRouter)
-    const args = typeof toolInput === 'string' ? JSON.parse(toolInput) : toolInput;
+    const args: ToolArgs = typeof toolInput === 'string' ? JSON.parse(toolInput) : toolInput;
 
     console.log(`🔧 Executing ${toolName} with args:`, args);
 
     switch (toolName) {
-      case 'search_spells':
+      case 'search_spells': {
         if (!args.query) return JSON.stringify({ error: 'Missing required parameter: query' });
         const spells = await searchSpells(
           args.query,
@@ -139,30 +169,35 @@ async function executeTool(
           apiKey,
         );
         return JSON.stringify(spells.length > 0 ? spells : { error: 'No spells found' });
+      }
 
-      case 'search_feats':
+      case 'search_feats': {
         if (!args.query) return JSON.stringify({ error: 'Missing required parameter: query' });
         const feats = await searchFeats(args.query, apiKey);
         return JSON.stringify(feats.length > 0 ? feats : { error: 'No feats found' });
+      }
 
-      case 'get_class_features':
+      case 'get_class_features': {
         if (!args.className)
           return JSON.stringify({ error: 'Missing required parameter: className' });
         const features = await getClassFeatures(args.className);
         return JSON.stringify(features.length > 0 ? features : { error: 'No features found' });
+      }
 
-      case 'search_equipment':
+      case 'search_equipment': {
         if (!args.query) return JSON.stringify({ error: 'Missing required parameter: query' });
         const equipment = await searchEquipment(args.query, apiKey);
         return JSON.stringify(equipment.length > 0 ? equipment : { error: 'No equipment found' });
+      }
 
-      case 'get_subclasses':
+      case 'get_subclasses': {
         if (!args.className)
           return JSON.stringify({ error: 'Missing required parameter: className' });
         const subclasses = await getSubclasses(args.className);
         return JSON.stringify(
           subclasses.length > 0 ? subclasses : { error: 'No subclasses found' },
         );
+      }
 
       default:
         return JSON.stringify({ error: `Unknown tool: ${toolName}` });
@@ -174,7 +209,10 @@ async function executeTool(
 }
 
 // Validate character data against D&D 5e rules
-function validateCharacterSpells(characterJson: any): { isValid: boolean; errors: string[] } {
+function validateCharacterSpells(characterJson: ParsedCharacter): {
+  isValid: boolean;
+  errors: string[];
+} {
   const errors: string[] = [];
 
   // Calculate total level from either old single-class format or new multiclass format
@@ -184,7 +222,7 @@ function validateCharacterSpells(characterJson: any): { isValid: boolean; errors
     Array.isArray(characterJson.classes) &&
     characterJson.classes.length > 0
   ) {
-    totalLevel = characterJson.classes.reduce((sum: number, cls: any) => sum + (cls.level || 0), 0);
+    totalLevel = characterJson.classes.reduce((sum, cls) => sum + (cls.level || 0), 0);
   } else if (characterJson.level) {
     totalLevel = parseInt(characterJson.level);
   } else {
@@ -201,7 +239,7 @@ function validateCharacterSpells(characterJson: any): { isValid: boolean; errors
 
   // Validate spells
   if (characterJson.spells && Array.isArray(characterJson.spells)) {
-    characterJson.spells.forEach((spell: any) => {
+    characterJson.spells.forEach((spell) => {
       // Handle both string (legacy) and object spell formats
       const spellName = typeof spell === 'string' ? spell : spell.name;
 
@@ -250,22 +288,20 @@ export const action: ActionFunction = async ({ request }) => {
     );
   }
 
-  let existingCharacter: any = null;
-  try {
-    existingCharacter = existingCharacterRaw
-      ? typeof existingCharacterRaw === 'string'
-        ? JSON.parse(existingCharacterRaw)
-        : existingCharacterRaw
-      : null;
-  } catch (parseErr) {
-    throw parseErr;
-  }
+  // A malformed existingCharacter throws here, as before.
+  const existingCharacter: unknown = existingCharacterRaw
+    ? typeof existingCharacterRaw === 'string'
+      ? JSON.parse(existingCharacterRaw)
+      : existingCharacterRaw
+    : null;
   let conversationMessages: Array<{ role: string; content: string }> | null = null;
   if (messagesRaw && typeof messagesRaw === 'string') {
     try {
       const parsed = JSON.parse(messagesRaw);
       if (Array.isArray(parsed) && parsed.length > 0) conversationMessages = parsed;
-    } catch (_) {}
+    } catch {
+      // Ignore malformed history and start a new conversation.
+    }
   }
 
   console.log('📝 Received Form Data:', {
@@ -418,7 +454,7 @@ After the user answers a clarification, continue from the conversation and apply
 
     const systemPrompt = baseSystemPrompt + levelUpSystemBlock;
 
-    let messages: Array<any>;
+    let messages: ChatMessage[];
     if (conversationMessages && conversationMessages.length > 0) {
       messages = conversationMessages.map((m) => ({ role: m.role, content: m.content }));
     } else if (existingCharacter) {
@@ -432,7 +468,7 @@ After the user answers a clarification, continue from the conversation and apply
       messages = [{ role: 'user', content: prompt as string }];
     }
 
-    let assistantMessage: any = null;
+    let assistantMessage: AssistantMessage | null = null;
     let toolCallCount = 0;
     const maxToolCalls = 10; // Prevent infinite loops
 
@@ -483,22 +519,23 @@ After the user answers a clarification, continue from the conversation and apply
 
       console.log('✅ Parsed Response JSON:', data);
 
-      assistantMessage = data.choices[0].message;
+      const message: AssistantMessage = data.choices[0].message;
+      assistantMessage = message;
 
       // Check if model wants to call tools
-      if (assistantMessage.tool_calls && assistantMessage.tool_calls.length > 0) {
+      if (message.tool_calls && message.tool_calls.length > 0) {
         toolCallCount++;
-        console.log(`🔧 Processing ${assistantMessage.tool_calls.length} tool call(s)...`);
+        console.log(`🔧 Processing ${message.tool_calls.length} tool call(s)...`);
 
         // Add assistant's message to conversation
         messages.push({
           role: 'assistant',
-          content: assistantMessage.content || '',
-          tool_calls: assistantMessage.tool_calls,
+          content: message.content || '',
+          tool_calls: message.tool_calls,
         });
 
         // Execute each tool call
-        for (const toolCall of assistantMessage.tool_calls) {
+        for (const toolCall of message.tool_calls) {
           const toolResult = await executeTool(
             toolCall.function.name,
             toolCall.function.arguments,
@@ -521,8 +558,8 @@ After the user answers a clarification, continue from the conversation and apply
     }
 
     // Extract JSON from assistant's response
-    let characterData: any = null;
-    let jsonContent = assistantMessage.content || '';
+    let characterData: ParsedCharacter | null = null;
+    let jsonContent = assistantMessage?.content || '';
 
     console.log('📝 Assistant final response:', jsonContent.substring(0, 500));
 
@@ -557,26 +594,24 @@ After the user answers a clarification, continue from the conversation and apply
       // Fix common invalid JSON from LLMs: trailing commas before } or ]
       jsonContent = jsonContent.replace(/,(\s*[}\]])/g, '$1');
 
-      characterData = JSON.parse(jsonContent);
+      const parsed: ParsedCharacter = JSON.parse(jsonContent);
+      characterData = parsed;
 
       // Level-up clarification: return as-is for frontend to display
-      if (characterData && characterData.type === 'clarification') {
+      if (parsed && parsed.type === 'clarification') {
         console.log('📋 Level-up clarification returned');
         return Response.json({
-          choices: [{ message: { content: JSON.stringify(characterData) } }],
+          choices: [{ message: { content: JSON.stringify(parsed) } }],
           toolCallCount,
         });
       }
 
       console.log('✅ Parsed character data successfully');
-      console.log('📊 Character format:', characterData.classes ? 'MULTICLASS' : 'SINGLE-CLASS');
-      console.log(
-        '📊 Classes:',
-        characterData.classes || `${characterData.class} (Level ${characterData.level})`,
-      );
+      console.log('📊 Character format:', parsed.classes ? 'MULTICLASS' : 'SINGLE-CLASS');
+      console.log('📊 Classes:', parsed.classes || `${parsed.class} (Level ${parsed.level})`);
 
       // Validate character spells against level
-      const validation = validateCharacterSpells(characterData);
+      const validation = validateCharacterSpells(parsed);
       if (!validation.isValid) {
         console.warn('⚠️ Character validation warnings:', validation.errors);
         validation.errors.forEach((err) => console.warn(`  - ${err}`));

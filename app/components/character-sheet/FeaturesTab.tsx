@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import type { CharacterData } from '~/types/character';
+import type { CharacterData, CharacterChangeHandler } from '~/types/character';
 import {
   cardBgAlt,
   cardBorder,
@@ -21,7 +21,7 @@ interface FeaturesTabProps {
   isEditing: boolean;
   expandedFeatures: { [key: string | number]: boolean };
   toggleFeatureExpanded: (index: number | string) => void;
-  handleCharacterChange: (key: keyof CharacterData, value: any) => void;
+  handleCharacterChange: CharacterChangeHandler;
   handleFeatureChange: (
     index: number,
     key: 'name' | 'description' | 'category',

@@ -1,5 +1,5 @@
 import { Dice5 } from 'lucide-react';
-import type { CharacterData } from '~/types/character';
+import type { CharacterData, CharacterChangeHandler } from '~/types/character';
 import { abilityToSkills } from '~/utils/characterUtils';
 import {
   card,
@@ -31,7 +31,7 @@ interface AbilityCardsPanelProps {
     wisdom: number;
     charisma: number;
   };
-  handleCharacterChange: (key: keyof CharacterData, value: any) => void;
+  handleCharacterChange: CharacterChangeHandler;
   handleRollAbilityCheck: (abilityName: string, modifier: string) => void;
   handleSkillChange: (skillName: string, proficient: boolean) => void;
   handleSkillBonusChange: (skillName: string, bonus: number) => void;

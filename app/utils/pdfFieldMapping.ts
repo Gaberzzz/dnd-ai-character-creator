@@ -230,7 +230,7 @@ export function mapCharacterToPDF(character: CharacterData): CharacterSheetData 
   // Saving Throw Checkboxes (proficiency)
   Object.entries(savingThrowCheckboxMap).forEach(([ability, checkboxNum]) => {
     const proficient = character.savingThrows[ability]?.proficient || false;
-    (data as any)[`Check Box ${checkboxNum}`] = proficient;
+    data[`Check Box ${checkboxNum}`] = proficient;
   });
 
   // Skills
@@ -256,7 +256,7 @@ export function mapCharacterToPDF(character: CharacterData): CharacterSheetData 
   // Skill Checkboxes (proficiency)
   Object.entries(skillCheckboxMap).forEach(([skill, checkboxNum]) => {
     const proficient = character.skills[skill]?.proficient || false;
-    (data as any)[`Check Box ${checkboxNum}`] = proficient;
+    data[`Check Box ${checkboxNum}`] = proficient;
   });
 
   // Attacks/Weapons - now handled in AttacksSpellcasting field above
@@ -481,7 +481,7 @@ export function mapCharacterToPDF2024(character: CharacterData): CharacterSheetD
   // Saving Throw Checkboxes (proficiency)
   Object.entries(savingThrowCheckboxMap2024).forEach(([ability, checkboxNum]) => {
     const proficient = character.savingThrows[ability]?.proficient || false;
-    (data as any)[`Check Box ${checkboxNum}`] = proficient;
+    data[`Check Box ${checkboxNum}`] = proficient;
   });
 
   // Skills
@@ -507,7 +507,7 @@ export function mapCharacterToPDF2024(character: CharacterData): CharacterSheetD
   // Skill Checkboxes (proficiency) - map to actual checkbox names from 2024 PDF
   Object.entries(skillCheckboxMap2024).forEach(([skill, checkboxNum]) => {
     const proficient = character.skills[skill]?.proficient || false;
-    (data as any)[`Check Box ${checkboxNum}`] = proficient;
+    data[`Check Box ${checkboxNum}`] = proficient;
   });
 
   // Weapons/Attacks (up to 6 in 2024)
@@ -598,7 +598,6 @@ export function mapCharacterToPDF2024(character: CharacterData): CharacterSheetD
   let spellIndex = 0;
   for (let level = 0; level <= 9; level++) {
     const levelSpells = spellsByLevel[level.toString()];
-    const baseFieldName = level === 0 ? 'SPELL NAME' : `SPELL NAME${level * 10 - 10}`;
 
     levelSpells.forEach((spellName, i) => {
       const fieldName = i === 0 && level === 0 ? 'SPELL NAME' : `SPELL NAME${spellIndex}`;

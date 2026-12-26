@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import type { CharacterData } from '~/types/character';
+import type { CharacterData, Feature } from '~/types/character';
 import { getSpellAttackType, hasVariableDamage } from '~/utils/spellAttackConfig';
 import { migrateCharacterData } from '~/utils/characterMigration';
 import { buildCharacterGenerationPrompt } from '~/utils/characterPrompt';
@@ -10,8 +10,20 @@ export interface ClarificationState {
   context?: string;
 }
 
-function processSpellAttackTypes(spells: any[]): any[] {
-  return spells.map((spell: any) => {
+type Spell = CharacterData['spells'][number];
+
+/** The AI's parsed JSON reply: a character, or a clarification question. Fields are unchecked. */
+type AiReply = Partial<CharacterData> & {
+  type?: string;
+  question?: string;
+  options?: unknown;
+  context?: string;
+};
+
+function processSpellAttackTypes<T extends Pick<Spell, 'name' | 'attackType' | 'altDamage'>>(
+  spells: T[],
+): T[] {
+  return spells.map((spell) => {
     const spellConfig = getSpellAttackType(spell.name);
     return {
       ...spell,
@@ -25,7 +37,7 @@ function processSpellAttackTypes(spells: any[]): any[] {
   });
 }
 
-function convertLegacyFeatures(characterJson: any): void {
+function convertLegacyFeatures(characterJson: AiReply): void {
   if (!characterJson.features || characterJson.features.length === 0) {
     characterJson.features = [];
     if (characterJson.featuresAndTraits && characterJson.featuresAndTraits.trim()) {
@@ -33,10 +45,11 @@ function convertLegacyFeatures(characterJson: any): void {
         .split(/\n|;|\|(?=[A-Z])/)
         .filter((f: string) => f.trim().length > 0);
 
+      const features: Feature[] = [];
       featureTexts.forEach((text: string) => {
         const trimmed = text.trim();
         if (trimmed) {
-          characterJson.features.push({
+          features.push({
             name: trimmed.substring(
               0,
               Math.min(50, trimmed.indexOf(':') > 0 ? trimmed.indexOf(':') : trimmed.length),
@@ -46,11 +59,12 @@ function convertLegacyFeatures(characterJson: any): void {
           });
         }
       });
+      characterJson.features = features;
     }
   }
 }
 
-function parseApiResponse(content: string): any {
+function parseApiResponse(content: string): AiReply {
   const jsonMatch = content?.match(/\{[\s\S]*\}/);
   if (!jsonMatch) {
     throw new Error('No valid JSON found in response');
@@ -187,7 +201,7 @@ export function useCharacterGenerator() {
         characterJson.spells = processSpellAttackTypes(characterJson.spells);
       }
 
-      setCharacterData(characterJson);
+      setCharacterData(characterJson as CharacterData);
       setShowSheet(true);
       if (isLevelUp) handleCancelLevelUp();
     } catch (error) {

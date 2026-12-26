@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Download, Edit2, Save, X, Upload, Moon } from 'lucide-react';
-import type { CharacterData } from '~/types/character';
+import type { CharacterData, CharacterChangeHandler } from '~/types/character';
 import {
   getClassDisplayText,
   parseClassDisplayString,
@@ -30,7 +30,7 @@ interface CharacterSheetHeaderProps {
   exportToPDF: () => void;
   exportToJSON: () => void;
   importFromJSON: (event: React.ChangeEvent<HTMLInputElement>) => void;
-  handleCharacterChange: (key: keyof CharacterData, value: any) => void;
+  handleCharacterChange: CharacterChangeHandler;
   handleLongRest: () => void;
 }
 

@@ -1,10 +1,10 @@
-import type { CharacterData } from '~/types/character';
+import type { CharacterData, CharacterChangeHandler } from '~/types/character';
 import { cardAlt, headingText, subHeadingText, inputAccent, inputBase } from '~/utils/theme';
 
 interface InventoryTabProps {
   character: CharacterData;
   isEditing: boolean;
-  handleCharacterChange: (key: keyof CharacterData, value: any) => void;
+  handleCharacterChange: CharacterChangeHandler;
 }
 
 const COINS = [

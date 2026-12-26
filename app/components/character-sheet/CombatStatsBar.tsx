@@ -1,10 +1,9 @@
 import { Heart, Shield, Sword, Dice5 } from 'lucide-react';
-import type { CharacterData } from '~/types/character';
+import type { CharacterData, CharacterChangeHandler } from '~/types/character';
 import { rollAbilityCheck } from '~/utils/diceRoller';
 import type { RollResult } from '~/utils/diceRoller';
 import {
   cardBgAlt,
-  cardBorder,
   headingText,
   subHeadingText,
   labelText,
@@ -21,7 +20,7 @@ interface CombatStatsBarProps {
   setHpAdjustAmount: (val: string) => void;
   editingTempHp: boolean;
   setEditingTempHp: (val: boolean) => void;
-  handleCharacterChange: (key: keyof CharacterData, value: any) => void;
+  handleCharacterChange: CharacterChangeHandler;
   handleApplyHealing: () => void;
   handleApplyDamage: () => void;
   addRoll: (roll: RollResult) => void;

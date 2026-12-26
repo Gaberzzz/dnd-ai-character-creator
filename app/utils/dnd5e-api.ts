@@ -33,6 +33,15 @@ export interface Equipment {
   equipment_category?: { name: string };
 }
 
+/** An entry in a D&D 5e API list response (`{ results: [...] }`). */
+interface ApiListItem {
+  index: string;
+  name: string;
+}
+
+/** A spell list entry, with the fields the filters below read. */
+type SpellListItem = ApiListItem & Pick<Spell, 'level' | 'school'>;
+
 /**
  * Perform a web search via OpenRouter for D&D 5e data
  */
@@ -94,18 +103,18 @@ export async function searchSpells(
     if (!response.ok) throw new Error(`Failed to fetch spells: ${response.status}`);
 
     const data = await response.json();
-    let results = data.results || [];
+    let results: SpellListItem[] = data.results || [];
 
     // Filter by name
     const lowerQuery = query.toLowerCase();
-    results = results.filter((spell: any) => spell.name.toLowerCase().includes(lowerQuery));
+    results = results.filter((spell) => spell.name.toLowerCase().includes(lowerQuery));
 
     // Apply additional filters
     if (options?.level !== undefined) {
-      results = results.filter((spell: any) => spell.level === options.level);
+      results = results.filter((spell) => spell.level === options.level);
     }
     if (options?.school) {
-      results = results.filter((spell: any) =>
+      results = results.filter((spell) =>
         spell.school.name.toLowerCase().includes(options.school!.toLowerCase()),
       );
     }
@@ -113,7 +122,7 @@ export async function searchSpells(
     // If found in 5e API, return those results
     if (results.length > 0) {
       const detailedSpells = await Promise.all(
-        results.slice(0, 5).map((spell: any) => getSpellDetails(spell.index)),
+        results.slice(0, 5).map((spell) => getSpellDetails(spell.index)),
       );
       return detailedSpells.filter(Boolean) as Spell[];
     }
@@ -173,15 +182,15 @@ export async function searchFeats(query: string | undefined, apiKey?: string): P
     if (!response.ok) throw new Error(`Failed to fetch feats: ${response.status}`);
 
     const data = await response.json();
-    let results = data.results || [];
+    let results: ApiListItem[] = data.results || [];
 
     const lowerQuery = query.toLowerCase();
-    results = results.filter((feat: any) => feat.name.toLowerCase().includes(lowerQuery));
+    results = results.filter((feat) => feat.name.toLowerCase().includes(lowerQuery));
 
     // If found in 5e API, return those results
     if (results.length > 0) {
       const detailedFeats = await Promise.all(
-        results.slice(0, 5).map((feat: any) => getFeatDetails(feat.index)),
+        results.slice(0, 5).map((feat) => getFeatDetails(feat.index)),
       );
       return detailedFeats.filter(Boolean) as Feat[];
     }
@@ -235,8 +244,8 @@ export async function getClassFeatures(className: string | undefined): Promise<C
     const classResponse = await fetch(`${DND5E_API_BASE}/classes`);
     if (!classResponse.ok) throw new Error(`Failed to fetch classes: ${classResponse.status}`);
 
-    const classData = await classResponse.json();
-    let classResult = classData.results.find((c: any) => c.name.toLowerCase() === lowerClassName);
+    const classData: { results: ApiListItem[] } = await classResponse.json();
+    let classResult = classData.results.find((c) => c.name.toLowerCase() === lowerClassName);
 
     // If not found as a class, it might be a subclass - try to find parent class
     if (!classResult) {
@@ -260,7 +269,7 @@ export async function getClassFeatures(className: string | undefined): Promise<C
       const parentClass = subclassMap[lowerClassName];
       if (parentClass) {
         classResult = classData.results.find(
-          (c: any) => c.name.toLowerCase() === parentClass.toLowerCase(),
+          (c) => c.name.toLowerCase() === parentClass.toLowerCase(),
         );
       }
     }
@@ -331,15 +340,15 @@ export async function searchEquipment(
     if (!response.ok) throw new Error(`Failed to fetch equipment: ${response.status}`);
 
     const data = await response.json();
-    let results = data.results || [];
+    let results: ApiListItem[] = data.results || [];
 
     const lowerQuery = query.toLowerCase();
-    results = results.filter((item: any) => item.name.toLowerCase().includes(lowerQuery));
+    results = results.filter((item) => item.name.toLowerCase().includes(lowerQuery));
 
     // If found in 5e API, return those results
     if (results.length > 0) {
       const detailedEquipment = await Promise.all(
-        results.slice(0, 5).map((item: any) => getEquipmentDetails(item.index)),
+        results.slice(0, 5).map((item) => getEquipmentDetails(item.index)),
       );
       return detailedEquipment.filter(Boolean) as Equipment[];
     }

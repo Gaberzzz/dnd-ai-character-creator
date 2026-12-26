@@ -1,11 +1,10 @@
 import { useState, useMemo, useRef } from 'react';
-import type { CharacterData, Feature } from '~/types/character';
+import type { CharacterChangeHandler, CharacterData, Feature } from '~/types/character';
 import {
   calculateModifier,
   calculateTotalLevel,
   normalizeCharacterData,
   getSpellcastingAbilityScore,
-  getHitDiceByClass,
   CLASS_HIT_DICE,
   calculateSpellSlots,
   calculateSorceryPoints,
@@ -132,12 +131,12 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
   const formatMod = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 
   // Character change handlers
-  const handleCharacterChange = (key: keyof CharacterData, value: any) => {
+  const handleCharacterChange: CharacterChangeHandler = (key, value) => {
     const abilityName = abilityKeyToName[key as string];
     if (abilityName) {
       setCharacter((prev) => {
         const pb = calculateProficiencyBonus(calculateTotalLevel(prev));
-        const newMod = calculateModifier(parseInt(value) || 0);
+        const newMod = calculateModifier(parseInt(String(value)) || 0);
 
         const newSkills = { ...prev.skills };
         for (const skillName of abilityToSkills[abilityName] ?? []) {
@@ -310,7 +309,7 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
   };
 
   const toggleFeatureExpanded = (index: number | string) => {
-    setExpandedFeatures((prev) => ({ ...prev, [index]: !prev[index as any] }));
+    setExpandedFeatures((prev) => ({ ...prev, [index]: !prev[index] }));
   };
 
   const handleAddCantrip = () => {
@@ -528,7 +527,8 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
           if (!field) return;
           if (typeof value === 'boolean') {
             const checkBox = form.getCheckBox(fieldName);
-            value ? checkBox.check() : checkBox.uncheck();
+            if (value) checkBox.check();
+            else checkBox.uncheck();
           } else {
             try {
               const textField = form.getTextField(fieldName);

@@ -1,4 +1,3 @@
-import { useRef } from 'react';
 import { Wand2, Upload } from 'lucide-react';
 
 interface PromptInputProps {
