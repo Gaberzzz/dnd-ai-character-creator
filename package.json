@@ -13,7 +13,7 @@
     "build:obr": "pnpm --filter dnd-character-creator-owlbear build",
     "dev": "react-router dev",
     "start": "react-router-serve ./build/server/index.js",
-    "typecheck": "react-router typegen && tsc"
+    "typecheck": "react-router typegen && tsc && pnpm --filter dnd-character-creator-owlbear typecheck"
   },
   "dependencies": {
     "@react-router/node": "^7.7.1",
