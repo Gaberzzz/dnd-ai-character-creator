@@ -65,7 +65,8 @@ export function useCharacterGenerator() {
     const [showApiKey, setShowApiKey] = useState(false);
     const [showSheet, setShowSheet] = useState(false);
     const fileInputRef = useRef<HTMLInputElement | null>(null);
-    const finalApiKey = apiKey || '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';
+    // The key comes only from what the user types. Never put a key in source code.
+    const finalApiKey = apiKey;
 
     const [levelUpBaseCharacter, setLevelUpBaseCharacter] = useState<CharacterData | null>(null);
     const [levelUpMessages, setLevelUpMessages] = useState<Array<{ role: 'user' | 'assistant'; content: string }>>([]);
