@@ -176,8 +176,8 @@ ones. So FR-017 holds with no dependency changes. The script name has to be invo
 script (Tubigan's ci.yml has a comment saying so).
 
 **Exceptions** (FR-019): pnpm reads `pnpm.auditConfig.ignoreCves` in the root
-`package.json`. Check during implementation whether pnpm 9.15 also supports `ignoreGhsas`, for
-advisories that have no CVE. The README says to add an advisory there only after
+`package.json`, and pnpm 9.15.9 also reads `ignoreGhsas`, for advisories that have no CVE
+(confirmed in its bundled code during implementation). The README says to add an advisory there only after
 review, with a comment in the pull request naming the advisory, why it doesn't apply, and a
 date to look at it again. `package.json` can't hold comments, so the record lives in the pull
 request and the README.
