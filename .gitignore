@@ -1,7 +1,17 @@
 .DS_Store
-/node_modules/
+node_modules/
 
 # React Router
 /.react-router/
 /build/
 /public/obr/
+
+# Tool and editor output
+tmpclaude-*/
+.cursor/
+.claude/worktrees/
+.claude/settings.local.json
+
+# Local secrets
+.dev.vars
+.env*

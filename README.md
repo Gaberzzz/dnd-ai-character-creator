@@ -26,9 +26,18 @@ An AI-powered D&D 5e character generator with an interactive, D&D Beyond-style c
 
 ## Getting Started
 
+### Prerequisites
+
+- **Node 22.** With nvm, run `nvm use` (it reads `.nvmrc`).
+- **pnpm 9.** Run `corepack enable` once; the `packageManager` field in `package.json` then
+  supplies the right pnpm version.
+
+If you installed this project with npm before, delete every `node_modules` folder (the root and
+`owlbear-extension/`) before the first `pnpm install`.
+
 ### Installation
 
-Install dependencies with pnpm (or npm/yarn):
+One install at the root installs the app and the Owlbear extension (a pnpm workspace):
 
 ```bash
 pnpm install
@@ -36,20 +45,29 @@ pnpm install
 
 ### Development
 
-Start the development server:
+Start the development server, then open [http://localhost:5173](http://localhost:5173):
 
 ```bash
-pnpm run dev
+pnpm dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173) in your browser.
+In Claude Code, the launch configuration `dnd-app` starts the same server on Linux and macOS;
+on Windows use `dnd-app-windows`.
 
-### Building for Production
-
-Create a production build:
+### Checks and builds
 
 ```bash
-pnpm run build
+pnpm typecheck
+```
+
+```bash
+pnpm build
+```
+
+Build the Owlbear Rodeo extension into `public/obr/`:
+
+```bash
+pnpm build:obr
 ```
 
 ## Usage
@@ -94,11 +112,8 @@ pnpm run build
 
 ## Environment Setup
 
-Create a `.env` file (optional) or provide your OpenRouter API key in the application UI:
-
-```
-VITE_OPENROUTER_API_KEY=your_api_key_here
-```
+No environment file is needed to run locally. Each player enters their own OpenRouter API key
+in the app; it is sent with their request and never stored on the server.
 
 ## Future Enhancements
 
@@ -123,75 +138,3 @@ The app uses `/api/character` endpoint (via `app/routes/api.character.tsx`) to:
 ## License
 
 This project is open source and available under the MIT License.
-
-## Getting Started
-
-### Installation
-
-Install the dependencies:
-
-```bash
-npm install
-```
-
-### Development
-
-Start the development server with HMR:
-
-```bash
-npm run dev
-```
-
-Your application will be available at `http://localhost:5173`.
-
-## Building for Production
-
-Create a production build:
-
-```bash
-npm run build
-```
-
-## Deployment
-
-### Docker Deployment
-
-To build and run using Docker:
-
-```bash
-docker build -t my-app .
-
-# Run the container
-docker run -p 3000:3000 my-app
-```
-
-The containerized application can be deployed to any platform that supports Docker, including:
-
-- AWS ECS
-- Google Cloud Run
-- Azure Container Apps
-- Digital Ocean App Platform
-- Fly.io
-- Railway
-
-### DIY Deployment
-
-If you're familiar with deploying Node applications, the built-in app server is production-ready.
-
-Make sure to deploy the output of `npm run build`
-
-```
-├── package.json
-├── package-lock.json (or pnpm-lock.yaml, or bun.lockb)
-├── build/
-│   ├── client/    # Static assets
-│   └── server/    # Server-side code
-```
-
-## Styling
-
-This template comes with [Tailwind CSS](https://tailwindcss.com/) already configured for a simple default starting experience. You can use whatever CSS framework you prefer.
-
----
-
-Built with ❤️ using React Router.

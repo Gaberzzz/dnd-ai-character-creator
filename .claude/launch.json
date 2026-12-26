@@ -3,8 +3,14 @@
   "configurations": [
     {
       "name": "dnd-app",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["dev"],
+      "port": 5173
+    },
+    {
+      "name": "dnd-app-windows",
       "runtimeExecutable": "cmd",
-      "runtimeArgs": ["/c", "npm", "run", "dev"],
+      "runtimeArgs": ["/c", "pnpm", "dev"],
       "port": 5173
     }
   ]
