@@ -106,9 +106,6 @@ export function useCharacterGenerator() {
                 const existingCharStr = JSON.stringify(levelUpBaseCharacter);
                 formData.append('prompt', userPrompt.trim());
                 formData.append('existingCharacter', existingCharStr);
-                // #region agent log
-                fetch('http://127.0.0.1:7242/ingest/50b3ff2c-f993-4284-93b3-0578016c45d3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'useCharacterGenerator:levelUpRequest',message:'sending level-up request',data:{promptLen:userPrompt.trim().length,existingCharStrLen:existingCharStr.length,hasClarificationAnswer:clarificationAnswer!==undefined},timestamp:Date.now(),hypothesisId:'H4'})}).catch(()=>{});
-                // #endregion
                 if (clarificationAnswer !== undefined) {
                     const nextMessages = [...levelUpMessages, { role: 'user' as const, content: `User chose: ${clarificationAnswer}` }];
                     formData.append('messages', JSON.stringify(nextMessages));

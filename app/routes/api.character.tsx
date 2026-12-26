@@ -1,7 +1,5 @@
 // app/routes/api.character.tsx
 import type { ActionFunction } from "react-router";
-import { appendFileSync, mkdirSync } from "fs";
-import { join } from "path";
 import {
   searchSpells,
   searchFeats,
@@ -232,19 +230,12 @@ export const action: ActionFunction = async ({ request }) => {
     );
   }
 
-  // #region agent log
-  fetch('http://127.0.0.1:7242/ingest/50b3ff2c-f993-4284-93b3-0578016c45d3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'api.character.tsx:formData',message:'level-up request params',data:{hasExistingChar:!!existingCharacterRaw,typeOfExistingChar:typeof existingCharacterRaw,existingCharLength:typeof existingCharacterRaw==='string'?existingCharacterRaw.length:0,hasMessages:!!messagesRaw},timestamp:Date.now(),hypothesisId:'H1'})}).catch(()=>{});
-  // #endregion
-
   let existingCharacter: any = null;
   try {
     existingCharacter = existingCharacterRaw
       ? (typeof existingCharacterRaw === "string" ? JSON.parse(existingCharacterRaw) : existingCharacterRaw)
       : null;
   } catch (parseErr) {
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/50b3ff2c-f993-4284-93b3-0578016c45d3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'api.character.tsx:parseExistingChar',message:'existingCharacter JSON.parse threw',data:{error:String(parseErr)},timestamp:Date.now(),hypothesisId:'H1'})}).catch(()=>{});
-    // #endregion
     throw parseErr;
   }
   let conversationMessages: Array<{ role: string; content: string }> | null = null;
@@ -419,11 +410,6 @@ After the user answers a clarification, continue from the conversation and apply
       messages = [{ role: "user", content: prompt as string }];
     }
 
-    // #region agent log
-    const firstContentLen = messages[0]?.content?.length ?? 0;
-    fetch('http://127.0.0.1:7242/ingest/50b3ff2c-f993-4284-93b3-0578016c45d3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'api.character.tsx:beforeOpenRouter',message:'messages built',data:{messageCount:messages.length,firstMessageLength:firstContentLen},timestamp:Date.now(),hypothesisId:'H2'})}).catch(()=>{});
-    // #endregion
-
     let assistantMessage: any = null;
     let toolCallCount = 0;
     const maxToolCalls = 10; // Prevent infinite loops
@@ -470,12 +456,6 @@ After the user answers a clarification, continue from the conversation and apply
       const data = JSON.parse(rawText);
 
       console.log("✅ Parsed Response JSON:", data);
-
-      // #region agent log
-      const hasChoices = !!data.choices?.length;
-      const hasMessage = !!(data.choices?.[0]?.message);
-      fetch('http://127.0.0.1:7242/ingest/50b3ff2c-f993-4284-93b3-0578016c45d3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'api.character.tsx:openRouterResponse',message:'openRouter body parsed',data:{status:response.status,hasChoices,hasMessage,rawLength:rawText?.length},timestamp:Date.now(),hypothesisId:'H3'})}).catch(()=>{});
-      // #endregion
 
       assistantMessage = data.choices[0].message;
       
@@ -587,20 +567,6 @@ After the user answers a clarification, continue from the conversation and apply
 
   } catch (error) {
     console.error("❌ API Error:", error);
-    // #region agent log
-    try {
-      const cwd = process.cwd();
-      const dir = join(cwd, ".cursor");
-      mkdirSync(dir, { recursive: true });
-      const logPath = join(dir, "debug.log");
-      const payload = JSON.stringify({ location: "api.character.tsx:catch500", message: "API threw before 500", data: { error: String(error), name: (error as Error)?.name, stack: (error as Error)?.stack }, timestamp: Date.now(), hypothesisId: "H5" }) + "\n";
-      appendFileSync(logPath, payload);
-      console.error("DEBUG_LOG_WRITTEN", logPath, String(error));
-    } catch (logErr) {
-      console.error("DEBUG_LOG_FAILED", logErr);
-    }
-    fetch('http://127.0.0.1:7242/ingest/50b3ff2c-f993-4284-93b3-0578016c45d3',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'api.character.tsx:catch500',message:'API threw before 500',data:{error:String(error),name:(error as Error)?.name},timestamp:Date.now(),hypothesisId:'H5'})}).catch(()=>{});
-    // #endregion
     return Response.json(
       { error: "Failed to generate character", details: String(error) },
       { status: 500 }
