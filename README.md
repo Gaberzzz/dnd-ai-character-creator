@@ -132,7 +132,7 @@ in the app; it is sent with their request and never stored on the server.
 
 The app uses `/api/character` endpoint (via `app/routes/api.character.tsx`) to:
 1. Receive the character prompt and user's OpenRouter API key
-2. Forward the request to OpenRouter's Claude model
+2. Forward the request to a free OpenRouter model (GLM 5.3, with free fallbacks)
 3. Parse and return the generated character JSON
 
 ## License
