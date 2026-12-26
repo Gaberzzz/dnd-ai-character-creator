@@ -57,7 +57,7 @@ async function webSearchDnD5e(query: string, apiKey: string): Promise<string | n
         'X-Title': 'D&D Character Generator',
       },
       body: JSON.stringify({
-        model: 'openai/gpt-4o-mini',
+        models: ['z-ai/glm-5.3:free', 'prime-intellect/intellect-4:free', 'openrouter/free'],
         messages: [
           {
             role: 'user',
