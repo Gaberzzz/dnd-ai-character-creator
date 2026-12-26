@@ -51,6 +51,9 @@ Start the development server, then open [http://localhost:5173](http://localhost
 pnpm dev
 ```
 
+In Claude Code, the launch configuration `dnd-app` starts the same server on Linux and macOS;
+on Windows use `dnd-app-windows`.
+
 ### Checks and builds
 
 ```bash
