@@ -24,7 +24,7 @@ Before the first step, run `/speckit-constitution` once. Suggested principles ar
 | Step | Feature                                  | Depends on | Status      |
 | ---- | ---------------------------------------- | ---------- | ----------- |
 | 0    | Revoke the leaked OpenRouter key         | none       | In progress |
-| 1    | Repo cleanup                             | none       | Not started |
+| 1    | Repo cleanup                             | none       | In review   |
 | 2    | CI merge gate                            | 1          | Not started |
 | 3    | Host on Cloudflare Workers               | 1          | Not started |
 | 4    | Protect the OpenRouter key and the bill  | 3          | Not started |
@@ -86,14 +86,15 @@ working, because it stays in the git history.
 **Goal.** A clean checkout installs with one command, starts, builds and typechecks with no
 errors, and holds only source files. Every later step needs this.
 
-**Why.** Today a fresh install doesn't start, the typecheck fails with 24 errors, and git
-tracks thousands of files that don't belong there. CI (Step 2) can't pass until this is fixed.
+**Why.** Today a fresh install doesn't start or build, the typecheck fails (2 errors on a fresh
+install, 24 in a checkout that also holds `.claude/worktrees/` copies), and git tracks thousands
+of files that don't belong there. CI (Step 2) can't pass until this is fixed.
 
 **In scope:**
 
 - Fix the missing dependency: `app/root.tsx` imports `react-router-dom`, which isn't in
   `package.json`. Switch the import to `react-router`, which React Router 7 uses.
-- Fix the 24 existing TypeScript errors so `typecheck` passes.
+- Fix the existing TypeScript errors so `typecheck` passes.
 - Stop tracking the 49 `tmpclaude-*-cwd` files and `owlbear-extension/node_modules`
   (2,810 files), and add both to `.gitignore`.
 - Remove the debug code: the `fetch('http://127.0.0.1:7242/ingest/…')` calls in

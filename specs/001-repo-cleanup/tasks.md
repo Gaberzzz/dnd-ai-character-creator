@@ -31,8 +31,8 @@ own.
 **Purpose**: Confirm the toolchain and record the baseline the success criteria compare
 against.
 
-- [ ] T001 Confirm Node 22 and pnpm 9.15.9 are active (`node -v`, `corepack enable`, `pnpm -v` from the repo root, where `package.json`'s `packageManager` pins `pnpm@9.15.9`)
-- [ ] T002 Record the baseline in the PR description draft: the output of `git ls-files | wc -l` (expected about 2,966) and `git ls-files | grep -cE 'tmpclaude|node_modules'` (expected about 2,859)
+- [X] T001 Confirm Node 22 and pnpm 9.15.9 are active (`node -v`, `corepack enable`, `pnpm -v` from the repo root, where `package.json`'s `packageManager` pins `pnpm@9.15.9`)
+- [X] T002 Record the baseline in the PR description draft: the output of `git ls-files | wc -l` (expected about 2,966) and `git ls-files | grep -cE 'tmpclaude|node_modules'` (expected about 2,859)
 
 ---
 
@@ -43,10 +43,10 @@ against.
 
 **⚠️ CRITICAL**: Do this before any story phase.
 
-- [ ] T003 Rewrite `.gitignore` to hold exactly these patterns, keeping the existing ones (data-model "Ignore rules"): `.DS_Store`, `node_modules/` (replacing `/node_modules/`), `/.react-router/`, `/build/`, `/public/obr/`, `tmpclaude-*/`, `.cursor/`, `.claude/worktrees/`, `.claude/settings.local.json`, `.dev.vars`, `.env*`
-- [ ] T004 Untrack the stray files without deleting local copies: `git rm -r --cached --quiet owlbear-extension/node_modules .cursor .claude/settings.local.json .claude/worktrees` and `git rm -r --cached --quiet 'tmpclaude-*-cwd'` (FR-010, FR-011)
-- [ ] T005 Delete the 49 empty `tmpclaude-*-cwd/` folders from disk at the repo root (`rm -rf tmpclaude-*-cwd`). Do not delete `.claude/worktrees/` folders or `.claude/settings.local.json` from disk.
-- [ ] T006 Verify: `git ls-files | grep -E 'tmpclaude|node_modules'` prints nothing, and `git ls-files .cursor .claude/worktrees .claude/settings.local.json` prints nothing. Commit as "Untrack stray files and extend .gitignore".
+- [X] T003 Rewrite `.gitignore` to hold exactly these patterns, keeping the existing ones (data-model "Ignore rules"): `.DS_Store`, `node_modules/` (replacing `/node_modules/`), `/.react-router/`, `/build/`, `/public/obr/`, `tmpclaude-*/`, `.cursor/`, `.claude/worktrees/`, `.claude/settings.local.json`, `.dev.vars`, `.env*`
+- [X] T004 Untrack the stray files without deleting local copies: `git rm -r --cached --quiet owlbear-extension/node_modules .cursor .claude/settings.local.json .claude/worktrees` and `git rm -r --cached --quiet 'tmpclaude-*-cwd'` (FR-010, FR-011)
+- [X] T005 Delete the 49 empty `tmpclaude-*-cwd/` folders from disk at the repo root (`rm -rf tmpclaude-*-cwd`). Do not delete `.claude/worktrees/` folders or `.claude/settings.local.json` from disk.
+- [X] T006 Verify: `git ls-files | grep -E 'tmpclaude|node_modules'` prints nothing, and `git ls-files .cursor .claude/worktrees .claude/settings.local.json` prints nothing. Commit as "Untrack stray files and extend .gitignore".
 
 **Checkpoint**: Git tracks about 100 files. The story phases can begin.
 
@@ -60,22 +60,22 @@ serves a working generator.
 **Independent Test**: Quickstart §1 (`pnpm install --frozen-lockfile` only) and §4 steps 1–4,
 on a fresh clone.
 
-- [ ] T007 [P] [US1] Create `pnpm-workspace.yaml` at the repo root containing `packages:` with the single entry `- owlbear-extension` (research R4)
-- [ ] T008 [P] [US1] Create `.nvmrc` at the repo root containing `22` (FR-003)
-- [ ] T009 [P] [US1] Delete `package-lock.json` and `owlbear-extension/package-lock.json` (FR-004)
-- [ ] T010 [P] [US1] Delete the unused line 9 of `app/root.tsx`, `import { createBrowserRouter, RouterProvider } from 'react-router-dom';`. Neither name is used in the file (FR-001, research R1).
-- [ ] T011 [US1] Edit `package.json`:
+- [X] T007 [P] [US1] Create `pnpm-workspace.yaml` at the repo root containing `packages:` with the single entry `- owlbear-extension` (research R4)
+- [X] T008 [P] [US1] Create `.nvmrc` at the repo root containing `22` (FR-003)
+- [X] T009 [P] [US1] Delete `package-lock.json` and `owlbear-extension/package-lock.json` (FR-004)
+- [X] T010 [P] [US1] Delete the unused line 9 of `app/root.tsx`, `import { createBrowserRouter, RouterProvider } from 'react-router-dom';`. Neither name is used in the file (FR-001, research R1).
+- [X] T011 [US1] Edit `package.json`:
   - rename `"name"` to `"dnd-ai-character-creator"` (FR-014);
   - add `"engines": { "node": ">=22 <23" }`;
   - change `"build:obr"` to `"pnpm --filter dnd-character-creator-owlbear build"`;
   - keep `"packageManager"` unchanged (research R4).
-- [ ] T012 [US1] Run `pnpm install` at the repo root and confirm it writes exactly one lock file, `pnpm-lock.yaml`, at the root, and none in `owlbear-extension/`. Run `git status --porcelain` and confirm no `node_modules` paths appear. Depends on T007, T009 and T011.
-- [ ] T013 [US1] Rewrite the "Getting Started" section near the top of `README.md` (about lines 27–55):
+- [X] T012 [US1] Run `pnpm install` at the repo root and confirm it writes exactly one lock file, `pnpm-lock.yaml`, at the root, and none in `owlbear-extension/`. Run `git status --porcelain` and confirm no `node_modules` paths appear. Depends on T007, T009 and T011.
+- [X] T013 [US1] Rewrite the "Getting Started" section near the top of `README.md` (about lines 27–55):
   - prerequisites: Node 22 (`nvm use`, which reads `.nvmrc`) and `corepack enable` for pnpm 9;
   - a note to delete old `node_modules` folders from an npm install first;
   - the commands `pnpm install`, `pnpm dev` (http://localhost:5173), `pnpm build`, `pnpm build:obr` and `pnpm typecheck`, as in contracts/dev-commands.md.
   - Drop the "(or npm/yarn)" wording (FR-005).
-- [ ] T014 [US1] Run `pnpm dev`, open `http://localhost:5173`, confirm there are no browser console errors, and confirm generation, the character sheet, a dice roll and PDF export work with your own OpenRouter key (quickstart §4 steps 1–4; SC-001, FR-009). Commit as "Switch to a pnpm workspace and fix the root import".
+- [ ] T014 [US1] *(Partly done: a cold-cache first load has 0 console errors and `/form-field-extractor` loads. Generation, the character sheet, rolls and PDF export still need your own OpenRouter key.)* Run `pnpm dev`, open `http://localhost:5173`, confirm there are no browser console errors, and confirm generation, the character sheet, a dice roll and PDF export work with your own OpenRouter key (quickstart §4 steps 1–4; SC-001, FR-009). Commit as "Switch to a pnpm workspace and fix the root import".
 
 **Checkpoint**: A fresh clone installs and runs. This is the MVP.
 
@@ -87,11 +87,11 @@ on a fresh clone.
 
 **Independent Test**: Quickstart §1.
 
-- [ ] T015 [P] [US2] Delete the orphaned starter route `app/routes/home.tsx` and the folder `app/welcome/` (`welcome.tsx`, `logo-dark.svg`, `logo-light.svg`). Neither is listed in `app/routes.ts` or imported elsewhere; confirm with `git grep -n "welcome\|routes/home" -- app` before deleting (research R2).
-- [ ] T016 [P] [US2] Add `"exclude": ["owlbear-extension", ".claude", "build", "node_modules"]` to the root `tsconfig.json`. Leave `include` and `"strict": true` unchanged, and add no `skipLibCheck` changes or `// @ts-ignore` (research R2).
-- [ ] T017 [P] [US2] Add `"typecheck": "tsc --noEmit"` to `scripts` in `owlbear-extension/package.json`.
-- [ ] T018 [US2] Change the root `package.json` `"typecheck"` script to `"react-router typegen && tsc && pnpm --filter dnd-character-creator-owlbear typecheck"` (contracts/dev-commands.md). Depends on T017.
-- [ ] T019 [US2] Run `pnpm typecheck`, `pnpm build` and `pnpm build:obr` at the repo root. All three exit 0, and `typecheck` prints no `error TS` lines. Fix any remaining errors in code, not by loosening config (FR-006, FR-007, FR-008, SC-002). Commit as "Fix type check and build".
+- [X] T015 [P] [US2] Delete the orphaned starter route `app/routes/home.tsx` and the folder `app/welcome/` (`welcome.tsx`, `logo-dark.svg`, `logo-light.svg`). Neither is listed in `app/routes.ts` or imported elsewhere; confirm with `git grep -n "welcome\|routes/home" -- app` before deleting (research R2).
+- [X] T016 [P] [US2] Add `"exclude": ["owlbear-extension", ".claude", "build", "node_modules"]` to the root `tsconfig.json`. Leave `include` and `"strict": true` unchanged, and add no `skipLibCheck` changes or `// @ts-ignore` (research R2).
+- [X] T017 [P] [US2] Add `"typecheck": "tsc --noEmit"` to `scripts` in `owlbear-extension/package.json`.
+- [X] T018 [US2] Change the root `package.json` `"typecheck"` script to `"react-router typegen && tsc && pnpm --filter dnd-character-creator-owlbear typecheck"` (contracts/dev-commands.md). Depends on T017.
+- [X] T019 [US2] Run `pnpm typecheck`, `pnpm build` and `pnpm build:obr` at the repo root. All three exit 0, and `typecheck` prints no `error TS` lines. Fix any remaining errors in code, not by loosening config (FR-006, FR-007, FR-008, SC-002). Commit as "Fix type check and build".
 
 **Checkpoint**: US1 and US2 together meet everything Step 2's CI needs.
 
@@ -103,12 +103,12 @@ on a fresh clone.
 
 **Independent Test**: Quickstart §2, and the second command of §3.
 
-- [ ] T020 [P] [US3] Delete `vercel.json`, `Dockerfile` and `.dockerignore` at the repo root (FR-012).
-- [ ] T021 [P] [US3] Delete `public/404.html`, after confirming with `git grep -n "404.html"` that only GitHub Pages used it (FR-012, spec assumption).
-- [ ] T022 [P] [US3] Delete the root `field-attributes.json` and the folder `my-react-router-app/`, after confirming with `git grep -n "field-attributes\|my-react-router-app" -- app owlbear-extension package.json` that nothing reads them. Keep `app/routes/form-field-extractor.tsx` and its entry in `app/routes.ts` (FR-013).
-- [ ] T023 [US3] In `package.json`, remove the `"homepage"` field, the `"predeploy"` and `"deploy"` scripts, and the `"gh-pages"` dev dependency. Keep `"start"`. Then run `pnpm install` to update `pnpm-lock.yaml` (FR-012, research R6).
-- [ ] T024 [US3] In `README.md`, delete the second, template "Getting Started" section, the "Docker Deployment" section and the rest of the starter-template deployment text (about lines 127–190, including the `package-lock.json (or pnpm-lock.yaml, or bun.lockb)` tree). Confirm `git grep -niE 'gh-pages|vercel|docker' -- package.json README.md` prints nothing (SC-005).
-- [ ] T025 [US3] Verify against data-model "Tracked file set":
+- [X] T020 [P] [US3] Delete `vercel.json`, `Dockerfile` and `.dockerignore` at the repo root (FR-012).
+- [X] T021 [P] [US3] Delete `public/404.html`, after confirming with `git grep -n "404.html"` that only GitHub Pages used it (FR-012, spec assumption).
+- [X] T022 [P] [US3] Delete the root `field-attributes.json` and the folder `my-react-router-app/`, after confirming with `git grep -n "field-attributes\|my-react-router-app" -- app owlbear-extension package.json` that nothing reads them. Keep `app/routes/form-field-extractor.tsx` and its entry in `app/routes.ts` (FR-013).
+- [X] T023 [US3] In `package.json`, remove the `"homepage"` field, the `"predeploy"` and `"deploy"` scripts, and the `"gh-pages"` dev dependency. Keep `"start"`. Then run `pnpm install` to update `pnpm-lock.yaml` (FR-012, research R6).
+- [X] T024 [US3] In `README.md`, delete the second, template "Getting Started" section, the "Docker Deployment" section and the rest of the starter-template deployment text (about lines 127–190, including the `package-lock.json (or pnpm-lock.yaml, or bun.lockb)` tree). Confirm `git grep -niE 'gh-pages|vercel|docker' -- package.json README.md` prints nothing (SC-005).
+- [X] T025 [US3] Verify against data-model "Tracked file set":
   - `git ls-files | wc -l` is under 200;
   - `git ls-files '*lock*'` prints only `pnpm-lock.yaml`;
   - after `pnpm build && pnpm build:obr`, `git status --porcelain` shows nothing new.
@@ -125,13 +125,13 @@ on a fresh clone.
 
 **Independent Test**: Quickstart §3 (first command) and §4 steps 6–7.
 
-- [ ] T026 [P] [US4] In `app/routes/api.character.tsx`, delete every `// #region agent log` … `// #endregion` block:
+- [X] T026 [P] [US4] In `app/routes/api.character.tsx`, delete every `// #region agent log` … `// #endregion` block:
   - the five `fetch('http://127.0.0.1:7242/ingest/…')` calls (about lines 236, 246, 424, 477 and 602);
   - the `try { … appendFileSync(logPath, payload) … } catch` block in the outer `catch` (about lines 590–600).
 
   Then delete the now-unused imports `import { appendFileSync, mkdirSync } from "fs";` (line 3) and `import { join } from "path";` (line 4). Keep `console.error("❌ API Error:", error)` and the existing 500 response unchanged (FR-015, FR-016, research R3).
-- [ ] T027 [P] [US4] In `app/hooks/useCharacterGenerator.ts`, delete the `// #region agent log` block holding the `fetch('http://127.0.0.1:7242/ingest/…')` call (about line 110), and leave the surrounding level-up request logic unchanged (FR-015).
-- [ ] T028 [US4] Run `git grep -nE '127\.0\.0\.1:7242|#region agent log|appendFileSync|writeFileSync|mkdirSync|from "fs"' -- app` and confirm it prints nothing. Re-run `pnpm typecheck && pnpm build`, then generate a character with `pnpm dev` while watching the Network tab: there's no request to `127.0.0.1:7242` and no `.cursor/debug.log` is created (SC-004). Commit as "Remove debug collector calls and file log".
+- [X] T027 [P] [US4] In `app/hooks/useCharacterGenerator.ts`, delete the `// #region agent log` block holding the `fetch('http://127.0.0.1:7242/ingest/…')` call (about line 110), and leave the surrounding level-up request logic unchanged (FR-015).
+- [X] T028 [US4] Run `git grep -nE '127\.0\.0\.1:7242|#region agent log|appendFileSync|writeFileSync|mkdirSync|from "fs"' -- app` and confirm it prints nothing. Re-run `pnpm typecheck && pnpm build`, then generate a character with `pnpm dev` while watching the Network tab: there's no request to `127.0.0.1:7242` and no `.cursor/debug.log` is created (SC-004). Commit as "Remove debug collector calls and file log".
 
 **Checkpoint**: The app makes no hidden network calls or file writes.
 
@@ -143,19 +143,19 @@ on a fresh clone.
 
 **Independent Test**: Quickstart §5.
 
-- [ ] T029 [US5] Replace `.claude/launch.json`'s single Windows entry with two configurations, both on `"port": 5173` (research R8):
+- [X] T029 [US5] Replace `.claude/launch.json`'s single Windows entry with two configurations, both on `"port": 5173` (research R8):
   - `{"name": "dnd-app", "runtimeExecutable": "pnpm", "runtimeArgs": ["dev"]}`;
   - `{"name": "dnd-app-windows", "runtimeExecutable": "cmd", "runtimeArgs": ["/c", "pnpm", "dev"]}`.
-- [ ] T030 [US5] Add one line to `README.md`'s "Getting Started" saying to use the `dnd-app` launch configuration on Linux and macOS, and `dnd-app-windows` on Windows (FR-017). Depends on T013.
-- [ ] T031 [US5] Start the `dnd-app` configuration on Linux and confirm the dev server comes up on port 5173. Note in the PR that Windows needs checking by someone on Windows, if no one checked it. Commit as "Make launch config work on Linux and Windows".
+- [X] T030 [US5] Add one line to `README.md`'s "Getting Started" saying to use the `dnd-app` launch configuration on Linux and macOS, and `dnd-app-windows` on Windows (FR-017). Depends on T013.
+- [X] T031 [US5] Start the `dnd-app` configuration on Linux and confirm the dev server comes up on port 5173. Note in the PR that Windows needs checking by someone on Windows, if no one checked it. Commit as "Make launch config work on Linux and Windows".
 
 ---
 
 ## Phase 8: Polish & cross-cutting
 
-- [ ] T032 Run all of [quickstart.md](./quickstart.md) §1–§6 on a **fresh clone** of the feature branch in an empty folder, and record each result (pass or fail) in the PR description.
-- [ ] T033 [P] Re-read `README.md` top to bottom and confirm every command in "Getting Started" works as written, with no npm, yarn, GitHub Pages, Vercel or Docker references left (SC-006).
-- [ ] T034 [P] In `docs/production-plan.md`, change Step 1's **Status** in the steps table to "In review", and correct the Step 1 "Why" text that says the type check fails with 24 errors: on a fresh install it fails with 2, and the build also fails (research R2).
+- [X] T032 Run all of [quickstart.md](./quickstart.md) §1–§6 on a **fresh clone** of the feature branch in an empty folder, and record each result (pass or fail) in the PR description.
+- [X] T033 [P] Re-read `README.md` top to bottom and confirm every command in "Getting Started" works as written, with no npm, yarn, GitHub Pages, Vercel or Docker references left (SC-006).
+- [X] T034 [P] In `docs/production-plan.md`, change Step 1's **Status** in the steps table to "In review", and correct the Step 1 "Why" text that says the type check fails with 24 errors: on a fresh install it fails with 2, and the build also fails (research R2).
 - [ ] T035 Open a PR from this branch to `master` with the baseline from T002, the after-counts, and the quickstart results.
 
 ---
