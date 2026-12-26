@@ -417,10 +417,11 @@ After the user answers a clarification, continue from the conversation and apply
     // Agentic loop: keep calling model until no more tool calls
     while (toolCallCount < maxToolCalls) {
       const requestBody = {
-        model: "openai/gpt-4o-mini",
-        max_tokens: 4096,
-        system: systemPrompt,
-        messages,
+        // Free models; OpenRouter tries the next one if a model is down or rate-limited.
+        models: ["z-ai/glm-5.3:free", "prime-intellect/intellect-4:free", "openrouter/free"],
+        // Reasoning tokens count toward this limit, so leave room for the full character JSON.
+        max_tokens: 16384,
+        messages: [{ role: "system", content: systemPrompt }, ...messages],
         tools,
       };
 
