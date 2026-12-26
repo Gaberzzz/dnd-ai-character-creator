@@ -4,6 +4,7 @@ node_modules/
 # React Router
 /.react-router/
 /build/
+/.vercel/
 /public/obr/
 
 # Tool and editor output
