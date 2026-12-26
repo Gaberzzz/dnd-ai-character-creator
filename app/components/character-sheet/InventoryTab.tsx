@@ -1,10 +1,10 @@
-import type { CharacterData } from '~/types/character';
+import type { CharacterData, CharacterChangeHandler } from '~/types/character';
 import { cardAlt, headingText, subHeadingText, inputAccent, inputBase } from '~/utils/theme';
 
 interface InventoryTabProps {
   character: CharacterData;
   isEditing: boolean;
-  handleCharacterChange: (key: keyof CharacterData, value: any) => void;
+  handleCharacterChange: CharacterChangeHandler;
 }
 
 const COINS = [
@@ -15,7 +15,11 @@ const COINS = [
   { label: 'PP', key: 'pp' as const },
 ];
 
-export default function InventoryTab({ character, isEditing, handleCharacterChange }: InventoryTabProps) {
+export default function InventoryTab({
+  character,
+  isEditing,
+  handleCharacterChange,
+}: InventoryTabProps) {
   return (
     <div className="space-y-4">
       <h3 className={`text-lg font-bold ${headingText}`}>Inventory & Currency</h3>

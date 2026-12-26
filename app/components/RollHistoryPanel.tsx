@@ -42,10 +42,10 @@ function getTypeColor(type: string): string {
   }
 }
 
-const PANEL_WIDTH = 384;   // w-96
-const PANEL_HEIGHT = 420;  // max-h-96 + header + controls
-const BUTTON_WIDTH = 130;  // approximate rendered button width
-const BUTTON_HEIGHT = 48;  // approximate rendered button height
+const PANEL_WIDTH = 384; // w-96
+const PANEL_HEIGHT = 420; // max-h-96 + header + controls
+const BUTTON_WIDTH = 130; // approximate rendered button width
+const BUTTON_HEIGHT = 48; // approximate rendered button height
 
 function getDefaultPosition() {
   if (typeof window === 'undefined') return { x: 16, y: 16 };
@@ -134,7 +134,7 @@ export function RollHistoryPanel({
       acc[roll.type].push(roll);
       return acc;
     },
-    {} as Record<string, DisplayRoll[]>
+    {} as Record<string, DisplayRoll[]>,
   );
 
   // --- Button drag handlers ---
@@ -142,27 +142,27 @@ export function RollHistoryPanel({
   const handleMouseMove = useCallback((e: MouseEvent) => {
     if (isDragging.current) {
       hasMoved.current = true;
-      const newX = Math.max(0, Math.min(
-        e.clientX - dragOffset.current.x,
-        window.innerWidth - BUTTON_WIDTH
-      ));
-      const newY = Math.max(0, Math.min(
-        e.clientY - dragOffset.current.y,
-        window.innerHeight - BUTTON_HEIGHT
-      ));
+      const newX = Math.max(
+        0,
+        Math.min(e.clientX - dragOffset.current.x, window.innerWidth - BUTTON_WIDTH),
+      );
+      const newY = Math.max(
+        0,
+        Math.min(e.clientY - dragOffset.current.y, window.innerHeight - BUTTON_HEIGHT),
+      );
       setPosition({ x: newX, y: newY });
       return;
     }
 
     if (isPanelDragging.current) {
-      const newLeft = Math.max(0, Math.min(
-        e.clientX - panelDragOffset.current.x,
-        window.innerWidth - PANEL_WIDTH
-      ));
-      const newTop = Math.max(0, Math.min(
-        e.clientY - panelDragOffset.current.y,
-        window.innerHeight - PANEL_HEIGHT
-      ));
+      const newLeft = Math.max(
+        0,
+        Math.min(e.clientX - panelDragOffset.current.x, window.innerWidth - PANEL_WIDTH),
+      );
+      const newTop = Math.max(
+        0,
+        Math.min(e.clientY - panelDragOffset.current.y, window.innerHeight - PANEL_HEIGHT),
+      );
       setPanelPosition({ left: newLeft, top: newTop });
     }
   }, []);
@@ -188,28 +188,28 @@ export function RollHistoryPanel({
     if (isDragging.current) {
       e.preventDefault();
       hasMoved.current = true;
-      const newX = Math.max(0, Math.min(
-        touch.clientX - dragOffset.current.x,
-        window.innerWidth - BUTTON_WIDTH
-      ));
-      const newY = Math.max(0, Math.min(
-        touch.clientY - dragOffset.current.y,
-        window.innerHeight - BUTTON_HEIGHT
-      ));
+      const newX = Math.max(
+        0,
+        Math.min(touch.clientX - dragOffset.current.x, window.innerWidth - BUTTON_WIDTH),
+      );
+      const newY = Math.max(
+        0,
+        Math.min(touch.clientY - dragOffset.current.y, window.innerHeight - BUTTON_HEIGHT),
+      );
       setPosition({ x: newX, y: newY });
       return;
     }
 
     if (isPanelDragging.current) {
       e.preventDefault();
-      const newLeft = Math.max(0, Math.min(
-        touch.clientX - panelDragOffset.current.x,
-        window.innerWidth - PANEL_WIDTH
-      ));
-      const newTop = Math.max(0, Math.min(
-        touch.clientY - panelDragOffset.current.y,
-        window.innerHeight - PANEL_HEIGHT
-      ));
+      const newLeft = Math.max(
+        0,
+        Math.min(touch.clientX - panelDragOffset.current.x, window.innerWidth - PANEL_WIDTH),
+      );
+      const newTop = Math.max(
+        0,
+        Math.min(touch.clientY - panelDragOffset.current.y, window.innerHeight - PANEL_HEIGHT),
+      );
       setPanelPosition({ left: newLeft, top: newTop });
     }
   }, []);
@@ -230,62 +230,78 @@ export function RollHistoryPanel({
 
   useEffect(() => {
     const clamp = () => {
-      setPosition(p => ({
+      setPosition((p) => ({
         x: Math.min(p.x, window.innerWidth - BUTTON_WIDTH),
         y: Math.min(p.y, window.innerHeight - BUTTON_HEIGHT),
       }));
-      setPanelPosition(p => p ? {
-        left: Math.min(p.left, window.innerWidth - PANEL_WIDTH),
-        top: Math.min(p.top, window.innerHeight - PANEL_HEIGHT),
-      } : p);
+      setPanelPosition((p) =>
+        p
+          ? {
+              left: Math.min(p.left, window.innerWidth - PANEL_WIDTH),
+              top: Math.min(p.top, window.innerHeight - PANEL_HEIGHT),
+            }
+          : p,
+      );
     };
     window.addEventListener('resize', clamp);
     return () => window.removeEventListener('resize', clamp);
   }, []);
 
-  const handleDragStart = useCallback((e: React.MouseEvent) => {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    isDragging.current = true;
-    hasMoved.current = false;
-    document.body.style.userSelect = 'none';
-    dragOffset.current = {
-      x: e.clientX - position.x,
-      y: e.clientY - position.y,
-    };
-  }, [position]);
+  const handleDragStart = useCallback(
+    (e: React.MouseEvent) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      isDragging.current = true;
+      hasMoved.current = false;
+      document.body.style.userSelect = 'none';
+      dragOffset.current = {
+        x: e.clientX - position.x,
+        y: e.clientY - position.y,
+      };
+    },
+    [position],
+  );
 
-  const handleTouchStart = useCallback((e: React.TouchEvent) => {
-    const touch = e.touches[0];
-    isDragging.current = true;
-    hasMoved.current = false;
-    dragOffset.current = {
-      x: touch.clientX - position.x,
-      y: touch.clientY - position.y,
-    };
-  }, [position]);
+  const handleTouchStart = useCallback(
+    (e: React.TouchEvent) => {
+      const touch = e.touches[0];
+      isDragging.current = true;
+      hasMoved.current = false;
+      dragOffset.current = {
+        x: touch.clientX - position.x,
+        y: touch.clientY - position.y,
+      };
+    },
+    [position],
+  );
 
-  const handlePanelDragStart = useCallback((e: React.MouseEvent) => {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    isPanelDragging.current = true;
-    document.body.style.userSelect = 'none';
-    const pos = panelPosition ?? computePanelPosition(position.x, position.y);
-    panelDragOffset.current = {
-      x: e.clientX - pos.left,
-      y: e.clientY - pos.top,
-    };
-  }, [panelPosition, position]);
+  const handlePanelDragStart = useCallback(
+    (e: React.MouseEvent) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      isPanelDragging.current = true;
+      document.body.style.userSelect = 'none';
+      const pos = panelPosition ?? computePanelPosition(position.x, position.y);
+      panelDragOffset.current = {
+        x: e.clientX - pos.left,
+        y: e.clientY - pos.top,
+      };
+    },
+    [panelPosition, position],
+  );
 
-  const handlePanelTouchStart = useCallback((e: React.TouchEvent) => {
-    const touch = e.touches[0];
-    isPanelDragging.current = true;
-    const pos = panelPosition ?? computePanelPosition(position.x, position.y);
-    panelDragOffset.current = {
-      x: touch.clientX - pos.left,
-      y: touch.clientY - pos.top,
-    };
-  }, [panelPosition, position]);
+  const handlePanelTouchStart = useCallback(
+    (e: React.TouchEvent) => {
+      const touch = e.touches[0];
+      isPanelDragging.current = true;
+      const pos = panelPosition ?? computePanelPosition(position.x, position.y);
+      panelDragOffset.current = {
+        x: touch.clientX - pos.left,
+        y: touch.clientY - pos.top,
+      };
+    },
+    [panelPosition, position],
+  );
 
   if (minimized) {
     return (
@@ -293,15 +309,16 @@ export function RollHistoryPanel({
         <button
           onMouseDown={handleDragStart}
           onTouchStart={handleTouchStart}
-          onClick={() => { if (hasMoved.current) return; onToggleMinimize(); }}
+          onClick={() => {
+            if (hasMoved.current) return;
+            onToggleMinimize();
+          }}
           className="bg-orange-500 hover:bg-orange-600 text-white rounded-lg p-3 shadow-lg flex items-center gap-2 transition-colors cursor-grab active:cursor-grabbing"
           title="Roll History (drag to move)"
         >
           <GripVertical className="w-4 h-4 opacity-50" />
           <Dice5 className="w-5 h-5" />
-          <span className="font-semibold text-sm">
-            {rolls.length > 0 ? lastRoll?.total : 0}
-          </span>
+          <span className="font-semibold text-sm">{rolls.length > 0 ? lastRoll?.total : 0}</span>
           <span className="text-xs opacity-75">({rolls.length})</span>
           <ChevronUp className="w-4 h-4" />
         </button>
@@ -429,9 +446,7 @@ function RollItem({ roll, compact = false }: RollItemProps) {
           <p className={`text-gray-200 font-semibold truncate ${compact ? 'text-xs' : 'text-sm'}`}>
             {roll.name}
           </p>
-          <p
-            className={`text-orange-300 font-mono truncate ${compact ? 'text-xs' : 'text-sm'}`}
-          >
+          <p className={`text-orange-300 font-mono truncate ${compact ? 'text-xs' : 'text-sm'}`}>
             {roll.breakdown}
           </p>
           {!compact && (
@@ -441,12 +456,8 @@ function RollItem({ roll, compact = false }: RollItemProps) {
         <div
           className={`${getTypeColor(roll.type)} border rounded px-2 py-1 text-right whitespace-nowrap flex-shrink-0`}
         >
-          <p className={`font-bold text-white ${compact ? 'text-xs' : 'text-sm'}`}>
-            {roll.total}
-          </p>
-          {!compact && (
-            <p className="text-xs text-gray-300">{roll.formula}</p>
-          )}
+          <p className={`font-bold text-white ${compact ? 'text-xs' : 'text-sm'}`}>{roll.total}</p>
+          {!compact && <p className="text-xs text-gray-300">{roll.formula}</p>}
         </div>
       </div>
     </div>

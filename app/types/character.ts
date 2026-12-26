@@ -105,3 +105,9 @@ export interface CharacterData {
   gp: string;
   pp: string;
 }
+
+/** Sets one field of the character; the value must match that field's type. */
+export type CharacterChangeHandler = <K extends keyof CharacterData>(
+  key: K,
+  value: CharacterData[K],
+) => void;

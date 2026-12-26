@@ -13,5 +13,5 @@ export function addSharedRoll(roll: SharedRollResult): void {
 export function getSharedRolls(since?: string): SharedRollResult[] {
   if (!since) return sharedRolls;
   const sinceTime = new Date(since).getTime();
-  return sharedRolls.filter(r => new Date(r.timestamp).getTime() > sinceTime);
+  return sharedRolls.filter((r) => new Date(r.timestamp).getTime() > sinceTime);
 }

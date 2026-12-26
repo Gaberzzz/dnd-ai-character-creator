@@ -20,7 +20,11 @@ interface CharacterSheetProps {
 
 const TABS = ['actions', 'spells', 'inventory', 'features', 'background'] as const;
 
-export default function CharacterSheet({ character: initialCharacter, onBack, onLevelUp }: CharacterSheetProps) {
+export default function CharacterSheet({
+  character: initialCharacter,
+  onBack,
+  onLevelUp,
+}: CharacterSheetProps) {
   const sheet = useCharacterSheet(initialCharacter);
 
   return (
@@ -104,11 +108,12 @@ export default function CharacterSheet({ character: initialCharacter, onBack, on
             />
           </div>
 
-
-
           {/* Right Column — Tabs */}
           <div className="col-span-5">
-            <div className={`${cardBg} rounded-lg shadow-lg ${cardBorder} flex flex-col`} style={{ height: '80vh', minHeight: '400px' }}>
+            <div
+              className={`${cardBg} rounded-lg shadow-lg ${cardBorder} flex flex-col`}
+              style={{ height: '80vh', minHeight: '400px' }}
+            >
               {/* Tab bar — pinned */}
               <div className={`border-b ${divider} flex-shrink-0`}>
                 <div className="flex">
@@ -116,8 +121,9 @@ export default function CharacterSheet({ character: initialCharacter, onBack, on
                     <button
                       key={tab}
                       onClick={() => sheet.setActiveTab(tab)}
-                      className={`px-6 py-3 text-sm font-medium capitalize transition-colors ${sheet.activeTab === tab ? tabActive : tabInactive
-                        }`}
+                      className={`px-6 py-3 text-sm font-medium capitalize transition-colors ${
+                        sheet.activeTab === tab ? tabActive : tabInactive
+                      }`}
                     >
                       {tab}
                     </button>
@@ -200,7 +206,6 @@ export default function CharacterSheet({ character: initialCharacter, onBack, on
           </div>
         </div>
       </div>
-
     </div>
   );
 }

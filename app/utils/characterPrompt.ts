@@ -1,5 +1,5 @@
 export function buildCharacterGenerationPrompt(userPrompt: string): string {
-    return `Generate a complete D&D 5e character based on this prompt: "${userPrompt}"
+  return `Generate a complete D&D 5e character based on this prompt: "${userPrompt}"
 
 Please return ONLY a JSON object with these exact field names and appropriate values:
 

@@ -19,11 +19,9 @@ export function useSharedRolls() {
         if (!res.ok) return;
         const data = await res.json();
         if (data.rolls && data.rolls.length > 0 && active) {
-          setSharedRolls(prev => {
-            const existingIds = new Set(prev.map(r => r.id));
-            const newRolls = data.rolls.filter(
-              (r: SharedRollResult) => !existingIds.has(r.id)
-            );
+          setSharedRolls((prev) => {
+            const existingIds = new Set(prev.map((r) => r.id));
+            const newRolls = data.rolls.filter((r: SharedRollResult) => !existingIds.has(r.id));
             if (newRolls.length === 0) return prev;
             const merged = [...newRolls, ...prev].slice(0, 100);
             return merged;
@@ -37,7 +35,10 @@ export function useSharedRolls() {
 
     poll();
     const interval = setInterval(poll, POLL_INTERVAL);
-    return () => { active = false; clearInterval(interval); };
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
   }, []);
 
   const submitRoll = useCallback(async (roll: SharedRollResult) => {

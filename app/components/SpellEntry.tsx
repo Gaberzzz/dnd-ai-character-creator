@@ -1,6 +1,16 @@
 import { useState } from 'react';
 import { Dice5, ChevronDown, ChevronRight } from 'lucide-react';
-import { cardBg, cardBorder, headingText, subHeadingText, labelText, inputAccent, btnDice, checkboxAccent, divider } from '~/utils/theme';
+import {
+  cardBg,
+  cardBorder,
+  headingText,
+  subHeadingText,
+  labelText,
+  inputAccent,
+  btnDice,
+  checkboxAccent,
+  divider,
+} from '~/utils/theme';
 
 type AttackType = 'attack' | 'save' | 'auto-hit' | 'none';
 
@@ -112,12 +122,17 @@ function abbrevComponents(components?: string): string {
   if (!components) return '';
   // "V, S, M (a bit of fleece)" → "V/S/M"
   return components
-    .replace(/\s*\(.+\)/, '')   // strip parenthetical material
-    .replace(/,\s*/g, '/')      // "V, S" → "V/S"
+    .replace(/\s*\(.+\)/, '') // strip parenthetical material
+    .replace(/,\s*/g, '/') // "V, S" → "V/S"
     .trim();
 }
 
-function buildNotes(duration: string, concentration: boolean, components?: string, area?: string): string {
+function buildNotes(
+  duration: string,
+  concentration: boolean,
+  components?: string,
+  area?: string,
+): string {
   const parts: string[] = [];
   const durAbbrev = abbrevDuration(duration, concentration);
   if (durAbbrev) parts.push(durAbbrev);
@@ -251,16 +266,25 @@ export default function SpellEntry({
                 className={`text-xs ${inputAccent}`}
               >
                 {Array.from({ length: 10 }, (_, i) => (
-                  <option key={i} value={i.toString()}>Level {i}</option>
+                  <option key={i} value={i.toString()}>
+                    Level {i}
+                  </option>
                 ))}
               </select>
             ) : (
-              <span className={`text-xs font-semibold bg-gray-700 px-2 py-1 rounded ${subHeadingText}`}>
+              <span
+                className={`text-xs font-semibold bg-gray-700 px-2 py-1 rounded ${subHeadingText}`}
+              >
                 Level {level}
               </span>
             )}
             {onDelete && (
-              <button onClick={onDelete} className="text-red-400 hover:text-red-300 text-sm font-semibold">✕</button>
+              <button
+                onClick={onDelete}
+                className="text-red-400 hover:text-red-300 text-sm font-semibold"
+              >
+                ✕
+              </button>
             )}
           </div>
         </div>
@@ -268,7 +292,13 @@ export default function SpellEntry({
           <div>
             <span className={labelText}>School</span>
             {onSchoolChange ? (
-              <input type="text" value={school} onChange={(e) => onSchoolChange(e.target.value)} placeholder="e.g., Evocation" className={`w-full mt-1 ${inputAccent}`} />
+              <input
+                type="text"
+                value={school}
+                onChange={(e) => onSchoolChange(e.target.value)}
+                placeholder="e.g., Evocation"
+                className={`w-full mt-1 ${inputAccent}`}
+              />
             ) : (
               <div className={`mt-1 ${subHeadingText}`}>{school}</div>
             )}
@@ -276,7 +306,13 @@ export default function SpellEntry({
           <div>
             <span className={labelText}>Casting Time</span>
             {onCastingTimeChange ? (
-              <input type="text" value={castingTime} onChange={(e) => onCastingTimeChange(e.target.value)} placeholder="e.g., 1 action" className={`w-full mt-1 ${inputAccent}`} />
+              <input
+                type="text"
+                value={castingTime}
+                onChange={(e) => onCastingTimeChange(e.target.value)}
+                placeholder="e.g., 1 action"
+                className={`w-full mt-1 ${inputAccent}`}
+              />
             ) : (
               <div className={`mt-1 ${subHeadingText}`}>{castingTime}</div>
             )}
@@ -286,7 +322,13 @@ export default function SpellEntry({
           <div>
             <span className={labelText}>Range</span>
             {onRangeChange ? (
-              <input type="text" value={range} onChange={(e) => onRangeChange(e.target.value)} placeholder="e.g., 30 feet" className={`w-full mt-1 ${inputAccent}`} />
+              <input
+                type="text"
+                value={range}
+                onChange={(e) => onRangeChange(e.target.value)}
+                placeholder="e.g., 30 feet"
+                className={`w-full mt-1 ${inputAccent}`}
+              />
             ) : (
               <div className={`mt-1 ${subHeadingText}`}>{range}</div>
             )}
@@ -294,7 +336,13 @@ export default function SpellEntry({
           <div>
             <span className={labelText}>Duration</span>
             {onDurationChange ? (
-              <input type="text" value={duration} onChange={(e) => onDurationChange(e.target.value)} placeholder="e.g., 1 minute" className={`w-full mt-1 ${inputAccent}`} />
+              <input
+                type="text"
+                value={duration}
+                onChange={(e) => onDurationChange(e.target.value)}
+                placeholder="e.g., 1 minute"
+                className={`w-full mt-1 ${inputAccent}`}
+              />
             ) : (
               <div className={`mt-1 ${subHeadingText}`}>{duration}</div>
             )}
@@ -304,9 +352,16 @@ export default function SpellEntry({
           <div className="flex items-center gap-2">
             <span className={labelText}>Concentration</span>
             {onConcentrationChange ? (
-              <input type="checkbox" checked={concentration} onChange={(e) => onConcentrationChange(e.target.checked)} className={checkboxAccent} />
+              <input
+                type="checkbox"
+                checked={concentration}
+                onChange={(e) => onConcentrationChange(e.target.checked)}
+                className={checkboxAccent}
+              />
             ) : (
-              <span className={`px-2 py-0.5 rounded ${concentration ? 'bg-orange-600 text-orange-100' : 'bg-gray-700 text-gray-500'}`}>
+              <span
+                className={`px-2 py-0.5 rounded ${concentration ? 'bg-orange-600 text-orange-100' : 'bg-gray-700 text-gray-500'}`}
+              >
                 {concentration ? '✓' : '✗'}
               </span>
             )}
@@ -314,9 +369,16 @@ export default function SpellEntry({
           <div className="flex items-center gap-2">
             <span className={labelText}>Ritual</span>
             {onRitualChange ? (
-              <input type="checkbox" checked={ritual} onChange={(e) => onRitualChange(e.target.checked)} className={checkboxAccent} />
+              <input
+                type="checkbox"
+                checked={ritual}
+                onChange={(e) => onRitualChange(e.target.checked)}
+                className={checkboxAccent}
+              />
             ) : (
-              <span className={`px-2 py-0.5 rounded ${ritual ? 'bg-orange-600 text-orange-100' : 'bg-gray-700 text-gray-500'}`}>
+              <span
+                className={`px-2 py-0.5 rounded ${ritual ? 'bg-orange-600 text-orange-100' : 'bg-gray-700 text-gray-500'}`}
+              >
                 {ritual ? '✓' : '✗'}
               </span>
             )}
@@ -324,7 +386,13 @@ export default function SpellEntry({
           <div>
             <span className={labelText}>Components</span>
             {onComponentsChange ? (
-              <input type="text" value={components} onChange={(e) => onComponentsChange(e.target.value)} placeholder="e.g., V, S, M" className={`w-full mt-1 ${inputAccent}`} />
+              <input
+                type="text"
+                value={components}
+                onChange={(e) => onComponentsChange(e.target.value)}
+                placeholder="e.g., V, S, M"
+                className={`w-full mt-1 ${inputAccent}`}
+              />
             ) : (
               <div className={`mt-1 ${subHeadingText}`}>{components || '—'}</div>
             )}
@@ -333,7 +401,12 @@ export default function SpellEntry({
         <div>
           <span className={`text-xs ${labelText}`}>Description</span>
           {onDescriptionChange ? (
-            <textarea value={description} onChange={(e) => onDescriptionChange(e.target.value)} placeholder="Spell description and effects..." className={`w-full mt-1 text-xs min-h-20 resize-none bg-gray-700 border border-orange-400 text-orange-300 rounded px-2 py-1`} />
+            <textarea
+              value={description}
+              onChange={(e) => onDescriptionChange(e.target.value)}
+              placeholder="Spell description and effects..."
+              className={`w-full mt-1 text-xs min-h-20 resize-none bg-gray-700 border border-orange-400 text-orange-300 rounded px-2 py-1`}
+            />
           ) : (
             <p className={`text-xs mt-1 leading-relaxed ${subHeadingText}`}>{description}</p>
           )}
@@ -362,9 +435,11 @@ export default function SpellEntry({
       >
         {/* Chevron */}
         <span className="text-gray-500 flex-shrink-0">
-          {isExpanded
-            ? <ChevronDown className="w-3.5 h-3.5" />
-            : <ChevronRight className="w-3.5 h-3.5" />}
+          {isExpanded ? (
+            <ChevronDown className="w-3.5 h-3.5" />
+          ) : (
+            <ChevronRight className="w-3.5 h-3.5" />
+          )}
         </span>
 
         {/* Name */}
@@ -373,29 +448,44 @@ export default function SpellEntry({
         </span>
 
         {/* Time */}
-        <span className="text-xs font-mono w-10 flex-shrink-0 text-center text-amber-300" title={`Casting Time: ${castingTime}`}>
+        <span
+          className="text-xs font-mono w-10 flex-shrink-0 text-center text-amber-300"
+          title={`Casting Time: ${castingTime}`}
+        >
           {timeAbbrev}
         </span>
 
         {/* Range */}
-        <span className="text-xs w-14 flex-shrink-0 text-center text-sky-300 truncate" title={`Range: ${range}`}>
+        <span
+          className="text-xs w-14 flex-shrink-0 text-center text-sky-300 truncate"
+          title={`Range: ${range}`}
+        >
           {rangeDisplay}
         </span>
 
         {/* Hit/DC */}
         <span
           className={`text-xs w-16 flex-shrink-0 text-center font-mono ${
-            attackType === 'attack' ? 'text-blue-300' :
-            attackType === 'save' ? 'text-purple-300' :
-            attackType === 'auto-hit' ? 'text-green-300' :
-            isHealing ? 'text-emerald-300' :
-            'text-gray-500'
+            attackType === 'attack'
+              ? 'text-blue-300'
+              : attackType === 'save'
+                ? 'text-purple-300'
+                : attackType === 'auto-hit'
+                  ? 'text-green-300'
+                  : isHealing
+                    ? 'text-emerald-300'
+                    : 'text-gray-500'
           }`}
           title={
-            attackType === 'attack' ? `Spell Attack: ${spellAttackBonus}` :
-            attackType === 'save' ? `Save DC: ${spellSaveDC}` :
-            attackType === 'auto-hit' ? 'Auto-hit' :
-            isHealing ? 'Healing spell' : 'No attack'
+            attackType === 'attack'
+              ? `Spell Attack: ${spellAttackBonus}`
+              : attackType === 'save'
+                ? `Save DC: ${spellSaveDC}`
+                : attackType === 'auto-hit'
+                  ? 'Auto-hit'
+                  : isHealing
+                    ? 'Healing spell'
+                    : 'No attack'
           }
         >
           {hitDC}
@@ -406,16 +496,16 @@ export default function SpellEntry({
           className={`text-xs w-16 flex-shrink-0 text-center font-mono ${
             isHealing ? 'text-emerald-300' : effect !== '—' ? 'text-orange-300' : 'text-gray-500'
           }`}
-          title={
-            damage ? `Damage: ${damage}` :
-            healingFormula ? `Healing: ${healingFormula}` : ''
-          }
+          title={damage ? `Damage: ${damage}` : healingFormula ? `Healing: ${healingFormula}` : ''}
         >
           {effect}
         </span>
 
         {/* Notes */}
-        <span className={`text-xs flex-shrink min-w-0 truncate text-right ${labelText}`} title={`Duration: ${duration} | Components: ${components}`}>
+        <span
+          className={`text-xs flex-shrink min-w-0 truncate text-right ${labelText}`}
+          title={`Duration: ${duration} | Components: ${components}`}
+        >
           {notes || '—'}
         </span>
       </button>
@@ -423,7 +513,6 @@ export default function SpellEntry({
       {/* ── Expanded panel ── */}
       {isExpanded && (
         <div className={`border-t ${divider} px-4 py-3 space-y-3`}>
-
           {/* Roll buttons */}
           {hasRollContent && (
             <div className="flex flex-wrap items-center gap-2">
@@ -447,8 +536,10 @@ export default function SpellEntry({
                   Auto-hit
                 </span>
               )}
-              {damage && (attackType === 'attack' || attackType === 'save' || attackType === 'auto-hit') && onRollDamage && (
-                altDamage ? (
+              {damage &&
+                (attackType === 'attack' || attackType === 'save' || attackType === 'auto-hit') &&
+                onRollDamage &&
+                (altDamage ? (
                   <>
                     <button
                       onClick={() => onRollDamage(name, damage, 8)}
@@ -473,15 +564,17 @@ export default function SpellEntry({
                     <Dice5 className="w-3.5 h-3.5" />
                     <span>Damage {damage}</span>
                   </button>
-                )
-              )}
+                ))}
               {isHealing && healingFormula && healingFormula !== '0' && onRollHealing && (
                 <button
                   onClick={() => onRollHealing(name, healingFormula, appliesModifier)}
                   className="px-3 py-1.5 text-xs bg-emerald-700 hover:bg-emerald-600 text-emerald-100 rounded transition-colors flex items-center gap-1.5"
                 >
                   <Dice5 className="w-3.5 h-3.5" />
-                  <span>Heal {healingFormula}{appliesModifier ? '+mod' : ''}</span>
+                  <span>
+                    Heal {healingFormula}
+                    {appliesModifier ? '+mod' : ''}
+                  </span>
                 </button>
               )}
             </div>
@@ -510,10 +603,14 @@ export default function SpellEntry({
           {/* Flags row */}
           <div className="flex flex-wrap gap-2 text-xs">
             {concentration && (
-              <span className="px-2 py-0.5 rounded bg-orange-700/60 text-orange-200 font-medium">Concentration</span>
+              <span className="px-2 py-0.5 rounded bg-orange-700/60 text-orange-200 font-medium">
+                Concentration
+              </span>
             )}
             {ritual && (
-              <span className="px-2 py-0.5 rounded bg-indigo-700/60 text-indigo-200 font-medium">Ritual</span>
+              <span className="px-2 py-0.5 rounded bg-indigo-700/60 text-indigo-200 font-medium">
+                Ritual
+              </span>
             )}
             {components && (
               <span className={`px-2 py-0.5 rounded bg-gray-700 ${subHeadingText}`}>

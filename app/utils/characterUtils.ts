@@ -17,16 +17,17 @@ export const CLASS_HIT_DICE: Record<string, number> = {
 };
 
 export const getHitDiceByClass = (character: CharacterData): string => {
-  const classes = character.classes && character.classes.length > 0
-    ? character.classes
-    : character.class
-      ? [{ name: character.class, level: parseInt(character.level ?? '') || 1 }]
-      : [];
+  const classes =
+    character.classes && character.classes.length > 0
+      ? character.classes
+      : character.class
+        ? [{ name: character.class, level: parseInt(character.level ?? '') || 1 }]
+        : [];
 
   if (classes.length === 0) return character.hitDice || '';
 
   const parts = classes
-    .map(cls => {
+    .map((cls) => {
       const dieSides = CLASS_HIT_DICE[cls.name.toLowerCase().trim()];
       if (!dieSides) return null;
       return `${cls.level}d${dieSides}`;
@@ -44,11 +45,12 @@ export interface HitDieGroup {
 }
 
 export const getHitDiceGroups = (character: CharacterData): HitDieGroup[] => {
-  const classes = character.classes && character.classes.length > 0
-    ? character.classes
-    : character.class
-      ? [{ name: character.class, level: parseInt(character.level ?? '') || 1 }]
-      : [];
+  const classes =
+    character.classes && character.classes.length > 0
+      ? character.classes
+      : character.class
+        ? [{ name: character.class, level: parseInt(character.level ?? '') || 1 }]
+        : [];
 
   const totals: Record<number, number> = {};
   for (const cls of classes) {
@@ -91,12 +93,16 @@ export const normalizeCharacterData = (character: CharacterData): CharacterData 
     const level = parseInt(character.level ?? '') || 1;
     return {
       ...character,
-      classes: character.class ? [{
-        name: character.class,
-        subclass: character.subclass || '',
-        level: level,
-        description: character.classDescription,
-      }] : [],
+      classes: character.class
+        ? [
+            {
+              name: character.class,
+              subclass: character.subclass || '',
+              level: level,
+              description: character.classDescription,
+            },
+          ]
+        : [],
     };
   }
   return character;
@@ -105,19 +111,26 @@ export const normalizeCharacterData = (character: CharacterData): CharacterData 
 export const getClassDisplayText = (character: CharacterData): string => {
   if (character.classes && character.classes.length > 0) {
     const text = character.classes
-      .map(cls => `${cls.name}${cls.subclass ? ` (${cls.subclass})` : ''} ${cls.level}`)
+      .map((cls) => `${cls.name}${cls.subclass ? ` (${cls.subclass})` : ''} ${cls.level}`)
       .join(' / ');
     if (character.classes.length === 1 && !character.classes[0].name.trim()) return '';
     return text;
   }
-  return `${character.class ?? ''}${character.subclass ? ` (${character.subclass})` : ''}`.trim() || '';
+  return (
+    `${character.class ?? ''}${character.subclass ? ` (${character.subclass})` : ''}`.trim() || ''
+  );
 };
 
-export function parseClassDisplayString(str: string): { name: string; subclass: string; level: number }[] {
-  const segments = str.split(/\s*\/\s*/).map(s => s.trim()).filter(Boolean);
+export function parseClassDisplayString(
+  str: string,
+): { name: string; subclass: string; level: number }[] {
+  const segments = str
+    .split(/\s*\/\s*/)
+    .map((s) => s.trim())
+    .filter(Boolean);
   if (segments.length === 0) return [];
 
-  return segments.map(segment => {
+  return segments.map((segment) => {
     const levelMatch = segment.match(/\s+(\d+)$/);
     if (!levelMatch) {
       return { name: segment, subclass: '', level: 1 };
@@ -138,7 +151,7 @@ export function parseClassDisplayString(str: string): { name: string; subclass: 
 
 export const getAbilityModifier = (
   character: CharacterData,
-  abilityKey: 'strength' | 'dexterity' | 'constitution' | 'intelligence' | 'wisdom' | 'charisma'
+  abilityKey: 'strength' | 'dexterity' | 'constitution' | 'intelligence' | 'wisdom' | 'charisma',
 ): string => {
   const scoreStr = character[abilityKey];
   const score = parseInt(scoreStr) || 0;
@@ -149,46 +162,70 @@ export const getAbilityModifier = (
 export const getSpellcastingAbilityScore = (character: CharacterData): number => {
   const ability = character.spellcastingAbility.toLowerCase().trim();
   switch (ability) {
-    case 'str': return parseInt(character.strength) || 10;
-    case 'dex': return parseInt(character.dexterity) || 10;
-    case 'con': return parseInt(character.constitution) || 10;
-    case 'int': return parseInt(character.intelligence) || 10;
-    case 'wis': return parseInt(character.wisdom) || 10;
-    case 'cha': return parseInt(character.charisma) || 10;
-    default: return 10;
+    case 'str':
+      return parseInt(character.strength) || 10;
+    case 'dex':
+      return parseInt(character.dexterity) || 10;
+    case 'con':
+      return parseInt(character.constitution) || 10;
+    case 'int':
+      return parseInt(character.intelligence) || 10;
+    case 'wis':
+      return parseInt(character.wisdom) || 10;
+    case 'cha':
+      return parseInt(character.charisma) || 10;
+    default:
+      return 10;
   }
 };
 
 // Full caster spell slots (Bard, Cleric, Druid, Sorcerer, Wizard)
 // Index = caster level - 1; value = [1st, 2nd, ..., 9th] slot counts
 export const FULL_CASTER_SPELL_SLOTS: number[][] = [
-  [2,0,0,0,0,0,0,0,0], // level 1
-  [3,0,0,0,0,0,0,0,0], // level 2
-  [4,2,0,0,0,0,0,0,0], // level 3
-  [4,3,0,0,0,0,0,0,0], // level 4
-  [4,3,2,0,0,0,0,0,0], // level 5
-  [4,3,3,0,0,0,0,0,0], // level 6
-  [4,3,3,1,0,0,0,0,0], // level 7
-  [4,3,3,2,0,0,0,0,0], // level 8
-  [4,3,3,3,1,0,0,0,0], // level 9
-  [4,3,3,3,2,0,0,0,0], // level 10
-  [4,3,3,3,2,1,0,0,0], // level 11
-  [4,3,3,3,2,1,0,0,0], // level 12
-  [4,3,3,3,2,1,1,0,0], // level 13
-  [4,3,3,3,2,1,1,0,0], // level 14
-  [4,3,3,3,2,1,1,1,0], // level 15
-  [4,3,3,3,2,1,1,1,0], // level 16
-  [4,3,3,3,2,1,1,1,1], // level 17
-  [4,3,3,3,3,1,1,1,1], // level 18
-  [4,3,3,3,3,2,1,1,1], // level 19
-  [4,3,3,3,3,2,2,1,1], // level 20
+  [2, 0, 0, 0, 0, 0, 0, 0, 0], // level 1
+  [3, 0, 0, 0, 0, 0, 0, 0, 0], // level 2
+  [4, 2, 0, 0, 0, 0, 0, 0, 0], // level 3
+  [4, 3, 0, 0, 0, 0, 0, 0, 0], // level 4
+  [4, 3, 2, 0, 0, 0, 0, 0, 0], // level 5
+  [4, 3, 3, 0, 0, 0, 0, 0, 0], // level 6
+  [4, 3, 3, 1, 0, 0, 0, 0, 0], // level 7
+  [4, 3, 3, 2, 0, 0, 0, 0, 0], // level 8
+  [4, 3, 3, 3, 1, 0, 0, 0, 0], // level 9
+  [4, 3, 3, 3, 2, 0, 0, 0, 0], // level 10
+  [4, 3, 3, 3, 2, 1, 0, 0, 0], // level 11
+  [4, 3, 3, 3, 2, 1, 0, 0, 0], // level 12
+  [4, 3, 3, 3, 2, 1, 1, 0, 0], // level 13
+  [4, 3, 3, 3, 2, 1, 1, 0, 0], // level 14
+  [4, 3, 3, 3, 2, 1, 1, 1, 0], // level 15
+  [4, 3, 3, 3, 2, 1, 1, 1, 0], // level 16
+  [4, 3, 3, 3, 2, 1, 1, 1, 1], // level 17
+  [4, 3, 3, 3, 3, 1, 1, 1, 1], // level 18
+  [4, 3, 3, 3, 3, 2, 1, 1, 1], // level 19
+  [4, 3, 3, 3, 3, 2, 2, 1, 1], // level 20
 ];
 
 // Warlock Pact Magic: index = warlock level - 1; value = [slotCount, slotLevel]
 export const WARLOCK_PACT_MAGIC: [number, number][] = [
-  [1,1],[2,1],[2,2],[2,2],[2,3],[2,3],[2,4],[2,4],
-  [2,5],[2,5],[3,5],[3,5],[3,5],[3,5],[3,5],[3,5],
-  [4,5],[4,5],[4,5],[4,5],
+  [1, 1],
+  [2, 1],
+  [2, 2],
+  [2, 2],
+  [2, 3],
+  [2, 3],
+  [2, 4],
+  [2, 4],
+  [2, 5],
+  [2, 5],
+  [3, 5],
+  [3, 5],
+  [3, 5],
+  [3, 5],
+  [3, 5],
+  [3, 5],
+  [4, 5],
+  [4, 5],
+  [4, 5],
+  [4, 5],
 ];
 
 export interface SpellSlotInfo {
@@ -229,9 +266,10 @@ export const calculateSpellSlots = (character: CharacterData): SpellSlotInfo => 
     }
   }
 
-  const slots = combinedCasterLevel >= 1
-    ? [...FULL_CASTER_SPELL_SLOTS[Math.min(combinedCasterLevel, 20) - 1]]
-    : [0,0,0,0,0,0,0,0,0];
+  const slots =
+    combinedCasterLevel >= 1
+      ? [...FULL_CASTER_SPELL_SLOTS[Math.min(combinedCasterLevel, 20) - 1]]
+      : [0, 0, 0, 0, 0, 0, 0, 0, 0];
 
   let warlockSlots: SpellSlotInfo['warlockSlots'];
   if (warlockLevel >= 1) {
@@ -242,7 +280,7 @@ export const calculateSpellSlots = (character: CharacterData): SpellSlotInfo => 
   return { slots, warlockSlots };
 };
 
-export const SPELL_LEVEL_LABELS = ['1st','2nd','3rd','4th','5th','6th','7th','8th','9th'];
+export const SPELL_LEVEL_LABELS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
 
 function getBloodwellVialBonus(equipment: string): number {
   const match = equipment.toLowerCase().match(/bloodwell vial\s*\+(\d)/);
@@ -252,7 +290,7 @@ function getBloodwellVialBonus(equipment: string): number {
 export const calculateSorceryPoints = (character: CharacterData): number => {
   const normalized = normalizeCharacterData(character);
   const sorcerer = (normalized.classes || []).find(
-    cls => cls.name.toLowerCase().trim() === 'sorcerer'
+    (cls) => cls.name.toLowerCase().trim() === 'sorcerer',
   );
   if (!sorcerer || sorcerer.level < 2) return 0;
   const bonus = getBloodwellVialBonus(character.equipment || '');

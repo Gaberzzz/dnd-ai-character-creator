@@ -1,4 +1,4 @@
-import type { CharacterData } from '~/types/character';
+import type { CharacterData, CharacterChangeHandler } from '~/types/character';
 import AbilityCardsPanel, { type AbilityDef } from './AbilityCardsPanel';
 
 interface MentalStatsPanelProps {
@@ -12,7 +12,7 @@ interface MentalStatsPanelProps {
     wisdom: number;
     charisma: number;
   };
-  handleCharacterChange: (key: keyof CharacterData, value: any) => void;
+  handleCharacterChange: CharacterChangeHandler;
   handleRollAbilityCheck: (abilityName: string, modifier: string) => void;
   handleSkillChange: (skillName: string, proficient: boolean) => void;
   handleSkillBonusChange: (skillName: string, bonus: number) => void;

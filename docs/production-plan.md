@@ -21,16 +21,16 @@ Then `/speckit-clarify` (it answers the step's **Open questions**), `/speckit-pl
 Before the first step, run `/speckit-constitution` once. Suggested principles are the
 **Rules for every step** below.
 
-| Step | Feature                                  | Depends on | Status      |
-| ---- | ---------------------------------------- | ---------- | ----------- |
-| 0    | Revoke the leaked OpenRouter key         | none       | In progress |
-| 1    | Repo cleanup                             | none       | In review   |
-| 2    | CI merge gate                            | 1          | Not started |
-| 3    | Host on Cloudflare Workers               | 1          | Not started |
-| 4    | Protect the OpenRouter key and the bill  | 3          | Not started |
-| 5    | Health check and alerts                  | 3          | Not started |
-| 6    | Owlbear extension in production          | 3          | Not started |
-| 7    | Runbook, go-live checklist and go-live   | 2–6        | Not started |
+| Step | Feature                                 | Depends on | Status      |
+| ---- | --------------------------------------- | ---------- | ----------- |
+| 0    | Revoke the leaked OpenRouter key        | none       | In progress |
+| 1    | Repo cleanup                            | none       | In review   |
+| 2    | CI merge gate                           | 1          | In review   |
+| 3    | Host on Cloudflare Workers              | 1          | Not started |
+| 4    | Protect the OpenRouter key and the bill | 3          | Not started |
+| 5    | Health check and alerts                 | 3          | Not started |
+| 6    | Owlbear extension in production         | 3          | Not started |
+| 7    | Runbook, go-live checklist and go-live  | 2–6        | Not started |
 
 ## Rules for every step
 
@@ -48,16 +48,16 @@ Before the first step, run `/speckit-constitution` once. Suggested principles ar
 
 ## What Tubigan does, and where it lands here
 
-| Tubigan                                                                       | Here                                                       | Step |
-| ----------------------------------------------------------------------------- | ---------------------------------------------------------- | ---- |
-| `.github/workflows/ci.yml` + branch protection                                | Same, on `master`                                          | 2    |
-| One Worker serves the API and the built app                                   | One Worker runs React Router and serves the static files   | 3    |
-| `wrangler.toml`: local dev at top level, `[env.staging]`, `[env.production]`  | Same layout                                                | 3    |
-| `deploy:staging`, `deploy:prod`, `rollback:prod`                              | Same scripts, without migrations                           | 3    |
-| Rate limiter on owner sign-in                                                 | Rate limiter on `/api/character`                           | 4    |
-| healthchecks.io `errors` check from a 15-minute cron                          | Same; no backup check                                      | 5    |
-| `docs/runbook.md`, `docs/go-live-checklist.md`                                | Same shape                                                 | 7    |
-| D1, R2 nightly backups, restore drill, device registration, PINs, offline     | Not needed                                                 | none |
+| Tubigan                                                                      | Here                                                     | Step |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------- | ---- |
+| `.github/workflows/ci.yml` + branch protection                               | Same, on `master`                                        | 2    |
+| One Worker serves the API and the built app                                  | One Worker runs React Router and serves the static files | 3    |
+| `wrangler.toml`: local dev at top level, `[env.staging]`, `[env.production]` | Same layout                                              | 3    |
+| `deploy:staging`, `deploy:prod`, `rollback:prod`                             | Same scripts, without migrations                         | 3    |
+| Rate limiter on owner sign-in                                                | Rate limiter on `/api/character`                         | 4    |
+| healthchecks.io `errors` check from a 15-minute cron                         | Same; no backup check                                    | 5    |
+| `docs/runbook.md`, `docs/go-live-checklist.md`                               | Same shape                                               | 7    |
+| D1, R2 nightly backups, restore drill, device registration, PINs, offline    | Not needed                                               | none |
 
 ---
 
@@ -292,7 +292,7 @@ check.
 **Done when:**
 
 - `/api/health` answers on staging and production.
-- *Ping now → Fail* on the check sends an email within a few minutes.
+- _Ping now → Fail_ on the check sends an email within a few minutes.
 - Stopping the Worker's cron (or the Worker itself) triggers a "no ping" email.
 - Logs hold no prompts, characters or keys.
 
@@ -359,7 +359,7 @@ page, and there's a dated record that the go-live checks passed, as in Tubigan.
   - rollback;
   - rotating the OpenRouter key;
   - the merge gate setting.
-- `docs/go-live-checklist.md`, a table with *Done by* and *Date* columns:
+- `docs/go-live-checklist.md`, a table with _Done by_ and _Date_ columns:
   1. leaked key revoked (Step 0);
   2. production deployed, and `/api/health` answers over HTTPS;
   3. `http://` ends up on `https://`;

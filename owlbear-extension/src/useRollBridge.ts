@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, useCallback } from "react";
-import OBR from "@owlbear-rodeo/sdk";
+import { useEffect, useRef, useState, useCallback } from 'react';
+import OBR from '@owlbear-rodeo/sdk';
 
 export interface SharedRollResult {
   id: string;
@@ -14,36 +14,36 @@ export interface SharedRollResult {
   characterName?: string;
 }
 
-type ConnectionStatus = "connecting" | "connected" | "error";
+type ConnectionStatus = 'connecting' | 'connected' | 'error';
 
 const POLL_INTERVAL = 3000;
-const BROADCAST_CHANNEL = "dnd-roll-bridge/roll";
+const BROADCAST_CHANNEL = 'dnd-roll-bridge/roll';
 
 const ROLL_TYPE_EMOJI: Record<string, string> = {
-  attack: "⚔️",
-  damage: "💥",
-  healing: "💚",
-  "saving-throw": "🛡️",
-  "skill-check": "🎯",
-  "ability-check": "💪",
+  attack: '⚔️',
+  damage: '💥',
+  healing: '💚',
+  'saving-throw': '🛡️',
+  'skill-check': '🎯',
+  'ability-check': '💪',
 };
 
 function rollEmoji(type: string): string {
-  return ROLL_TYPE_EMOJI[type] ?? "🎲";
+  return ROLL_TYPE_EMOJI[type] ?? '🎲';
 }
 
 export function useRollBridge(serverUrl: string) {
   const [rolls, setRolls] = useState<SharedRollResult[]>([]);
-  const [status, setStatus] = useState<ConnectionStatus>("connecting");
+  const [status, setStatus] = useState<ConnectionStatus>('connecting');
   const latestTimestampRef = useRef<string | null>(null);
   const activeRef = useRef(true);
 
   const notify = useCallback(async (roll: SharedRollResult) => {
-    const who = roll.characterName ? `${roll.characterName} ` : "";
+    const who = roll.characterName ? `${roll.characterName} ` : '';
     const emoji = rollEmoji(roll.type);
     const message = `${emoji} ${who}rolled ${roll.total} — ${roll.name} (${roll.breakdown})`;
     try {
-      await OBR.notification.show(message, "DEFAULT");
+      await OBR.notification.show(message, 'DEFAULT');
       await OBR.broadcast.sendMessage(BROADCAST_CHANNEL, roll);
     } catch {
       // OBR may not be ready in dev mode outside of OBR context
@@ -57,10 +57,10 @@ export function useRollBridge(serverUrl: string) {
     const poll = async () => {
       if (!activeRef.current) return;
 
-      const base = serverUrl.replace(/\/$/, "");
+      const base = serverUrl.replace(/\/$/, '');
       const since = latestTimestampRef.current
         ? `?since=${encodeURIComponent(latestTimestampRef.current)}`
-        : "";
+        : '';
       const url = `${base}/api/rolls${since}`;
 
       try {
@@ -85,9 +85,9 @@ export function useRollBridge(serverUrl: string) {
           });
         }
 
-        setStatus("connected");
+        setStatus('connected');
       } catch {
-        if (activeRef.current) setStatus("error");
+        if (activeRef.current) setStatus('error');
       }
     };
 

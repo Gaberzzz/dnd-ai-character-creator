@@ -1,8 +1,20 @@
 import { useState, useEffect } from 'react';
 import { Download, Edit2, Save, X, Upload, Moon } from 'lucide-react';
-import type { CharacterData } from '~/types/character';
-import { getClassDisplayText, parseClassDisplayString, calculateTotalLevel } from '~/utils/characterUtils';
-import { headingText, subHeadingText, labelText, inputBase, inputAccent, btnPrimary, btnSecondary } from '~/utils/theme';
+import type { CharacterData, CharacterChangeHandler } from '~/types/character';
+import {
+  getClassDisplayText,
+  parseClassDisplayString,
+  calculateTotalLevel,
+} from '~/utils/characterUtils';
+import {
+  headingText,
+  subHeadingText,
+  labelText,
+  inputBase,
+  inputAccent,
+  btnPrimary,
+  btnSecondary,
+} from '~/utils/theme';
 
 interface CharacterSheetHeaderProps {
   character: CharacterData;
@@ -18,7 +30,7 @@ interface CharacterSheetHeaderProps {
   exportToPDF: () => void;
   exportToJSON: () => void;
   importFromJSON: (event: React.ChangeEvent<HTMLInputElement>) => void;
-  handleCharacterChange: (key: keyof CharacterData, value: any) => void;
+  handleCharacterChange: CharacterChangeHandler;
   handleLongRest: () => void;
 }
 
@@ -75,7 +87,9 @@ export default function CharacterSheetHeader({
           <div className="flex gap-2 flex-wrap text-sm">
             {(['race', 'background'] as const).map((field) => (
               <div key={field} className="flex-1 min-w-48">
-                <label className={`text-xs block mb-1 ${labelText}`}>{field.charAt(0).toUpperCase() + field.slice(1)}</label>
+                <label className={`text-xs block mb-1 ${labelText}`}>
+                  {field.charAt(0).toUpperCase() + field.slice(1)}
+                </label>
                 <input
                   type="text"
                   value={character[field]}
@@ -96,7 +110,14 @@ export default function CharacterSheetHeader({
                   if (parsed.length === 0) {
                     setCharacter({
                       ...character,
-                      classes: [{ name: '', subclass: '', level: 1, description: character.classes?.[0]?.description ?? '' }],
+                      classes: [
+                        {
+                          name: '',
+                          subclass: '',
+                          level: 1,
+                          description: character.classes?.[0]?.description ?? '',
+                        },
+                      ],
                     });
                   } else {
                     setCharacter({
@@ -136,7 +157,10 @@ export default function CharacterSheetHeader({
               Save
             </button>
             <button
-              onClick={() => { setCharacter(initialCharacter); setIsEditing(false); }}
+              onClick={() => {
+                setCharacter(initialCharacter);
+                setIsEditing(false);
+              }}
               className={btnSecondary}
             >
               Cancel
@@ -148,7 +172,7 @@ export default function CharacterSheetHeader({
               <Edit2 size={16} className="inline mr-1" />
               Edit
             </button>
-           
+
             <div className="flex items-center gap-2">
               <select
                 value={pdfVersion}
@@ -170,7 +194,13 @@ export default function CharacterSheetHeader({
                 <Upload size={16} className="inline mr-1" />
                 JSON
               </button>
-              <input ref={fileInputRef} type="file" accept=".json" onChange={importFromJSON} className="hidden" />
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json"
+                onChange={importFromJSON}
+                className="hidden"
+              />
             </div>
             {onBack && (
               <button onClick={onBack} className={`${btnSecondary} ml-auto`}>
