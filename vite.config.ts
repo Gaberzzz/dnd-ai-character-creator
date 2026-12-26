@@ -7,6 +7,11 @@ import tsconfigPaths from "vite-tsconfig-paths";
 export default defineConfig({
   base: "/",
   plugins: [tailwindcss(), reactRouter(), tsconfigPaths()],
+  // Pre-bundle these up front. Otherwise Vite finds them during the first page load,
+  // re-optimizes, and that first load on a fresh clone fails with "Invalid hook call".
+  optimizeDeps: {
+    include: ["lucide-react", "pdf-lib"],
+  },
   server: {
     cors: true,
     headers: {

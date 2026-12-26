@@ -26,9 +26,18 @@ An AI-powered D&D 5e character generator with an interactive, D&D Beyond-style c
 
 ## Getting Started
 
+### Prerequisites
+
+- **Node 22.** With nvm, run `nvm use` (it reads `.nvmrc`).
+- **pnpm 9.** Run `corepack enable` once; the `packageManager` field in `package.json` then
+  supplies the right pnpm version.
+
+If you installed this project with npm before, delete every `node_modules` folder (the root and
+`owlbear-extension/`) before the first `pnpm install`.
+
 ### Installation
 
-Install dependencies with pnpm (or npm/yarn):
+One install at the root installs the app and the Owlbear extension (a pnpm workspace):
 
 ```bash
 pnpm install
@@ -36,20 +45,26 @@ pnpm install
 
 ### Development
 
-Start the development server:
+Start the development server, then open [http://localhost:5173](http://localhost:5173):
 
 ```bash
-pnpm run dev
+pnpm dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173) in your browser.
-
-### Building for Production
-
-Create a production build:
+### Checks and builds
 
 ```bash
-pnpm run build
+pnpm typecheck
+```
+
+```bash
+pnpm build
+```
+
+Build the Owlbear Rodeo extension into `public/obr/`:
+
+```bash
+pnpm build:obr
 ```
 
 ## Usage
