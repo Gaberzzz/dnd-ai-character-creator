@@ -1,5 +1,4 @@
 {
-  "homepage": "https://gaberzzz.github.io/dnd-ai-character-creator/",
   "name": "dnd-ai-character-creator",
   "private": true,
   "type": "module",
@@ -7,8 +6,6 @@
     "node": ">=22 <23"
   },
   "scripts": {
-    "predeploy": "npm run build",
-    "deploy": "gh-pages -d dist",
     "build": "react-router build",
     "build:obr": "pnpm --filter dnd-character-creator-owlbear build",
     "dev": "react-router dev",
@@ -31,7 +28,6 @@
     "@types/node": "^20",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
-    "gh-pages": "^6.3.0",
     "tailwindcss": "^4.1.4",
     "typescript": "^5.8.3",
     "vite": "^6.3.3",
