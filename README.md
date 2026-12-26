@@ -56,21 +56,52 @@ pnpm dev
 In Claude Code, the launch configuration `dnd-app` starts the same server on Linux and macOS;
 on Windows use `dnd-app-windows`.
 
-### Checks and builds
+## Checks
+
+The same checks run on every pull request into `master` (the `ci` check), and must pass before
+it can merge. Run them all locally, in the same order, with:
 
 ```bash
-pnpm typecheck
+pnpm check
 ```
 
-```bash
-pnpm build
-```
+Or one at a time:
 
-Build the Owlbear Rodeo extension into `public/obr/`:
+| Command             | What it does                                                    |
+| ------------------- | --------------------------------------------------------------- |
+| `pnpm typecheck`    | Type checks the app, the tests and the Owlbear extension        |
+| `pnpm lint`         | ESLint (typescript-eslint) over the whole repo                  |
+| `pnpm format`       | Rewrites files with Prettier                                    |
+| `pnpm format:check` | Lists files Prettier would change, without changing them        |
+| `pnpm test`         | Runs every test in `tests/` once (Vitest)                       |
+| `pnpm build`        | Production build of the app                                     |
+| `pnpm build:obr`    | Builds the Owlbear Rodeo extension into `public/obr/`           |
+| `pnpm run audit`    | Fails on high or critical advisories in production dependencies |
 
-```bash
-pnpm build:obr
-```
+Use `pnpm run audit`, not `pnpm audit`: plain `pnpm audit` runs pnpm's built-in command
+without `--prod --audit-level high`, so it also reports development and low-level advisories.
+
+### Audit failures
+
+The audit covers production dependencies only, so development tools don't block a merge.
+
+- **A new advisory turns CI red**: fix it in its own pull request, by updating or replacing the
+  dependency.
+- **An advisory has no fix yet**: add its ID to `pnpm.auditConfig.ignoreCves` (a CVE ID) or
+  `pnpm.auditConfig.ignoreGhsas` (a GHSA ID) in `package.json`. Do it only in a pull request
+  that names the advisory, says why it doesn't affect this app, and gives a date to look at it
+  again. Remove the entry once a fix ships.
+
+### Branch protection
+
+Set once by hand, after the `ci` check has run at least once: GitHub → **Settings** →
+**Branches** → add a rule for `master`:
+
+- **Require a pull request before merging**: on, with 0 required approvals.
+- **Require status checks to pass before merging**: on, with `ci` required, and **Require
+  branches to be up to date before merging** on.
+- **Do not allow bypassing the above settings**: on.
+- **Allow force pushes** and **Allow deletions**: off.
 
 ## Usage
 
