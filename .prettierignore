@@ -1,0 +1,11 @@
+node_modules/
+build/
+dist/
+coverage/
+.react-router/
+public/obr/
+public/*.pdf
+pnpm-lock.yaml
+specs/
+.specify/
+.claude/
