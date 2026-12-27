@@ -1,8 +1,8 @@
 # Implementation Plan: Mobile-Friendly UI
 
-**Branch**: `claude/optimistic-mayer-nvguk8` (spec dir `005-mobile-friendly-ui`) | **Date**: 2026-12-27 | **Spec**: [spec.md](./spec.md)
+**Branch**: `claude/optimistic-mayer-nvguk8` (spec dir `006-mobile-friendly-ui`) | **Date**: 2026-12-27 | **Spec**: [spec.md](./spec.md)
 
-**Input**: Feature specification from `/specs/005-mobile-friendly-ui/spec.md`
+**Input**: Feature specification from `/specs/006-mobile-friendly-ui/spec.md`
 
 ## Summary
 
@@ -61,7 +61,7 @@ No NEEDS CLARIFICATION items remain.
 ### Documentation (this feature)
 
 ```text
-specs/005-mobile-friendly-ui/
+specs/006-mobile-friendly-ui/
 ├── plan.md              # This file
 ├── research.md          # Phase 0: decisions R1–R10
 ├── data-model.md        # Phase 1: stored character, sections, commit rules
@@ -141,7 +141,7 @@ playwright.config.ts               # NEW
 
 | Bug today | Why it matters here |
 |---|---|
-| Cancel in edit mode returns the character to how it was **when the sheet opened**, wiping damage, spent slots and any import made since. | Restoring would then store the wiped version. Cancel returns to the state at the moment Edit was pressed (R7). |
+| Cancel in edit mode wiped everything since the sheet opened. **Fixed on `master` (spec 005) by the `beforeEdit` copy**, but spell slots, hit dice and long rests used *while* editing are still undone by Cancel. | `beforeEdit` is the snapshot in R7. Changes made in play must update it too. |
 | Going back to the generator drops every change made on the sheet. | FR-020 needs the latest version to reopen. |
 | Import on the sheet skips the old-format conversion that import on the generator does. | Both, and restore, share one check (R6). |
 | Exported files are released immediately after the download starts, which can cancel it on iPhone. | FR-016 needs export to work on phones (R10). |

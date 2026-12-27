@@ -31,26 +31,27 @@ export default function ClarificationPanel({
               type="button"
               onClick={() => onOptionSelect(opt)}
               disabled={loading}
-              className="px-4 py-2 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white rounded-md text-sm font-medium"
+              className="min-h-11 px-4 py-2 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white rounded-md text-sm font-medium"
             >
               {opt}
             </button>
           ))}
         </div>
       ) : (
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <input
             type="text"
             value={clarificationText}
             onChange={(e) => onTextChange(e.target.value)}
             placeholder="Your answer (e.g. feat name or +2 DEX)"
-            className="flex-1 p-2 border border-orange-500 rounded-md bg-gray-800 text-orange-300 placeholder-gray-500"
+            aria-label="Your answer"
+            className="flex-1 min-w-40 min-h-11 p-2 border border-orange-500 rounded-md bg-gray-800 text-orange-300 placeholder-gray-500"
           />
           <button
             type="button"
             onClick={onSubmit}
             disabled={loading || !clarificationText.trim()}
-            className="px-4 py-2 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white rounded-md font-medium"
+            className="min-h-11 px-4 py-2 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white rounded-md font-medium"
           >
             Submit
           </button>

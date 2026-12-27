@@ -9,6 +9,11 @@ import SpellsTab from '~/components/character-sheet/SpellsTab';
 import InventoryTab from '~/components/character-sheet/InventoryTab';
 import FeaturesTab from '~/components/character-sheet/FeaturesTab';
 import BackgroundTab from '~/components/character-sheet/BackgroundTab';
+import BottomNav from '~/components/character-sheet/BottomNav';
+import RollToast from '~/components/character-sheet/RollToast';
+import VitalsStrip from '~/components/character-sheet/VitalsStrip';
+import { rollAbilityCheck } from '~/utils/diceRoller';
+import { SECTION_LABELS, TABS, type Section } from '~/utils/sheetSections';
 import type { CharacterData } from '~/types/character';
 import { pageBg, cardBg, cardBorder, tabActive, tabInactive, divider } from '~/utils/theme';
 
@@ -17,23 +22,36 @@ interface CharacterSheetProps {
   onBack?: () => void;
   /** Called with the character as shown, including edits and imports made on the sheet. */
   onLevelUp?: (character: CharacterData) => void;
+  /** Called with the character to keep, without any unsaved edits, whenever it changes. */
+  onCommit?: (character: CharacterData) => void;
 }
-
-const TABS = ['actions', 'spells', 'inventory', 'features', 'background'] as const;
 
 export default function CharacterSheet({
   character: initialCharacter,
   onBack,
   onLevelUp,
+  onCommit,
 }: CharacterSheetProps) {
-  const sheet = useCharacterSheet(initialCharacter);
+  const sheet = useCharacterSheet(initialCharacter, onCommit);
+
+  // Phones show one section at a time. Wider screens show everything, so the parts are hidden
+  // with classes, never unmounted: turning the phone keeps whatever was typed.
+  const phoneSection = (visible: boolean) => (visible ? '' : 'max-sm:hidden');
+  const goToSection = (section: Section) => {
+    sheet.selectSection(section);
+    window.scrollTo(0, 0);
+  };
+  const rollInitiative = () =>
+    sheet.addRoll(rollAbilityCheck('Initiative', sheet.abilityModifiers.dexterity));
 
   return (
-    <div className={`min-h-screen ${pageBg}`}>
+    <div
+      className={`min-h-screen max-xl:flex max-xl:flex-col ${pageBg} max-sm:pb-[calc(4.5rem+env(safe-area-inset-bottom))]`}
+    >
       {/* Header */}
-      <div className={`${cardBg} border-b ${divider} shadow-lg top-0 z-50`}>
-        <div className="w-full px-6 py-4">
-          <div className="flex items-start justify-between">
+      <div className={`${cardBg} border-b ${divider} shadow-lg`}>
+        <div className="w-full px-4 sm:px-6 py-3 sm:py-4">
+          <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-4">
             <CharacterSheetHeader
               character={sheet.character}
               isEditing={sheet.isEditing}
@@ -52,29 +70,54 @@ export default function CharacterSheet({
               handleCharacterChange={sheet.handleCharacterChange}
               handleLongRest={sheet.handleLongRest}
             />
-            <CombatStatsBar
-              character={sheet.character}
-              isEditing={sheet.isEditing}
-              abilityModifiers={sheet.abilityModifiers}
-              calculatedInitiative={sheet.calculatedInitiative}
-              hpAdjustAmount={sheet.hpAdjustAmount}
-              setHpAdjustAmount={sheet.setHpAdjustAmount}
-              editingTempHp={sheet.editingTempHp}
-              setEditingTempHp={sheet.setEditingTempHp}
-              handleCharacterChange={sheet.handleCharacterChange}
-              handleApplyHealing={sheet.handleApplyHealing}
-              handleApplyDamage={sheet.handleApplyDamage}
-              addRoll={sheet.addRoll}
-            />
+            {/* Below desktop width the vitals strip shows these, except the fields to edit them. */}
+            <div className={sheet.isEditing ? '' : 'max-xl:hidden'}>
+              <CombatStatsBar
+                character={sheet.character}
+                isEditing={sheet.isEditing}
+                calculatedInitiative={sheet.calculatedInitiative}
+                hpAdjustAmount={sheet.hpAdjustAmount}
+                setHpAdjustAmount={sheet.setHpAdjustAmount}
+                editingTempHp={sheet.editingTempHp}
+                setEditingTempHp={sheet.setEditingTempHp}
+                handleCharacterChange={sheet.handleCharacterChange}
+                handleApplyHealing={sheet.handleApplyHealing}
+                handleApplyDamage={sheet.handleApplyDamage}
+                handleSetTempHp={sheet.handleSetTempHp}
+                onRollInitiative={rollInitiative}
+              />
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Main Content */}
-      <div className="w-full px-6 py-6">
-        <div className="grid grid-cols-12 gap-6">
+      {/* Pinned. While editing it comes first, so that Save and Cancel are always on screen. */}
+      <div className={`sticky top-0 z-30 xl:hidden ${sheet.isEditing ? 'order-first' : ''}`}>
+        <VitalsStrip
+          character={sheet.character}
+          isEditing={sheet.isEditing}
+          calculatedInitiative={sheet.calculatedInitiative}
+          hpAdjustAmount={sheet.hpAdjustAmount}
+          setHpAdjustAmount={sheet.setHpAdjustAmount}
+          handleApplyHealing={sheet.handleApplyHealing}
+          handleApplyDamage={sheet.handleApplyDamage}
+          handleSetTempHp={sheet.handleSetTempHp}
+          onRollInitiative={rollInitiative}
+          saveEditing={sheet.saveEditing}
+          cancelEditing={sheet.cancelEditing}
+        />
+        <RollToast
+          roll={sheet.latestRoll}
+          onDismiss={sheet.dismissLatestRoll}
+          pushContent={sheet.section === 'rolls'}
+        />
+      </div>
+
+      {/* Main Content: one column on phones, two on tablets, four on desktop */}
+      <div className="w-full px-4 sm:px-6 py-4 sm:py-6">
+        <div className="grid grid-cols-1 sm:max-xl:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] xl:grid-cols-12 gap-3 sm:gap-6">
           {/* Left Column — STR / DEX / CON + stats */}
-          <div className="col-span-2">
+          <div className={`min-w-0 xl:col-span-2 ${phoneSection(sheet.section === 'stats')}`}>
             <LeftStatsPanel
               character={sheet.character}
               isEditing={sheet.isEditing}
@@ -94,7 +137,9 @@ export default function CharacterSheet({
           </div>
 
           {/* Center Column — INT / WIS / CHA */}
-          <div className="col-span-2">
+          <div
+            className={`min-w-0 xl:col-span-2 sm:max-xl:col-start-1 ${phoneSection(sheet.section === 'stats')}`}
+          >
             <MentalStatsPanel
               character={sheet.character}
               isEditing={sheet.isEditing}
@@ -111,30 +156,31 @@ export default function CharacterSheet({
           </div>
 
           {/* Right Column — Tabs */}
-          <div className="col-span-5">
+          <div
+            className={`min-w-0 xl:col-span-5 sm:max-xl:col-start-2 sm:max-xl:row-start-1 sm:max-xl:row-span-2 ${phoneSection(sheet.section === sheet.activeTab)}`}
+          >
             <div
-              className={`${cardBg} rounded-lg shadow-lg ${cardBorder} flex flex-col`}
-              style={{ height: '80vh', minHeight: '400px' }}
+              className={`${cardBg} rounded-lg shadow-lg ${cardBorder} flex flex-col xl:h-[80vh] xl:min-h-[400px]`}
             >
               {/* Tab bar — pinned */}
-              <div className={`border-b ${divider} flex-shrink-0`}>
-                <div className="flex">
+              <div className={`max-sm:hidden border-b ${divider} flex-shrink-0`}>
+                <div className="flex flex-wrap">
                   {TABS.map((tab) => (
                     <button
                       key={tab}
-                      onClick={() => sheet.setActiveTab(tab)}
-                      className={`px-6 py-3 text-sm font-medium capitalize transition-colors ${
+                      onClick={() => sheet.selectSection(tab)}
+                      className={`px-3 xl:px-4 2xl:px-6 py-3 any-pointer-coarse:min-h-11 text-sm font-medium transition-colors ${
                         sheet.activeTab === tab ? tabActive : tabInactive
                       }`}
                     >
-                      {tab}
+                      {SECTION_LABELS[tab]}
                     </button>
                   ))}
                 </div>
               </div>
 
               {/* Tab content — scrollable */}
-              <div className="p-6 overflow-y-auto flex-1">
+              <div className="p-4 xl:p-6 xl:overflow-y-auto flex-1">
                 {sheet.activeTab === 'actions' && (
                   <ActionsTab
                     character={sheet.character}
@@ -158,7 +204,6 @@ export default function CharacterSheet({
                   <SpellsTab
                     character={sheet.character}
                     isEditing={sheet.isEditing}
-                    handleSpellChange={sheet.handleSpellChange}
                     handleAddSpell={sheet.handleAddSpell}
                     handleDeleteSpell={sheet.handleDeleteSpell}
                     handleCharacterChange={sheet.handleCharacterChange}
@@ -199,7 +244,9 @@ export default function CharacterSheet({
             </div>
           </div>
           {/* Roll History — inline rightmost panel */}
-          <div className="col-span-3">
+          <div
+            className={`min-w-0 xl:col-span-3 sm:max-xl:col-span-2 ${phoneSection(sheet.section === 'rolls')}`}
+          >
             <RollHistoryInlinePanel
               rolls={sheet.combinedRolls}
               onClearHistory={sheet.handleClearHistory}
@@ -208,6 +255,8 @@ export default function CharacterSheet({
           </div>
         </div>
       </div>
+
+      <BottomNav section={sheet.section} onSelect={goToSection} />
     </div>
   );
 }

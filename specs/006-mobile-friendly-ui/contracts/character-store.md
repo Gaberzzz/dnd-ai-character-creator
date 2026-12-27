@@ -17,9 +17,9 @@
 |---|---|---|
 | `found`, view `sheet` | Opens the sheet | none |
 | `found`, view `generator` | Generator page with a button: "Reopen {name}" | none |
-| `empty` | Generator page as today | none |
+| `empty`, `unavailable` | Generator page as today | none, until there is a character that can't be stored |
 | `unreadable` | Generator page. The stored text is kept until another character replaces it. | "Your last character couldn't be read. If you exported it, you can import it here." |
-| `unavailable`, or a write returns `false` | Works as today | "This browser isn't saving your character. Export it to keep your changes." |
+| A character write returns `false` (blocked or full storage) | Works as today | "This browser isn't saving your character. Export it to keep your changes." |
 
 A message appears once per visit, can be dismissed, and never blocks the page.
 

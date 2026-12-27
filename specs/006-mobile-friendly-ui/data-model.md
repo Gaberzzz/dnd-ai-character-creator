@@ -16,7 +16,7 @@
 
 - It must be an object with a non-empty `characterName`; otherwise it is rejected.
 - The old single-class format is converted with `migrateCharacterData`.
-- Missing or wrongly typed `attacks`, `cantrips`, `spells`, `features` become `[]`. Missing `skills`, `savingThrows` become `{}`.
+- Missing or wrongly typed `attacks`, `cantrips`, `spells`, `features` become `[]`. Missing `skills`, `savingThrows` become `{}`, and missing `equipment` becomes `""`. Entries in those lists that aren't objects are dropped, and ones without a name get an empty one.
 - All other fields pass through untouched, so nothing in an imported file is lost.
 
 ## Last view

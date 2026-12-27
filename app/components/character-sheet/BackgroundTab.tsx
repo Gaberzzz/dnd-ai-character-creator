@@ -37,6 +37,7 @@ export default function BackgroundTab({
       {isEditing ? (
         multiline ? (
           <textarea
+            aria-label={label}
             value={character[key] as string}
             onChange={(e) => handleCharacterChange(key, e.target.value)}
             className={`w-full min-h-16 ${inputBase}`}
@@ -44,13 +45,14 @@ export default function BackgroundTab({
         ) : (
           <input
             type="text"
+            aria-label={label}
             value={character[key] as string}
             onChange={(e) => handleCharacterChange(key, e.target.value)}
             className={`w-full ${inputBase}`}
           />
         )
       ) : (
-        <div className={subHeadingText}>{character[key] as string}</div>
+        <div className={`break-words ${subHeadingText}`}>{character[key] as string}</div>
       )}
     </div>
   );

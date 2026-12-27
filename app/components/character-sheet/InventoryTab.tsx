@@ -23,13 +23,15 @@ export default function InventoryTab({
   return (
     <div className="space-y-4">
       <h3 className={`text-lg font-bold ${headingText}`}>Inventory & Currency</h3>
-      <div className="grid grid-cols-5 gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(6rem,1fr))] xl:grid-cols-5 gap-3">
         {COINS.map((coin) => (
           <div key={coin.label} className={`${cardAlt} text-center`}>
             <div className={`text-xs font-medium mb-1 ${headingText}`}>{coin.label}</div>
             {isEditing ? (
               <input
                 type="text"
+                inputMode="numeric"
+                aria-label={coin.label}
                 value={character[coin.key]}
                 onChange={(e) => handleCharacterChange(coin.key, e.target.value)}
                 className={`w-full text-lg font-bold text-center ${inputAccent}`}
@@ -44,12 +46,13 @@ export default function InventoryTab({
         <h4 className={`font-bold mb-2 ${headingText}`}>Equipment</h4>
         {isEditing ? (
           <textarea
+            aria-label="Equipment"
             value={character.equipment}
             onChange={(e) => handleCharacterChange('equipment', e.target.value)}
             className={`w-full text-sm min-h-20 ${inputBase}`}
           />
         ) : (
-          <p className="text-sm text-gray-300">{character.equipment}</p>
+          <p className="text-sm text-gray-300 break-words">{character.equipment}</p>
         )}
       </div>
     </div>

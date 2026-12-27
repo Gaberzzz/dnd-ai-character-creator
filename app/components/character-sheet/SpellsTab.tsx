@@ -1,5 +1,5 @@
-import { X } from 'lucide-react';
 import SpellEntry from '~/components/SpellEntry';
+import SpellEditForm from '~/components/character-sheet/SpellEditForm';
 import type { CharacterData, CharacterChangeHandler } from '~/types/character';
 import {
   getSpellAttackType,
@@ -15,21 +15,17 @@ import {
 } from '~/utils/characterUtils';
 import {
   cardBgAlt,
-  cardBorder,
   headingText,
   subHeadingText,
   labelText,
-  inputBase,
-  inputAccent,
   btnSmall,
-  checkboxAccent,
+  touchTarget,
   divider,
 } from '~/utils/theme';
 
 interface SpellsTabProps {
   character: CharacterData;
   isEditing: boolean;
-  handleSpellChange: (index: number, key: keyof CharacterData['spells'][0], value: string) => void;
   handleAddSpell: () => void;
   handleDeleteSpell: (index: number) => void;
   handleCharacterChange: CharacterChangeHandler;
@@ -38,6 +34,46 @@ interface SpellsTabProps {
   handleRollHealing: (spellName: string, healingFormula: string, applyModifier: boolean) => void;
   handleSpellSlotChange: (key: string, delta: number) => void;
   handleSorceryPointChange: (delta: number) => void;
+}
+
+// Too small to tap accurately, so on touch screens they only show the count. The − and + buttons
+// do the same at every size, which is also why the circles are hidden from screen readers.
+const pip = 'w-4 h-4 rounded-full border transition-colors any-pointer-coarse:pointer-events-none';
+const pipProps = { 'aria-hidden': true, tabIndex: -1 } as const;
+
+/** Buttons that give back or use up one of a limited resource. */
+function UseButtons({
+  label,
+  used,
+  total,
+  onChange,
+}: {
+  label: string;
+  used: number;
+  total: number;
+  onChange: (delta: number) => void;
+}) {
+  const className = `w-5 h-5 rounded bg-gray-600 hover:bg-gray-500 text-gray-300 text-xs disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center ${touchTarget}`;
+  return (
+    <div className="flex gap-1 ml-auto">
+      <button
+        onClick={() => onChange(-1)}
+        disabled={used === 0}
+        aria-label={`Restore ${label}`}
+        className={className}
+      >
+        −
+      </button>
+      <button
+        onClick={() => onChange(1)}
+        disabled={used >= total}
+        aria-label={`Use ${label}`}
+        className={className}
+      >
+        +
+      </button>
+    </div>
+  );
 }
 
 function SpellSlotPips({
@@ -56,9 +92,10 @@ function SpellSlotPips({
         return (
           <button
             key={i}
+            {...pipProps}
             onClick={() => onToggle(isUsed ? -1 : 1)}
             title={isUsed ? 'Mark slot available' : 'Mark slot used'}
-            className={`w-4 h-4 rounded-full border transition-colors ${
+            className={`${pip} ${
               isUsed
                 ? 'bg-orange-500 border-orange-400'
                 : 'bg-gray-700 border-gray-500 hover:border-orange-400'
@@ -73,7 +110,6 @@ function SpellSlotPips({
 export default function SpellsTab({
   character,
   isEditing,
-  handleSpellChange,
   handleAddSpell,
   handleDeleteSpell,
   handleCharacterChange,
@@ -107,15 +143,15 @@ export default function SpellsTab({
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h3 className={`text-lg font-bold ${headingText}`}>Spells</h3>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {isEditing && (
             <button onClick={handleAddSpell} className={btnSmall}>
               + Add Spell
             </button>
           )}
-          <div className="flex gap-4 text-sm">
+          <div className="flex flex-wrap gap-x-4 text-sm">
             <div>
               <span className={labelText}>Spell Save DC: </span>
               <span className={`font-bold ${subHeadingText}`}>{character.spellSaveDC}</span>
@@ -139,7 +175,7 @@ export default function SpellsTab({
               const key = String(level);
               const used = usedSlots[key] || 0;
               return (
-                <div key={level} className="flex items-center gap-3">
+                <div key={level} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className={`text-xs w-10 flex-shrink-0 ${labelText}`}>
                     {SPELL_LEVEL_LABELS[i]}
                   </span>
@@ -151,22 +187,12 @@ export default function SpellsTab({
                   <span className={`text-xs ${labelText}`}>
                     {used}/{total}
                   </span>
-                  <div className="flex gap-1 ml-auto">
-                    <button
-                      onClick={() => handleSpellSlotChange(key, -1)}
-                      disabled={used === 0}
-                      className="w-5 h-5 rounded bg-gray-600 hover:bg-gray-500 text-gray-300 text-xs disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center"
-                    >
-                      −
-                    </button>
-                    <button
-                      onClick={() => handleSpellSlotChange(key, 1)}
-                      disabled={used >= total}
-                      className="w-5 h-5 rounded bg-gray-600 hover:bg-gray-500 text-gray-300 text-xs disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center"
-                    >
-                      +
-                    </button>
-                  </div>
+                  <UseButtons
+                    label={`a ${SPELL_LEVEL_LABELS[i]} level slot`}
+                    used={used}
+                    total={total}
+                    onChange={(d) => handleSpellSlotChange(key, d)}
+                  />
                 </div>
               );
             })}
@@ -176,7 +202,9 @@ export default function SpellsTab({
                 const used = usedSlots[key] || 0;
                 const { count, level } = warlockSlots;
                 return (
-                  <div className={`flex items-center gap-3 pt-1 mt-1 border-t ${divider}`}>
+                  <div
+                    className={`flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 mt-1 border-t ${divider}`}
+                  >
                     <span className={`text-xs w-10 flex-shrink-0 ${labelText}`}>Pact</span>
                     <SpellSlotPips
                       total={count}
@@ -186,22 +214,12 @@ export default function SpellsTab({
                     <span className={`text-xs ${labelText}`}>
                       {used}/{count} (lv{level})
                     </span>
-                    <div className="flex gap-1 ml-auto">
-                      <button
-                        onClick={() => handleSpellSlotChange(key, -1)}
-                        disabled={used === 0}
-                        className="w-5 h-5 rounded bg-gray-600 hover:bg-gray-500 text-gray-300 text-xs disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center"
-                      >
-                        −
-                      </button>
-                      <button
-                        onClick={() => handleSpellSlotChange(key, 1)}
-                        disabled={used >= count}
-                        className="w-5 h-5 rounded bg-gray-600 hover:bg-gray-500 text-gray-300 text-xs disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center"
-                      >
-                        +
-                      </button>
-                    </div>
+                    <UseButtons
+                      label="a pact slot"
+                      used={used}
+                      total={count}
+                      onChange={(d) => handleSpellSlotChange(key, d)}
+                    />
                   </div>
                 );
               })()}
@@ -214,7 +232,7 @@ export default function SpellsTab({
         <div className={`${cardBgAlt} rounded-lg p-3 space-y-2`}>
           <h4 className={`text-sm font-semibold ${subHeadingText}`}>Sorcery Points</h4>
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1 flex-wrap">
+            <div className="flex-1 min-w-0 flex items-center gap-1 flex-wrap">
               {Array.from({ length: totalSorceryPoints }).map((_, i) => {
                 const isUsed = i < usedSorceryPoints;
                 return (
@@ -222,7 +240,8 @@ export default function SpellsTab({
                     key={i}
                     onClick={() => handleSorceryPointChange(isUsed ? -1 : 1)}
                     title={isUsed ? 'Restore point' : 'Spend point'}
-                    className={`w-4 h-4 rounded-full border transition-colors ${
+                    {...pipProps}
+                    className={`${pip} ${
                       isUsed
                         ? 'bg-purple-500 border-purple-400'
                         : 'bg-gray-700 border-gray-500 hover:border-purple-400'
@@ -234,23 +253,32 @@ export default function SpellsTab({
             <span className={`text-xs ${labelText}`}>
               {usedSorceryPoints}/{totalSorceryPoints}
             </span>
-            <div className="flex gap-1 ml-auto">
-              <button
-                onClick={() => handleSorceryPointChange(-1)}
-                disabled={usedSorceryPoints === 0}
-                className="w-5 h-5 rounded bg-gray-600 hover:bg-gray-500 text-gray-300 text-xs disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center"
-              >
-                −
-              </button>
-              <button
-                onClick={() => handleSorceryPointChange(1)}
-                disabled={usedSorceryPoints >= totalSorceryPoints}
-                className="w-5 h-5 rounded bg-gray-600 hover:bg-gray-500 text-gray-300 text-xs disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center"
-              >
-                +
-              </button>
-            </div>
+            <UseButtons
+              label="a sorcery point"
+              used={usedSorceryPoints}
+              total={totalSorceryPoints}
+              onChange={handleSorceryPointChange}
+            />
           </div>
+        </div>
+      )}
+
+      {/* Jump to a level */}
+      {!isEditing && sortedLevels.length > 1 && (
+        <div
+          role="group"
+          aria-label="Jump to spell level"
+          className="xl:hidden flex flex-wrap gap-1"
+        >
+          {sortedLevels.map((lvl) => (
+            <button
+              key={lvl}
+              onClick={() => document.getElementById(`spells-${lvl}`)?.scrollIntoView()}
+              className="min-h-11 min-w-11 px-2 rounded bg-gray-700 text-sm font-medium text-gray-300"
+            >
+              {parseInt(lvl) === 0 ? 'Cantrip' : SPELL_LEVEL_LABELS[parseInt(lvl) - 1]}
+            </button>
+          ))}
         </div>
       )}
 
@@ -261,106 +289,22 @@ export default function SpellsTab({
         ) : isEditing ? (
           // Edit mode: flat list (easier to manage)
           character.spells.map((spell, idx) => (
-            <div key={idx} className={`${cardBgAlt} ${cardBorder} rounded-lg p-4`}>
-              <div className="flex items-start justify-between mb-2">
-                <div className="flex-1">
-                  <input
-                    type="text"
-                    value={spell.name}
-                    onChange={(e) => handleSpellChange(idx, 'name', e.target.value)}
-                    className={`w-full font-bold mb-1 ${inputAccent}`}
-                  />
-                  <div className="text-xs flex gap-2">
-                    <select
-                      value={spell.level}
-                      onChange={(e) => handleSpellChange(idx, 'level', e.target.value)}
-                      className={inputBase}
-                    >
-                      {Array.from({ length: 10 }, (_, i) => (
-                        <option key={i} value={i.toString()}>
-                          Level {i}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      type="text"
-                      value={spell.school}
-                      onChange={(e) => handleSpellChange(idx, 'school', e.target.value)}
-                      placeholder="School"
-                      className={`flex-1 ${inputBase}`}
-                    />
-                  </div>
-                </div>
-                <button
-                  onClick={() => handleDeleteSpell(idx)}
-                  className="text-red-400 hover:text-red-300 ml-2"
-                >
-                  <X size={16} />
-                </button>
-              </div>
-              <div className="space-y-1 text-xs mb-2">
-                {(['castingTime', 'range', 'duration'] as const).map((field) => (
-                  <input
-                    key={field}
-                    type="text"
-                    value={spell[field]}
-                    onChange={(e) => handleSpellChange(idx, field, e.target.value)}
-                    placeholder={field.replace(/([A-Z])/g, ' $1').trim()}
-                    className={`w-full ${inputBase}`}
-                  />
-                ))}
-                {(['damage', 'saveDC', 'components'] as const).map((field) => (
-                  <input
-                    key={field}
-                    type="text"
-                    value={spell[field] || ''}
-                    onChange={(e) => handleSpellChange(idx, field, e.target.value)}
-                    placeholder={
-                      field === 'damage'
-                        ? 'Damage (e.g., 2d6 fire)'
-                        : field === 'saveDC'
-                          ? 'Save DC (e.g., DEX 15)'
-                          : 'Components (e.g., V, S, M)'
-                    }
-                    className={`w-full ${inputBase}`}
-                  />
-                ))}
-                <div className="flex gap-2">
-                  {(['concentration', 'ritual'] as const).map((field) => (
-                    <label key={field} className="flex items-center gap-1 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={spell[field] || false}
-                        onChange={(e) => {
-                          const newSpells = [...character.spells];
-                          newSpells[idx] = { ...newSpells[idx], [field]: e.target.checked };
-                          handleCharacterChange('spells', newSpells);
-                        }}
-                        className={checkboxAccent}
-                      />
-                      <span className={`text-xs capitalize ${labelText}`}>{field}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-              <textarea
-                value={spell.description}
-                onChange={(e) => handleSpellChange(idx, 'description', e.target.value)}
-                placeholder="Description"
-                className={`w-full text-xs min-h-20 ${inputBase}`}
-              />
-              <textarea
-                value={spell.higherLevels || ''}
-                onChange={(e) => handleSpellChange(idx, 'higherLevels', e.target.value)}
-                placeholder="At Higher Levels (upcast effects)"
-                className={`w-full text-xs min-h-12 ${inputBase}`}
-              />
-            </div>
+            <SpellEditForm
+              key={idx}
+              spell={spell}
+              onChange={(change) =>
+                handleCharacterChange(
+                  'spells',
+                  character.spells.map((s, i) => (i === idx ? { ...s, ...change } : s)),
+                )
+              }
+              onDelete={() => handleDeleteSpell(idx)}
+            />
           ))
         ) : (
           // Display mode: grouped by level
           sortedLevels.map((lvl) => (
-            <div key={lvl}>
+            <div key={lvl} id={`spells-${lvl}`} className="scroll-mt-20">
               <div className={`flex items-center gap-2 mb-2`}>
                 <div className={`flex-1 h-px bg-gray-600`} />
                 <span className={`text-xs font-semibold uppercase tracking-wide ${labelText}`}>

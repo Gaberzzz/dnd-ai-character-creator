@@ -32,4 +32,6 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: pnpm build:obr
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
       - run: pnpm run audit # high and critical only; `pnpm audit` alone is the built-in command

@@ -14,6 +14,7 @@ import {
   accordionHeader,
   accordionBody,
   dividerSubtle,
+  touchTarget,
 } from '~/utils/theme';
 
 interface FeaturesTabProps {
@@ -50,7 +51,7 @@ export default function FeaturesTab({
         {/* Race */}
         <div className={`${cardBorder} rounded-lg overflow-hidden ${cardBgAlt}`}>
           <button onClick={() => toggleFeatureExpanded(-1)} className={accordionHeader}>
-            <div className="text-left">
+            <div className="text-left min-w-0 break-words">
               <div className={`font-bold ${subHeadingText}`}>{character.race}</div>
               <div className={`text-xs ${labelText}`}>Race</div>
             </div>
@@ -63,6 +64,7 @@ export default function FeaturesTab({
                   <label className={`text-sm font-semibold ${labelText}`}>Race Name</label>
                   <input
                     type="text"
+                    aria-label="Race Name"
                     value={character.race}
                     onChange={(e) => handleCharacterChange('race', e.target.value)}
                     className={`w-full mt-1 ${inputBase}`}
@@ -74,6 +76,7 @@ export default function FeaturesTab({
                 <label className={`text-sm font-semibold ${labelText}`}>Description</label>
                 {isEditing ? (
                   <textarea
+                    aria-label="Race description"
                     value={character.raceDescription}
                     onChange={(e) => handleCharacterChange('raceDescription', e.target.value)}
                     className={`w-full mt-1 min-h-24 ${inputBase}`}
@@ -100,7 +103,7 @@ export default function FeaturesTab({
                   onClick={() => toggleFeatureExpanded(`class-${classIdx}`)}
                   className={accordionHeader}
                 >
-                  <div className="text-left">
+                  <div className="text-left min-w-0 break-words">
                     <div className={`font-bold ${subHeadingText}`}>
                       {cls.name} (Level {cls.level})
                     </div>
@@ -127,6 +130,8 @@ export default function FeaturesTab({
                             <label className={`text-sm font-semibold ${labelText}`}>{label}</label>
                             <input
                               type={type}
+                              inputMode={type === 'number' ? 'numeric' : undefined}
+                              aria-label={label}
                               value={cls[field]}
                               min={type === 'number' ? 1 : undefined}
                               max={type === 'number' ? 20 : undefined}
@@ -150,6 +155,7 @@ export default function FeaturesTab({
                             Description
                           </label>
                           <textarea
+                            aria-label={`${cls.name} description`}
                             value={cls.description || ''}
                             onChange={(e) => {
                               const newClasses = [...character.classes!];
@@ -188,7 +194,7 @@ export default function FeaturesTab({
           /* Legacy single-class fallback */
           <div className={`${cardBorder} rounded-lg overflow-hidden ${cardBgAlt}`}>
             <button onClick={() => toggleFeatureExpanded(-2)} className={accordionHeader}>
-              <div className="text-left">
+              <div className="text-left min-w-0 break-words">
                 <div className={`font-bold ${subHeadingText}`}>{character.class}</div>
                 <div className={`text-xs ${labelText}`}>Class</div>
               </div>
@@ -198,6 +204,7 @@ export default function FeaturesTab({
               <div className={accordionBody}>
                 {isEditing ? (
                   <textarea
+                    aria-label="Class description"
                     value={character.classDescription}
                     onChange={(e) => handleCharacterChange('classDescription', e.target.value)}
                     className={`w-full min-h-24 ${inputBase}`}
@@ -231,7 +238,7 @@ export default function FeaturesTab({
         {(!character.classes || character.classes.length === 0) && character.subclass && (
           <div className={`${cardBorder} rounded-lg overflow-hidden ${cardBgAlt}`}>
             <button onClick={() => toggleFeatureExpanded(-3)} className={accordionHeader}>
-              <div className="text-left">
+              <div className="text-left min-w-0 break-words">
                 <div className={`font-bold ${subHeadingText}`}>{character.subclass}</div>
                 <div className={`text-xs ${labelText}`}>Subclass</div>
               </div>
@@ -241,6 +248,7 @@ export default function FeaturesTab({
               <div className={accordionBody}>
                 {isEditing ? (
                   <textarea
+                    aria-label="Subclass description"
                     value={character.subclassDescription}
                     onChange={(e) => handleCharacterChange('subclassDescription', e.target.value)}
                     className={`w-full min-h-24 ${inputBase}`}
@@ -270,39 +278,49 @@ export default function FeaturesTab({
           <div className="space-y-2">
             {character.features.map((feature, idx) => (
               <div key={idx} className={`${cardBorder} rounded-lg overflow-hidden ${cardBgAlt}`}>
-                <button onClick={() => toggleFeatureExpanded(idx)} className={accordionHeader}>
-                  <div className="text-left flex-1">
-                    {isEditing ? (
+                {isEditing ? (
+                  <div className={accordionHeader}>
+                    <div className="flex-1 min-w-0">
                       <input
                         type="text"
+                        aria-label={`Name of feature ${idx + 1}`}
                         value={feature.name}
                         onChange={(e) => handleFeatureChange(idx, 'name', e.target.value)}
                         className={`w-full font-bold mb-1 ${inputAccent}`}
                       />
-                    ) : (
-                      <div className={`font-bold ${subHeadingText}`}>{feature.name}</div>
-                    )}
-                    {feature.category && (
-                      <div className={`text-xs capitalize ${labelText}`}>{feature.category}</div>
-                    )}
+                      {feature.category && (
+                        <div className={`text-xs capitalize ${labelText}`}>{feature.category}</div>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => toggleFeatureExpanded(idx)}
+                      aria-expanded={!!expandedFeatures[idx]}
+                      aria-label={`Details of ${feature.name}`}
+                      className={`px-1 text-lg ${headingText} ${touchTarget}`}
+                    >
+                      {expandedFeatures[idx] ? '−' : '+'}
+                    </button>
+                    <button
+                      onClick={() => handleDeleteFeature(idx)}
+                      aria-label={`Delete ${feature.name}`}
+                      className={`inline-flex items-center justify-center p-1 text-red-400 hover:text-red-300 ${touchTarget}`}
+                    >
+                      <X size={16} />
+                    </button>
                   </div>
-                  <div className="flex items-center gap-2">
+                ) : (
+                  <button onClick={() => toggleFeatureExpanded(idx)} className={accordionHeader}>
+                    <div className="text-left flex-1 min-w-0 break-words">
+                      <div className={`font-bold ${subHeadingText}`}>{feature.name}</div>
+                      {feature.category && (
+                        <div className={`text-xs capitalize ${labelText}`}>{feature.category}</div>
+                      )}
+                    </div>
                     <span className={`text-lg ${headingText}`}>
                       {expandedFeatures[idx] ? '−' : '+'}
                     </span>
-                    {isEditing && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDeleteFeature(idx);
-                        }}
-                        className="text-red-400 hover:text-red-300"
-                      >
-                        <X size={16} />
-                      </button>
-                    )}
-                  </div>
-                </button>
+                  </button>
+                )}
                 {expandedFeatures[idx] && (
                   <div className={`${accordionBody} border-t ${dividerSubtle}`}>
                     {isEditing ? (
@@ -313,6 +331,7 @@ export default function FeaturesTab({
                           </label>
                           <input
                             type="text"
+                            aria-label="Category"
                             value={feature.category || ''}
                             onChange={(e) => handleFeatureChange(idx, 'category', e.target.value)}
                             placeholder="e.g., racial, class, background"
@@ -323,6 +342,7 @@ export default function FeaturesTab({
                           Description
                         </label>
                         <textarea
+                          aria-label={`${feature.name} description`}
                           value={feature.description}
                           onChange={(e) => handleFeatureChange(idx, 'description', e.target.value)}
                           className={`w-full min-h-20 ${inputBase}`}

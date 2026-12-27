@@ -14,3 +14,21 @@ body {
     color-scheme: light;
   }
 }
+
+/*
+ * iPhones zoom in on a focused field whose text is smaller than 16px. This rule sits outside
+ * Tailwind's layers so that it wins over text-xs and text-sm.
+ */
+@media (any-pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Keeps content clear of a phone's notch when it is held sideways. */
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}

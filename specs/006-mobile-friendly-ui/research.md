@@ -88,6 +88,6 @@ Based on reading the current code and on the phone, tablet and desktop measureme
 **Decision**:
 
 - Long rest and clearing the history use the browser's own confirm dialog. The app already uses `alert`, and the dialog works with touch, keyboards and screen readers.
-- On phones, `SheetMenu` holds edit, PDF edition, PDF export, JSON export, JSON import and back. Long rest is a play action, so it stays out of the menu, with a text label.
+- On phones, `SheetMenu` holds edit, Level Up, PDF edition, PDF export, JSON export, JSON import and back. Long rest is a play action, so it stays out of the menu, with a text label.
 - Export waits before releasing the file, instead of doing so immediately.
 - The file picker accepts the JSON file type as well as the `.json` extension, since some phone pickers grey out files matched by extension only.

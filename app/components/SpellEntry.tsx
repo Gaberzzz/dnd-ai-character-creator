@@ -8,6 +8,7 @@ import {
   labelText,
   inputAccent,
   btnDice,
+  touchTarget,
   checkboxAccent,
   divider,
 } from '~/utils/theme';
@@ -431,7 +432,7 @@ export default function SpellEntry({
       {/* ── Collapsed row ── */}
       <button
         onClick={() => setIsExpanded(!isExpanded)}
-        className="w-full flex items-center gap-2 px-3 py-2 hover:bg-gray-700/40 transition-colors text-left"
+        className="w-full flex max-lg:flex-wrap items-center gap-2 px-3 py-2 any-pointer-coarse:min-h-11 hover:bg-gray-700/40 transition-colors text-left"
       >
         {/* Chevron */}
         <span className="text-gray-500 flex-shrink-0">
@@ -443,13 +444,15 @@ export default function SpellEntry({
         </span>
 
         {/* Name */}
-        <span className={`font-semibold text-sm flex-1 min-w-0 truncate ${headingText}`}>
+        <span
+          className={`font-semibold text-sm flex-1 min-w-0 max-lg:basis-[calc(100%-2rem)] max-lg:break-words lg:truncate ${headingText}`}
+        >
           {name}
         </span>
 
         {/* Time */}
         <span
-          className="text-xs font-mono w-10 flex-shrink-0 text-center text-amber-300"
+          className="text-xs font-mono max-lg:ml-5.5 lg:w-10 flex-shrink-0 text-center text-amber-300"
           title={`Casting Time: ${castingTime}`}
         >
           {timeAbbrev}
@@ -457,7 +460,7 @@ export default function SpellEntry({
 
         {/* Range */}
         <span
-          className="text-xs w-14 flex-shrink-0 text-center text-sky-300 truncate"
+          className="text-xs lg:w-14 lg:flex-shrink-0 min-w-0 text-center text-sky-300 truncate"
           title={`Range: ${range}`}
         >
           {rangeDisplay}
@@ -465,7 +468,7 @@ export default function SpellEntry({
 
         {/* Hit/DC */}
         <span
-          className={`text-xs w-16 flex-shrink-0 text-center font-mono ${
+          className={`text-xs lg:w-16 flex-shrink-0 text-center font-mono ${
             attackType === 'attack'
               ? 'text-blue-300'
               : attackType === 'save'
@@ -493,7 +496,7 @@ export default function SpellEntry({
 
         {/* Effect */}
         <span
-          className={`text-xs w-16 flex-shrink-0 text-center font-mono ${
+          className={`text-xs lg:w-16 flex-shrink-0 text-center font-mono ${
             isHealing ? 'text-emerald-300' : effect !== '—' ? 'text-orange-300' : 'text-gray-500'
           }`}
           title={damage ? `Damage: ${damage}` : healingFormula ? `Healing: ${healingFormula}` : ''}
@@ -503,7 +506,7 @@ export default function SpellEntry({
 
         {/* Notes */}
         <span
-          className={`text-xs flex-shrink min-w-0 truncate text-right ${labelText}`}
+          className={`max-lg:hidden text-xs flex-shrink min-w-0 truncate text-right ${labelText}`}
           title={`Duration: ${duration} | Components: ${components}`}
         >
           {notes || '—'}
@@ -519,7 +522,7 @@ export default function SpellEntry({
               {attackType === 'attack' && spellAttackBonus && onRollAttack && (
                 <button
                   onClick={() => onRollAttack(name, spellAttackBonus)}
-                  className={`${btnDice} flex items-center gap-1.5 px-3 py-1.5 text-xs`}
+                  className={`${btnDice} gap-1.5 px-3 py-1.5 text-xs`}
                   title={`Roll ${name} Attack`}
                 >
                   <Dice5 className="w-3.5 h-3.5" />
@@ -543,14 +546,14 @@ export default function SpellEntry({
                   <>
                     <button
                       onClick={() => onRollDamage(name, damage, 8)}
-                      className="px-3 py-1.5 text-xs bg-orange-700 hover:bg-orange-600 text-orange-100 rounded transition-colors flex items-center gap-1.5"
+                      className={`px-3 py-1.5 text-xs bg-orange-700 hover:bg-orange-600 text-orange-100 rounded transition-colors flex items-center gap-1.5 ${touchTarget}`}
                     >
                       <Dice5 className="w-3.5 h-3.5" />
                       <span>d8 ({stripDamageType(damage)})</span>
                     </button>
                     <button
                       onClick={() => onRollDamage(name, altDamage, 12)}
-                      className="px-3 py-1.5 text-xs bg-orange-700 hover:bg-orange-600 text-orange-100 rounded transition-colors flex items-center gap-1.5"
+                      className={`px-3 py-1.5 text-xs bg-orange-700 hover:bg-orange-600 text-orange-100 rounded transition-colors flex items-center gap-1.5 ${touchTarget}`}
                     >
                       <Dice5 className="w-3.5 h-3.5" />
                       <span>d12 ({stripDamageType(altDamage)})</span>
@@ -559,7 +562,7 @@ export default function SpellEntry({
                 ) : (
                   <button
                     onClick={() => onRollDamage(name, damage)}
-                    className="px-3 py-1.5 text-xs bg-orange-700 hover:bg-orange-600 text-orange-100 rounded transition-colors flex items-center gap-1.5"
+                    className={`px-3 py-1.5 text-xs bg-orange-700 hover:bg-orange-600 text-orange-100 rounded transition-colors flex items-center gap-1.5 ${touchTarget}`}
                   >
                     <Dice5 className="w-3.5 h-3.5" />
                     <span>Damage {damage}</span>
@@ -568,7 +571,7 @@ export default function SpellEntry({
               {isHealing && healingFormula && healingFormula !== '0' && onRollHealing && (
                 <button
                   onClick={() => onRollHealing(name, healingFormula, appliesModifier)}
-                  className="px-3 py-1.5 text-xs bg-emerald-700 hover:bg-emerald-600 text-emerald-100 rounded transition-colors flex items-center gap-1.5"
+                  className={`px-3 py-1.5 text-xs bg-emerald-700 hover:bg-emerald-600 text-emerald-100 rounded transition-colors flex items-center gap-1.5 ${touchTarget}`}
                 >
                   <Dice5 className="w-3.5 h-3.5" />
                   <span>
@@ -581,7 +584,7 @@ export default function SpellEntry({
           )}
 
           {/* Detail grid */}
-          <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+          <div className="grid grid-cols-1 min-[24rem]:grid-cols-2 gap-x-4 gap-y-1 text-xs">
             <div className="flex gap-1.5">
               <span className={labelText}>School:</span>
               <span className={subHeadingText}>{school}</span>

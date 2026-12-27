@@ -50,12 +50,13 @@ Phone                              Phone, HP panel open
 - Shows the roll's name, total and breakdown.
 - `role="status"`. It closes on tap or after 6 seconds, and a new roll replaces it and restarts the time.
 - It never appears for other players' rolls.
+- In the Rolls section on phones it pushes the content down instead of covering it, because the custom roll field and Clear are at the top there.
 
 ## Menu (phone)
 
-Edit · PDF edition · Export PDF · Export JSON · Import JSON · Back to generator
+Edit · Level Up · PDF edition · Export PDF · Export JSON · Import JSON · Back to generator
 
-All are text labels. Tapping outside or pressing Escape closes it.
+All are text labels. At level 20, Level Up is disabled and "Maximum level reached" is shown, as on desktop. Tapping outside or pressing Escape closes it.
 
 ## Confirmations
 

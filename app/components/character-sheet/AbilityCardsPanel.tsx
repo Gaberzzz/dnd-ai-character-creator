@@ -41,6 +41,9 @@ interface AbilityCardsPanelProps {
   handleRollSavingThrow: (throwName: string, modifier: string) => void;
 }
 
+/** The checkbox and its name. In edit mode the whole label can be tapped. */
+const rowLabel = 'flex-1 min-w-0 flex items-center gap-2 any-pointer-coarse:min-h-11';
+
 function formatSkillName(skillKey: string): string {
   return skillKey.replace(/([A-Z])/g, ' $1').trim();
 }
@@ -76,6 +79,8 @@ export default function AbilityCardsPanel({
               {isEditing ? (
                 <input
                   type="number"
+                  inputMode="numeric"
+                  aria-label={`${ability.name} score`}
                   value={score}
                   onChange={(e) => handleCharacterChange(ability.key, e.target.value)}
                   className={`w-14 text-center text-sm font-bold ${inputAccent}`}
@@ -93,6 +98,7 @@ export default function AbilityCardsPanel({
                   onClick={() => handleRollAbilityCheck(ability.name, modStr)}
                   className={btnDice}
                   title={`Roll ${ability.name} Check`}
+                  aria-label={`Roll ${ability.name} Check`}
                 >
                   <Dice5 className="w-4 h-4" />
                 </button>
@@ -105,16 +111,20 @@ export default function AbilityCardsPanel({
             {/* Saving Throw */}
             {savingThrow && (
               <div className="flex items-center gap-2 group mb-1">
-                <input
-                  type="checkbox"
-                  checked={savingThrow.proficient}
-                  onChange={(e) =>
-                    handleSavingThrowChange(ability.savingThrowKey, e.target.checked)
-                  }
-                  disabled={!isEditing}
-                  className={checkboxAccent}
-                />
-                <span className={`text-xs flex-1 font-medium ${bodyText}`}>Saving Throw</span>
+                <label className={rowLabel}>
+                  <input
+                    type="checkbox"
+                    checked={savingThrow.proficient}
+                    onChange={(e) =>
+                      handleSavingThrowChange(ability.savingThrowKey, e.target.checked)
+                    }
+                    disabled={!isEditing}
+                    className={checkboxAccent}
+                  />
+                  <span className={`text-xs flex-1 min-w-0 break-words font-medium ${bodyText}`}>
+                    Saving Throw
+                  </span>
+                </label>
                 <div className="flex items-center gap-1">
                   <span
                     className={`text-xs font-bold group-hover:text-orange-200 transition-colors ${subHeadingText}`}
@@ -131,8 +141,9 @@ export default function AbilityCardsPanel({
                           parseInt(e.target.value) || 0,
                         )
                       }
-                      className={`w-10 text-center text-xs ${inputAccent}`}
+                      className={`w-14 text-center text-xs ${inputAccent}`}
                       title="Manual bonus/penalty"
+                      aria-label={`${ability.name} save bonus or penalty`}
                     />
                   ) : (
                     <button
@@ -141,6 +152,7 @@ export default function AbilityCardsPanel({
                       }
                       className={btnDice}
                       title={`Roll ${ability.name} Save`}
+                      aria-label={`Roll ${ability.name} Save`}
                     >
                       <Dice5 className="w-3 h-3" />
                     </button>
@@ -156,14 +168,18 @@ export default function AbilityCardsPanel({
               const displayName = formatSkillName(skillKey);
               return (
                 <div key={skillKey} className="flex items-center gap-2 group">
-                  <input
-                    type="checkbox"
-                    checked={skillData.proficient}
-                    onChange={(e) => handleSkillChange(skillKey, e.target.checked)}
-                    disabled={!isEditing}
-                    className={checkboxAccent}
-                  />
-                  <span className={`text-xs flex-1 ${bodyText}`}>{displayName}</span>
+                  <label className={rowLabel}>
+                    <input
+                      type="checkbox"
+                      checked={skillData.proficient}
+                      onChange={(e) => handleSkillChange(skillKey, e.target.checked)}
+                      disabled={!isEditing}
+                      className={checkboxAccent}
+                    />
+                    <span className={`text-xs flex-1 min-w-0 break-words ${bodyText}`}>
+                      {displayName}
+                    </span>
+                  </label>
                   <div className="flex items-center gap-1">
                     <span
                       className={`text-xs font-bold group-hover:text-orange-200 transition-colors ${subHeadingText}`}
@@ -177,14 +193,16 @@ export default function AbilityCardsPanel({
                         onChange={(e) =>
                           handleSkillBonusChange(skillKey, parseInt(e.target.value) || 0)
                         }
-                        className={`w-10 text-center text-xs ${inputAccent}`}
+                        className={`w-14 text-center text-xs ${inputAccent}`}
                         title="Manual bonus/penalty"
+                        aria-label={`${displayName} bonus or penalty`}
                       />
                     ) : (
                       <button
                         onClick={() => handleRollSkillCheck(displayName, skillData.value)}
                         className={btnDice}
                         title={`Roll ${displayName} Check`}
+                        aria-label={`Roll ${displayName} Check`}
                       >
                         <Dice5 className="w-3 h-3" />
                       </button>

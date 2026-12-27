@@ -1,13 +1,11 @@
-import { useState, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useState, useMemo, useRef } from 'react';
 import type { CharacterChangeHandler, CharacterData, Feature } from '~/types/character';
 import {
   calculateModifier,
   calculateTotalLevel,
   normalizeCharacterData,
   getSpellcastingAbilityScore,
-  CLASS_HIT_DICE,
-  calculateSpellSlots,
-  calculateSorceryPoints,
+  getHitDiceGroups,
   abilityToSkills,
   skillToAbility,
 } from '~/utils/characterUtils';
@@ -23,28 +21,73 @@ import {
 import type { RollResult } from '~/utils/diceRoller';
 import { getBonusDamageFeatures } from '~/utils/bonusDamageFeatures';
 import { useSharedRolls } from '~/hooks/useSharedRolls';
+import { parseCharacter } from '~/utils/characterStore';
+import {
+  applyDamage,
+  applyHealing,
+  changeSorceryPoints,
+  changeSpellSlot,
+  longRest,
+  setTempHp,
+  spendHitDie,
+} from '~/utils/playChanges';
+import { INITIAL_SECTION, selectSection, type Section } from '~/utils/sheetSections';
 
-export function useCharacterSheet(initialCharacter: CharacterData) {
+/** Starts a download. The file is released later, because iPhones read it after the click. */
+function downloadFile(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/**
+ * @param onCommit called whenever the character to keep changes: after each change made in play,
+ *   on Save and on import, but not for edits still being made.
+ */
+export function useCharacterSheet(
+  initialCharacter: CharacterData,
+  onCommit?: (character: CharacterData) => void,
+) {
   const [character, setCharacter] = useState<CharacterData>(
     normalizeCharacterData(initialCharacter),
   );
-  const [isEditing, setIsEditing] = useState(false);
-  // The character as it was when Edit was pressed, for Cancel to go back to.
+  // Set only while editing: the character without the edits, for Cancel to go back to.
   const [beforeEdit, setBeforeEdit] = useState<CharacterData | null>(null);
+  const isEditing = beforeEdit !== null;
   const [hpAdjustAmount, setHpAdjustAmount] = useState<string>('');
   const [editingTempHp, setEditingTempHp] = useState(false);
-  const [activeTab, setActiveTab] = useState<
-    'actions' | 'spells' | 'inventory' | 'features' | 'background'
-  >('actions');
+  const [sectionState, setSectionState] = useState(INITIAL_SECTION);
   const [expandedFeatures, setExpandedFeatures] = useState<{ [key: string | number]: boolean }>({});
   const [pdfVersion, setPdfVersion] = useState<'2024' | 'original'>('2024');
   const [rollHistory, setRollHistory] = useState<RollResult[]>([]);
-  const [historyMinimized, setHistoryMinimized] = useState(true);
+  const [latestRoll, setLatestRoll] = useState<RollResult | null>(null);
   const [openSmitePicker, setOpenSmitePicker] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { sharedRolls, submitRoll } = useSharedRolls();
+
+  const committed = beforeEdit ?? character;
+  const lastCommitted = useRef(committed);
+  useEffect(() => {
+    if (lastCommitted.current === committed) return;
+    lastCommitted.current = committed;
+    onCommit?.(committed);
+  }, [committed, onCommit]);
+
+  /**
+   * Makes a change that belongs to play rather than to editing. While editing it also goes into
+   * the copy without the edits, so neither Cancel nor a reload undoes it.
+   */
+  const applyPlayChange = (change: (c: CharacterData) => CharacterData) => {
+    setCharacter(change);
+    setBeforeEdit((prev) => prev && change(prev));
+  };
 
   // Derived values
   const combinedRolls = useMemo(() => {
@@ -253,16 +296,6 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
     handleCharacterChange('attacks', newAttacks);
   };
 
-  const handleSpellChange = (
-    index: number,
-    key: keyof CharacterData['spells'][0],
-    value: string,
-  ) => {
-    const newSpells = [...character.spells];
-    newSpells[index] = { ...newSpells[index], [key]: value };
-    handleCharacterChange('spells', newSpells);
-  };
-
   const handleAddSpell = () => {
     handleCharacterChange('spells', [
       ...character.spells,
@@ -361,7 +394,7 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
 
   const addRoll = (roll: RollResult) => {
     setRollHistory((prev) => [roll, ...prev].slice(0, 50));
-    setHistoryMinimized(false);
+    setLatestRoll(roll);
     submitRoll({
       ...roll,
       characterName: character.characterName || 'Unknown',
@@ -401,94 +434,43 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
     setOpenSmitePicker(null);
   };
 
-  const handleClearHistory = () => setRollHistory([]);
+  const dismissLatestRoll = useCallback(() => setLatestRoll(null), []);
+
+  const handleClearHistory = () => {
+    if (window.confirm('Clear your rolls from this list?')) setRollHistory([]);
+  };
 
   // HP handlers
-  const handleApplyHealing = () => {
+  const applyHpAmount = (change: typeof applyDamage) => {
     const amount = parseInt(hpAdjustAmount) || 0;
     if (amount <= 0) return;
-    const currentHP = parseInt(character.currentHitPoints) || 0;
-    const maxHP = parseInt(character.hitPointMaximum) || 0;
-    handleCharacterChange('currentHitPoints', Math.min(currentHP + amount, maxHP).toString());
+    applyPlayChange((c) => change(c, amount));
     setHpAdjustAmount('');
   };
+  const handleApplyHealing = () => applyHpAmount(applyHealing);
+  const handleApplyDamage = () => applyHpAmount(applyDamage);
 
-  const handleApplyDamage = () => {
-    const amount = parseInt(hpAdjustAmount) || 0;
-    if (amount <= 0) return;
-    let currentHP = parseInt(character.currentHitPoints) || 0;
-    let tempHP = parseInt(character.temporaryHitPoints) || 0;
-    if (tempHP > 0) {
-      if (tempHP >= amount) {
-        tempHP -= amount;
-      } else {
-        currentHP = Math.max(0, currentHP - (amount - tempHP));
-        tempHP = 0;
-      }
-    } else {
-      currentHP = Math.max(0, currentHP - amount);
-    }
-    handleCharacterChange('currentHitPoints', currentHP.toString());
-    handleCharacterChange('temporaryHitPoints', tempHP.toString());
-    setHpAdjustAmount('');
-  };
+  const handleSetTempHp = (value: string) => applyPlayChange((c) => setTempHp(c, parseInt(value)));
 
   const handleLongRest = () => {
-    setCharacter((prev) => ({
-      ...prev,
-      currentHitPoints: prev.hitPointMaximum,
-      temporaryHitPoints: '0',
-      spentHitDice: {},
-      usedSpellSlots: {},
-      usedSorceryPoints: 0,
-    }));
+    const confirmed = window.confirm(
+      'Take a long rest? This restores hit points, hit dice, spell slots and sorcery points, and removes temporary HP.',
+    );
+    if (confirmed) applyPlayChange(longRest);
   };
 
-  // key: "1"-"9" for regular spell levels, "warlock" for Pact Magic
-  const handleSpellSlotChange = (key: string, delta: number) => {
-    const { slots, warlockSlots } = calculateSpellSlots(character);
-    const total =
-      key === 'warlock' ? (warlockSlots?.count ?? 0) : (slots[(parseInt(key) || 1) - 1] ?? 0);
-    setCharacter((prev) => {
-      const current = (prev.usedSpellSlots || {})[key] || 0;
-      const next = Math.max(0, Math.min(total, current + delta));
-      return { ...prev, usedSpellSlots: { ...(prev.usedSpellSlots || {}), [key]: next } };
-    });
-  };
+  const handleSpellSlotChange = (key: string, delta: number) =>
+    applyPlayChange((c) => changeSpellSlot(c, key, delta));
 
-  const handleSorceryPointChange = (delta: number) => {
-    const total = calculateSorceryPoints(character);
-    setCharacter((prev) => {
-      const current = prev.usedSorceryPoints || 0;
-      const next = Math.max(0, Math.min(total, current + delta));
-      return { ...prev, usedSorceryPoints: next };
-    });
-  };
+  const handleSorceryPointChange = (delta: number) =>
+    applyPlayChange((c) => changeSorceryPoints(c, delta));
 
   const handleSpendHitDie = (dieSides: number) => {
-    const spent = character.spentHitDice || {};
-    const spentForDie = spent[String(dieSides)] || 0;
-    const classes =
-      character.classes && character.classes.length > 0
-        ? character.classes
-        : character.class
-          ? [{ name: character.class, level: parseInt(character.level ?? '') || 1 }]
-          : [];
-    const total = classes
-      .filter((cls) => CLASS_HIT_DICE[cls.name.toLowerCase().trim()] === dieSides)
-      .reduce((sum, cls) => sum + cls.level, 0);
-    if (spentForDie >= total) return;
-
-    const conMod = abilityModifiers.constitution;
-    const result = rollHealing('Hit Die', `1d${dieSides}`, conMod);
+    const group = getHitDiceGroups(character).find((g) => g.dieSides === dieSides);
+    if (!group || group.remaining <= 0) return;
+    const result = rollHealing('Hit Die', `1d${dieSides}`, abilityModifiers.constitution);
     addRoll(result);
-    const currentHP = parseInt(character.currentHitPoints) || 0;
-    const maxHP = parseInt(character.hitPointMaximum) || 0;
-    setCharacter((prev) => ({
-      ...prev,
-      currentHitPoints: Math.min(currentHP + result.total, maxHP).toString(),
-      spentHitDice: { ...prev.spentHitDice, [String(dieSides)]: spentForDie + 1 },
-    }));
+    applyPlayChange((c) => spendHitDie(c, dieSides, result.total));
   };
 
   // Export / import
@@ -546,44 +528,30 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
       });
       const pdfBytes2 = await pdfDoc.save();
       const blob = new Blob([new Uint8Array(pdfBytes2)], { type: 'application/pdf' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${character.characterName}_D&D_Sheet${pdfVersion === '2024' ? '_2024' : ''}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      downloadFile(
+        blob,
+        `${character.characterName}_D&D_Sheet${pdfVersion === '2024' ? '_2024' : ''}.pdf`,
+      );
     } catch (error) {
       console.error('Error exporting PDF:', error);
       alert(`Failed to export PDF: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   };
 
-  const startEditing = () => {
-    setBeforeEdit(character);
-    setIsEditing(true);
-  };
+  const startEditing = () => setBeforeEdit(character);
 
-  const saveEditing = () => setIsEditing(false);
+  const saveEditing = () => setBeforeEdit(null);
 
-  /** Undoes the changes made since Edit was pressed, and nothing earlier. */
+  /** Undoes the edits made since Edit was pressed, and nothing else. */
   const cancelEditing = () => {
     if (beforeEdit) setCharacter(beforeEdit);
-    setIsEditing(false);
+    setBeforeEdit(null);
   };
 
   const exportToJSON = () => {
     try {
       const blob = new Blob([JSON.stringify(character, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${character.characterName}_character_data.json`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      downloadFile(blob, `${character.characterName}_character_data.json`);
     } catch (error) {
       console.error('Error exporting JSON:', error);
       alert(
@@ -598,11 +566,10 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
     const reader = new FileReader();
     reader.onload = (e) => {
       try {
-        const jsonData = JSON.parse(e.target?.result as string);
-        if (!jsonData.characterName)
-          throw new Error('Invalid character data: missing characterName field');
-        setCharacter(jsonData as CharacterData);
-        alert(`Successfully imported character: ${jsonData.characterName}`);
+        const parsed = parseCharacter(JSON.parse(e.target?.result as string));
+        if (!parsed.ok) throw new Error(parsed.reason);
+        setCharacter(normalizeCharacterData(parsed.character));
+        alert(`Successfully imported character: ${parsed.character.characterName}`);
       } catch (error) {
         console.error('Error importing JSON:', error);
         alert(
@@ -626,13 +593,14 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
     setHpAdjustAmount,
     editingTempHp,
     setEditingTempHp,
-    activeTab,
-    setActiveTab,
+    section: sectionState.section,
+    activeTab: sectionState.activeTab,
+    selectSection: (section: Section) => setSectionState((prev) => selectSection(prev, section)),
     expandedFeatures,
     pdfVersion,
     setPdfVersion,
-    historyMinimized,
-    setHistoryMinimized,
+    latestRoll,
+    dismissLatestRoll,
     openSmitePicker,
     setOpenSmitePicker,
     fileInputRef,
@@ -652,7 +620,6 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
     handleSavingThrowValueChange,
     handleSavingThrowBonusChange,
     handleAttackChange,
-    handleSpellChange,
     handleAddSpell,
     handleDeleteSpell,
     handleFeatureChange,
@@ -675,6 +642,7 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
     handleClearHistory,
     handleApplyHealing,
     handleApplyDamage,
+    handleSetTempHp,
     handleLongRest,
     handleSpendHitDie,
     handleSpellSlotChange,
