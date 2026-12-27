@@ -6,7 +6,7 @@
 
 ## Summary
 
-Each generated character gets a short play style from the AI, shown at the top of the character sheet's Actions tab. Level-ups refresh it, and players can edit it.
+Each generated character gets a short play style from the AI, shown at the top of the character sheet's Actions tab. Level-ups refresh it, and players can edit it. The sheet also gains a Level Up button, and every level-up starts on the free models.
 
 **Technical approach**:
 - **One new optional field:** `CharacterData.playStyle`, a plain string.
@@ -14,6 +14,7 @@ Each generated character gets a short play style from the AI, shown at the top o
 - **Server:** `completeDraft` and `applyLevelUp` copy the field when it holds usable text. Otherwise they leave it out (new character) or keep the old text (level-up).
 - **Sheet:** a new `PlayStyleSection` component sits at the top of `ActionsTab`, which is the tab open by default.
 - **Saving:** export and import already pass the whole character object through, so they need no change.
+- **Level Up button:** the header calls the existing level-up flow with the character as shown, and the flow resets the model choice to Free.
 
 Research decisions are in [research.md](./research.md).
 
@@ -38,7 +39,7 @@ Research decisions are in [research.md](./research.md).
 - A missing or malformed play style must never fail a request.
 - Characters saved without the field must keep working.
 
-**Scale/Scope**: 5 app files changed, 1 component added, 3 test files extended, 1 test file added, and the README updated.
+**Scale/Scope**: 10 app files changed, 1 component added, 3 test files extended, 2 test files added, and the README updated.
 
 There are no NEEDS CLARIFICATION items.
 
@@ -60,12 +61,13 @@ There are no NEEDS CLARIFICATION items.
 ```text
 specs/005-play-style-suggestion/
 ├── plan.md              # This file
-├── research.md          # Phase 0: decisions R1–R7
+├── research.md          # Phase 0: decisions R1–R9
 ├── data-model.md        # Phase 1: the playStyle field and its rules
 ├── quickstart.md        # Phase 1: validation guide
 ├── contracts/
 │   ├── ai-replies.md    # What the model must return (adds to 004's contract)
-│   └── sheet-ui.md      # Play Style section behavior
+│   ├── sheet-ui.md      # Play Style section behavior
+│   └── level-up-ui.md   # Level Up button and flow
 ├── checklists/requirements.md
 └── tasks.md             # Phase 2 (/speckit-tasks, not created here)
 ```
@@ -78,20 +80,28 @@ app/
 ├── utils/
 │   ├── characterPrompt.ts                   # ask for playStyle in both prompts
 │   └── characterDraft.ts                    # read it in completeDraft and applyLevelUp
-└── components/character-sheet/
-    ├── PlayStyleSection.tsx                 # NEW: view, edit and hidden states
-    └── ActionsTab.tsx                       # render PlayStyleSection first
+├── hooks/useCharacterGenerator.ts           # start, cancel, finish and import rules for level-ups
+├── routes/
+│   ├── character-sheet.tsx                  # pass the current character to onLevelUp
+│   └── character-generator.tsx              # hand that character to startLevelUp; pass loading to the indicator
+└── components/
+    ├── LevelUpIndicator.tsx                 # disable Cancel while loading
+    └── character-sheet/
+        ├── PlayStyleSection.tsx             # NEW: view, edit and hidden states
+        ├── ActionsTab.tsx                   # render PlayStyleSection first
+        └── CharacterSheetHeader.tsx         # Level Up button
 
 tests/
 ├── characterDraft.test.ts                   # EXTEND: present, missing, malformed, level-up replace/keep
 ├── api.character.test.ts                    # EXTEND: field reaches the browser, still one AI call
 ├── fixtures/drafts.ts                       # EXTEND: playStyle in the sample replies
-└── playStyleSection.test.ts                 # NEW: view, edit and hidden states
+├── playStyleSection.test.ts                 # NEW: view, edit and hidden states
+└── levelUpButton.test.ts                    # NEW: shown, hidden in edit mode, disabled at level 20
 
 README.md                                    # mention Play Style under the Actions tab
 ```
 
-`characterMigration.ts`, `useCharacterSheet.ts`, `useCharacterGenerator.ts` and `api.character.tsx` need no change: each passes the whole character object along.
+`characterMigration.ts`, `useCharacterSheet.ts` and `api.character.tsx` need no change: each passes the whole character object along.
 
 **Structure Decision**: this is the existing single React Router app. The section gets its own component because `ActionsTab.tsx` is already long, and a small component can be tested by itself.
 
@@ -101,19 +111,25 @@ README.md                                    # mention Play Style under the Acti
 2. **Story 1:** new-character prompt, `completeDraft`, the section's view state, and tests.
 3. **Story 2:** level-up prompt, `applyLevelUp`, and tests.
 4. **Story 3:** the section's edit state, and tests.
-5. README, `pnpm check`, then the manual runs in [quickstart.md](./quickstart.md).
+5. **Story 4:** the button and the flow changes under "Level Up button", and tests.
+6. README, `pnpm check`, then the manual runs in [quickstart.md](./quickstart.md).
 
-Stories 2 and 3 are independent of each other.
+Stories 2, 3 and 4 can be built independently. Players see Story 2 only once Story 4 is in, so release them together.
 
-## Open Decision: level-ups can't be started from the app
+## Level Up button
 
-The sheet has no Level Up button. `CharacterSheetHeader` accepts an `onLevelUp` callback but never uses it, and the git history shows no button that ever called it. The level-up code behind it works, but players can't reach it.
+The level-up flow exists, but nothing in the app calls it: `CharacterSheetHeader` accepts `onLevelUp` and never uses it. The button connects the two. Making the flow reachable also exposes gaps that must be fixed with it:
 
-**Effect on this feature**: Story 2 can be built and tested through the API, but players won't see it until a button exists.
+| Gap today | Change |
+|---|---|
+| `onLevelUp` passes `characterData`, the character as first opened, so edits and files imported on the sheet are lost | The sheet passes its current character, and `startLevelUp` stores it as `characterData` |
+| The model stays as last chosen, so a level-up could spend credit | `startLevelUp` sets the model to `DEFAULT_MODEL_ID` |
+| Cancel leaves the player on the generator page with no way back to the sheet | Cancel shows the sheet again |
+| Cancel works while a request is running, so the reply could still replace the character | Cancel is disabled while loading |
+| Importing a file on the generator page doesn't end a pending level-up | Import clears the level-up |
+| The level-up request text stays in the prompt box afterwards | It is cleared when the level-up ends |
 
-**Default in this plan**: the button is left out, because the spec doesn't ask for it and it would switch on a whole flow.
-
-**If it is added**: it must pass the sheet's current character. `character-generator.tsx` currently passes `characterData`, the character as first opened, so edits and files imported on the sheet would be lost at level-up. That would include an edited play style, which breaks FR-010.
+Behavior is specified in [contracts/level-up-ui.md](./contracts/level-up-ui.md).
 
 ## Risks
 
@@ -122,6 +138,7 @@ The sheet has no Level Up button. `CharacterSheetHeader` accepts an `onLevelUp` 
 | The play style names abilities the character doesn't have | The prompt limits it to abilities in the same reply, and the field comes last. Measured in quickstart step 3 (SC-002). |
 | A free model skips the field | Generation still succeeds and the section is hidden. Measured in quickstart step 3 (SC-001). |
 | On level-up, the model treats an unchanged play style as a field to leave out | The prompt says to always include `playStyle`. The old text is kept if it doesn't. |
+| The level-up flow has never been reachable from the sheet, so it may have more gaps | The whole flow is run by hand in quickstart step 6, including a follow-up question, cancel and a failure. |
 | Longer replies slow generation | About 160 extra tokens at 120 words. Measured in quickstart step 4 (SC-005). |
 
 ## Complexity Tracking

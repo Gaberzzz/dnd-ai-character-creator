@@ -65,3 +65,23 @@ All findings come from reading the current code.
 **Rationale**: It covers the view, edit and hidden states using packages already installed, and matches Vitest's current `tests/**/*.test.ts` pattern. Typing into the field is checked by hand in the quickstart.
 
 **Alternatives considered**: *Testing Library with jsdom.* It could simulate typing, but adds two dependencies for one text box.
+
+## R8. Reset the model when a level-up starts
+
+**Decision**: `startLevelUp` calls `setModelId(DEFAULT_MODEL_ID)`. The model selector stays visible and usable, and the choice isn't restored afterwards.
+
+**Rationale**: The level-up page already shows the selector, so the player sees which model will run and can change it. Follow-up questions send the same `modelId`, so one choice covers the whole level-up. `DEFAULT_MODEL_ID` is `free`, and the server already falls back to it.
+
+**Effect on feature 003**: its FR-012 kept the choice through level-ups. The user's later request replaces that part (spec FR-016).
+
+**Alternatives considered**:
+- *A separate model setting for level-ups.* It needs a second piece of state to do what one reset does.
+- *Force the free models on the server for level-ups.* The request was for a default, so the player must still be able to choose.
+
+## R9. Pass the sheet's current character to the level-up
+
+**Decision**: `onLevelUp` takes the character as an argument, and the sheet passes its own current state. `startLevelUp` also saves it as `characterData`.
+
+**Rationale**: The sheet keeps its own copy, so the generator's copy goes stale after any edit, damage, rest or import. Saving it to `characterData` means Cancel reopens the same character.
+
+**Alternatives considered**: *Send every sheet change up to the generator page.* It would also fix edits being lost through the sheet's Back button, but it is a larger change than this feature needs.

@@ -8,6 +8,8 @@
 
 **Input**: User description: "I want the llm to output a suggested play style for the generated build and display it somewhere on the character sheet"
 
+**Added 2026-12-27**: "add the Level Up button to the spec and plan, level up uses the free model by default"
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - See how to play a new character (Priority: P1)
@@ -60,6 +62,25 @@ A player wants to adjust the advice. They edit it like other text on the sheet, 
 
 ---
 
+### User Story 4 - Start a level-up from the sheet (Priority: P2)
+
+A player looking at a character presses Level Up on the sheet. The generator page opens with a level-up request already filled in and the free models selected. The player can change the request or the model, then submits it. Today the level-up feature exists, but nothing in the app starts it.
+
+**Why this priority**: Players can't reach Story 2 without it. It ranks below Story 1 because new characters get a play style either way.
+
+**Independent Test**: Open a level 2 character, change its hit points, press Level Up and submit. Confirm the free models were selected and that the level 3 sheet was built from the character as shown, not as first opened.
+
+**Acceptance Scenarios**:
+
+1. **Given** a character sheet that is not in edit mode, **When** the player presses Level Up, **Then** the level-up request page opens for that character with a request filled in.
+2. **Given** a player who generated the character with the paid model, **When** they press Level Up, **Then** the free models are selected.
+3. **Given** a started level-up, **When** the player chooses the paid model, **Then** that level-up uses it, including any follow-up question.
+4. **Given** a character edited or imported on the sheet, **When** the player levels up, **Then** the level-up applies to the character as shown.
+5. **Given** a started level-up, **When** the player cancels it, **Then** they return to the sheet with the character as it was when they pressed Level Up.
+6. **Given** a character at total level 20, **When** the sheet is shown, **Then** Level Up can't be pressed and the sheet says why.
+
+---
+
 ### Edge Cases
 
 - **No play style returned:** generation still succeeds, and the sheet shows no Play Style section outside edit mode.
@@ -68,6 +89,9 @@ A player wants to adjust the advice. They edit it like other text on the sheet, 
 - **Level-up that needs a choice:** no play style is produced until the player answers and the level-up is applied.
 - **Manual changes to the build:** editing features, spells or attacks by hand does not rewrite the play style. The player can edit it.
 - **Player-edited play style, then a level-up:** the new suggestion replaces the edited text.
+- **Level-up fails:** the player sees the error, stays on the level-up page and can try again or cancel. The character is not changed.
+- **Importing a character during a level-up:** the level-up ends and the imported character opens.
+- **Cancelling while a request is running:** not possible; Cancel is available again when the request ends.
 
 ## Requirements *(mandatory)*
 
@@ -98,6 +122,15 @@ A player wants to adjust the advice. They edit it like other text on the sheet, 
 - **FR-012**: The play style MUST be included in exported character files and restored on import.
 - **FR-013**: Characters saved without a play style MUST continue to load, display and level up.
 
+**Starting a level-up**
+
+- **FR-014**: The sheet MUST show a Level Up button when it is not in edit mode.
+- **FR-015**: Pressing Level Up MUST open the level-up request page with a request for one more level of the character's first class filled in, which the player can change.
+- **FR-016**: Every level-up MUST start with the free models selected, whatever model was used before. The player MUST be able to choose another model before submitting. The chosen model MUST handle the whole level-up, including follow-up questions.
+- **FR-017**: A level-up MUST apply to the character as currently shown on the sheet, including edits and imported files.
+- **FR-018**: Cancelling a level-up MUST return the player to the sheet with the character unchanged.
+- **FR-019**: The Level Up button MUST be disabled, with the reason given, when the character's total level is 20 or more.
+
 ### Key Entities
 
 - **Play style**: a short piece of advice on how to play one character's current build. Each character has at most one, and it may be absent.
@@ -114,6 +147,8 @@ A player wants to adjust the advice. They edit it like other text on the sheet, 
 - **SC-004**: At least 90% of play styles in the sample are 120 words or fewer.
 - **SC-005**: Generating a character still takes exactly 1 AI request, and median generation time rises by no more than 10% on the same prompts and AI models.
 - **SC-006**: 100% of existing saved characters used in testing load and level up without errors.
+- **SC-007**: Players can start a level-up from the sheet in 2 clicks: Level Up, then submit.
+- **SC-008**: 100% of level-ups start on the free models, so none spends credit unless the player chose the paid model for it.
 
 ## Assumptions
 
@@ -123,3 +158,5 @@ A player wants to adjust the advice. They edit it like other text on the sheet, 
 - A button to generate a play style for an existing character without levelling up is out of scope.
 - Adding the play style to the PDF export is out of scope, because the official sheets have no field for it.
 - The one-request generation and level-up change sets from feature 004 are in place, and this feature builds on them.
+- FR-016 replaces one part of feature 003: its FR-012 kept the chosen model for the whole visit, including level-ups. The choice now returns to the free models when a level-up starts. Everything else in 003 is unchanged.
+- After a level-up ends, the model choice stays as it was for that level-up. The earlier choice is not restored.

@@ -21,7 +21,8 @@ pnpm check
 - a new character's `playStyle` reaches the browser, with exactly one AI request;
 - a missing, empty or non-text `playStyle` doesn't fail generation;
 - a level-up replaces the play style, and keeps the old one when none is returned;
-- the section renders each state in the [UI contract](./contracts/sheet-ui.md).
+- the section renders each state in the [UI contract](./contracts/sheet-ui.md);
+- the Level Up button renders each state in the [level-up contract](./contracts/level-up-ui.md).
 
 ## 2. New character
 
@@ -62,14 +63,15 @@ Compare the `⏱️ model call` log lines from step 3 with 5 runs of each prompt
 
 ## 6. Level-up
 
-The sheet has no Level Up button (see the plan's Open Decision), so send the request directly. With the dev server running and a key set in `OPENROUTER_API_KEY`:
-
-```bash
-curl -s http://localhost:5173/api/character \
-  --form-string 'prompt=Level up 1 level of Fighter, choosing Champion' \
-  --form 'existingCharacter=<character.json'
-```
-
-`character.json` is an exported level 2 fighter.
-
-**Expected**: the returned character is level 3 and its `playStyle` is new and fits a Champion. If the reply is a clarification, make the prompt more specific and send it again.
+1. Generate `level 2 dwarf fighter` with the free models and export it to JSON. Press Back, select the paid model, and import the file. This sets the paid model without spending credit.
+2. On the sheet, lower the hit points and edit the play style.
+3. Press Level Up. **Expected**: the level-up page opens with "Level up 1 level of Fighter" filled in and "Free models (default)" selected.
+4. Press Cancel level up. **Expected**: the sheet reopens with the changes from step 2.
+5. Press Level Up again and submit. If a subclass question appears, answer it. **Expected**:
+   - Cancel can't be pressed while a request is running.
+   - The `⏱️ model call` log lines name a free model.
+   - The level 3 sheet keeps the changed hit points plus the level's gain, and has a new play style that fits the subclass.
+6. Press Back. **Expected**: the prompt box is empty.
+7. Start another level-up with an invalid API key typed in. **Expected**: an error shows, the page stays in level-up mode, and Cancel returns to the unchanged sheet.
+8. Start another level-up and import a character file instead. **Expected**: the imported character opens, and Back shows no level-up in progress.
+9. Edit the class to `Fighter 20` and save. **Expected**: Level Up is disabled and "Maximum level reached" shows.
