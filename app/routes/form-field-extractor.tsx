@@ -414,7 +414,7 @@ ${analysisResult.fields
   };
 
   return (
-    <div className="max-w-7xl mx-auto p-6 bg-gray-50 min-h-screen">
+    <div className="w-full p-6 bg-gray-50 min-h-screen">
       <div className="bg-white rounded-xl shadow-lg p-8">
         <h1 className="text-3xl font-bold text-gray-800 mb-6 flex items-center gap-3">
           <svg className="w-8 h-8 text-purple-600" fill="currentColor" viewBox="0 0 20 20">

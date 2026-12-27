@@ -31,7 +31,7 @@ export default function CharacterSheet({
     <div className={`min-h-screen ${pageBg}`}>
       {/* Header */}
       <div className={`${cardBg} border-b ${divider} shadow-lg top-0 z-50`}>
-        <div className="max-w-7xl mx-auto px-6 py-4">
+        <div className="w-full px-6 py-4">
           <div className="flex items-start justify-between">
             <CharacterSheetHeader
               character={sheet.character}
@@ -69,7 +69,7 @@ export default function CharacterSheet({
       </div>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-6 py-6">
+      <div className="w-full px-6 py-6">
         <div className="grid grid-cols-12 gap-6">
           {/* Left Column — STR / DEX / CON + stats */}
           <div className="col-span-2">
