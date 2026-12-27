@@ -73,7 +73,7 @@ description: "Task list for Play Style in PDF and JSON Files"
   - **no features:** the box holds only the labelled play style;
   - **doesn't fit:** with 30 features, every form field has the same text and size as without a play style, and there is one more page;
   - **nothing lost:** for `sampleCharacter`, and for `sampleCaster` with 0, 5, 8, 12, 16, 20 and 30 features, with 120-word and 2,000-character play styles, one of the two results above holds, and no font size is below 6. Make each case its own test with `it.each`;
-  - **extra page text:** `layoutExtraPages` returns the character's name first, then "Play Style", then every word of the play style in order. Check 120 words, 2,000 characters, a 100-character word and 200 one-word lines. No line is wider than the page's margins allow, and none is below the bottom margin;
+  - **extra page text:** `layoutExtraPages` returns the character's name first, then "Play Style", then every word of the play style in order. Check 120 words, 2,000 characters, a 100-character word, 200 one-word lines, and both a 100-character word and a 255-character name made of `@`, the widest character. No line is wider than the page's margins allow, and none is below the bottom margin;
   - **original sheet:** when the play style shares the box, all of it is in `Features and Traits`, none in `Feat+Traits`;
   - a play style with a 100-character word goes on the extra page;
   - 200 one-word lines need more than one extra page;
@@ -97,7 +97,7 @@ description: "Task list for Play Style in PDF and JSON Files"
   - `drawExtraPages` adds those pages at the end of the PDF and draws the lines, with the same font as the form;
   - pages are the same size as page 1, with 54-point margins;
   - the character's name comes first (`Name` for 2024, `CharacterName` for the original, through `toPrintable`), then "Play Style", both at 16 points, then the text at 11 points;
-  - lines come from `wrapText`. First add a space after every 45 characters of an unbroken run, in the name as well, so that no line is too wide;
+  - lines come from `wrapText`. First add a space after every 40 characters of an unbroken run in the text, and after every 30 in the name, which is larger, so that no line is too wide;
   - start another page when a line would cross the bottom margin.
 - [ ] T012 [US1] In app/utils/characterPdf.server.ts, place the play style before the field loop, following the placement chart in specs/007-play-style-export/data-model.md. Depends on T004, T005, T009 and T011:
   - take the entry only if it is a string, keep at most `MAX_PLAY_STYLE_LENGTH + 1` characters, and pass it through `toPrintable`. Stop here if it is blank;

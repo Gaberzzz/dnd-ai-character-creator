@@ -42,7 +42,7 @@ On the original sheet the second box is on page 2, so a size counts only if the 
 
 **Rationale**: 2,000 characters take about 21 lines, so one page is nearly always enough. Only many short lines need more: 200 one-word lines took 5 pages.
 
-**Long words**: pdf-lib does not break a word wider than the line. It puts that word and the rest of the paragraph on one line that runs off the edge. So a play style with a word too wide for the features box at 9 points goes to the extra page, where a space is added after every 45 characters of an unbroken run. 45 of the widest letter still fit the line.
+**Long words**: pdf-lib does not break a word wider than the line. It puts that word and the rest of the paragraph on one line that runs off the edge. So a play style with a word too wide for the features box at 9 points goes to the extra page, where a space is added after every 40 characters of an unbroken run. 40 of the widest character still fit the line. The name is larger, so its runs are broken after every 30.
 
 ## R4. Speed: wrap text without pdf-lib
 
