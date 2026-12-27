@@ -31,17 +31,23 @@ import {
   setTempHp,
   spendHitDie,
 } from '~/utils/playChanges';
+import { buildPdfLink } from '~/utils/pdfLink';
 import { INITIAL_SECTION, selectSection, type Section } from '~/utils/sheetSections';
 
-/** Starts a download. The file is released later, because iPhones read it after the click. */
-function downloadFile(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
+/** Starts a download. An empty filename leaves the name to the server. */
+function startDownload(url: string, filename = '') {
   const link = document.createElement('a');
   link.href = url;
   link.download = filename;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+}
+
+/** Downloads a file made here. It is released later, because iPhones read it after the click. */
+function downloadFile(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  startDownload(url, filename);
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
@@ -476,62 +482,11 @@ export function useCharacterSheet(
   // Export / import
   const exportToPDF = async () => {
     try {
-      const { PDFDocument } = await import('pdf-lib');
       const { mapCharacterToPDF, mapCharacterToPDF2024 } = await import('~/utils/pdfFieldMapping');
-      const pdfPath =
-        pdfVersion === '2024'
-          ? '/DnD_2024_Character-Sheet - fillable - V2.pdf'
-          : '/dnd_character_sheet_fillable.pdf';
-      const mappingFunction = pdfVersion === '2024' ? mapCharacterToPDF2024 : mapCharacterToPDF;
-      const pdfResponse = await fetch(pdfPath);
-      if (!pdfResponse.ok)
-        throw new Error(`Failed to load PDF template: ${pdfResponse.statusText}`);
-      const pdfBytes = await pdfResponse.arrayBuffer();
-      const pdfDoc = await PDFDocument.load(pdfBytes);
-      const form = pdfDoc.getForm();
-      const pdfData = mappingFunction({ ...character, class: character.class || '' });
-      const smallFontFields =
-        pdfVersion === '2024'
-          ? [
-              'CLASS FEATURES 1',
-              'CLASS FEATURES 2',
-              'SPECIES TRAITS',
-              'FEATS',
-              'EQUIPMENT',
-              'PERSONALITY',
-              'IDEALS',
-              'BONDS',
-              'FLAWS',
-            ]
-          : ['Features and Traits', 'Equipment', 'AttacksSpellcasting', 'Backstory'];
-      Object.entries(pdfData).forEach(([fieldName, value]) => {
-        try {
-          if (value === undefined || value === null) return;
-          const field = form.getFields().find((f) => f.getName() === fieldName);
-          if (!field) return;
-          if (typeof value === 'boolean') {
-            const checkBox = form.getCheckBox(fieldName);
-            if (value) checkBox.check();
-            else checkBox.uncheck();
-          } else {
-            try {
-              const textField = form.getTextField(fieldName);
-              textField.setText(String(value));
-              if (smallFontFields.includes(fieldName)) textField.setFontSize(8);
-            } catch {
-              /* skip non-text fields */
-            }
-          }
-        } catch {
-          /* field missing, continue */
-        }
-      });
-      const pdfBytes2 = await pdfDoc.save();
-      const blob = new Blob([new Uint8Array(pdfBytes2)], { type: 'application/pdf' });
-      downloadFile(
-        blob,
-        `${character.characterName}_D&D_Sheet${pdfVersion === '2024' ? '_2024' : ''}.pdf`,
-      );
+      const mapFields = pdfVersion === '2024' ? mapCharacterToPDF2024 : mapCharacterToPDF;
+      const fields = mapFields({ ...character, class: character.class || '' });
+      // The server fills in the PDF: Opera on Android can't be relied on to save a file made here.
+      startDownload(await buildPdfLink(pdfVersion, character.characterName, fields));
     } catch (error) {
       console.error('Error exporting PDF:', error);
       alert(`Failed to export PDF: ${error instanceof Error ? error.message : 'Unknown error'}`);
