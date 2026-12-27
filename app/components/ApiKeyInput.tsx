@@ -1,9 +1,13 @@
+import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 
 interface ApiKeyInputProps {
   apiKey: string;
   showApiKey: boolean;
-  /** True when the server has its own key, so this field can be left blank. */
+  /**
+   * True when the server has its own key, so this field can be left blank.
+   * The field then starts hidden behind a button.
+   */
   optional?: boolean;
   onApiKeyChange: (value: string) => void;
   onToggleVisibility: () => void;
@@ -16,13 +20,32 @@ export default function ApiKeyInput({
   onApiKeyChange,
   onToggleVisibility,
 }: ApiKeyInputProps) {
+  // Without a shared key the player must enter one, so the field starts open.
+  // Once opened it stays open for the rest of the visit.
+  const [expanded, setExpanded] = useState(!optional);
+
+  if (!expanded) {
+    return (
+      <div className="flex-1 min-w-64 sm:pt-7">
+        <button
+          type="button"
+          onClick={() => setExpanded(true)}
+          className="p-3 text-left text-orange-400 hover:text-orange-300 hover:underline transition-colors"
+        >
+          Input your own OpenRouter API key?
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div className="mb-6">
-      <label className="block text-sm font-medium text-orange-300 mb-2">
-        OpenRouter API Key{optional ? ' (optional)' : ''}:
+    <div className="flex-1 min-w-64">
+      <label htmlFor="api-key-input" className="block text-sm font-medium text-orange-300 mb-2">
+        OpenRouter API Key {optional ? '(optional)' : '(required)'}:
       </label>
       <div className="relative">
         <input
+          id="api-key-input"
           type={showApiKey ? 'text' : 'password'}
           value={apiKey}
           onChange={(e) => onApiKeyChange(e.target.value)}
@@ -33,6 +56,7 @@ export default function ApiKeyInput({
         <button
           type="button"
           onClick={onToggleVisibility}
+          aria-label={showApiKey ? 'Hide API key' : 'Show API key'}
           className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-orange-300 transition-colors"
         >
           {showApiKey ? <EyeOff size={20} /> : <Eye size={20} />}
