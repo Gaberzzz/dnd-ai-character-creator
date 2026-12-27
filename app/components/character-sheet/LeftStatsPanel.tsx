@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { CharacterData, CharacterChangeHandler } from '~/types/character';
 import AbilityCardsPanel, { type AbilityDef } from './AbilityCardsPanel';
-import { card, headingText, subHeadingText, labelText, divider } from '~/utils/theme';
+import { card, headingText, subHeadingText, labelText, divider, touchTarget } from '~/utils/theme';
 import { getHitDiceByClass, getHitDiceGroups } from '~/utils/characterUtils';
 
 interface LeftStatsPanelProps {
@@ -102,7 +102,8 @@ export default function LeftStatsPanel({
                   title={
                     allSpent ? 'No hit dice remaining' : 'Spend a hit die to heal (roll + CON)'
                   }
-                  className={`text-xs px-1 py-0.5 rounded font-bold transition-colors leading-none ${
+                  aria-label="Spend a hit die"
+                  className={`text-xs px-1 py-0.5 rounded font-bold transition-colors leading-none ${touchTarget} ${
                     allSpent
                       ? 'bg-gray-600 text-gray-400 cursor-not-allowed'
                       : 'bg-emerald-600 hover:bg-emerald-500 text-white'
@@ -120,7 +121,7 @@ export default function LeftStatsPanel({
                     key={group.dieSides}
                     onClick={() => handlePickerSelect(group.dieSides)}
                     disabled={group.remaining === 0}
-                    className={`block w-full text-left text-sm px-2 py-1 rounded mb-0.5 font-bold transition-colors ${
+                    className={`block w-full text-left text-sm px-2 py-1 rounded mb-0.5 font-bold transition-colors ${touchTarget} ${
                       group.remaining === 0
                         ? 'text-gray-500 cursor-not-allowed'
                         : 'text-white hover:bg-emerald-600'

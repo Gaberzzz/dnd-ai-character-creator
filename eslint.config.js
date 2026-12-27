@@ -11,6 +11,8 @@ export default tseslint.config(
       '.react-router/**',
       '**/.react-router/**',
       'public/obr/**',
+      'test-results/**',
+      'playwright-report/**',
       '.claude/**',
       '.specify/**',
       'specs/**',

@@ -20,7 +20,7 @@ export default function ModelSelect({ value, onChange, disabled = false }: Model
           const option = findModelOption(e.target.value);
           if (option) onChange(option.id);
         }}
-        className="p-3 border border-orange-500 rounded-md bg-gray-800 text-orange-300 focus:ring-2 focus:ring-orange-400 disabled:opacity-60"
+        className="max-w-full p-3 border border-orange-500 rounded-md bg-gray-800 text-orange-300 focus:ring-2 focus:ring-orange-400 disabled:opacity-60"
       >
         {MODEL_OPTIONS.map((option) => (
           <option key={option.id} value={option.id}>

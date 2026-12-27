@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Wand2, Upload } from 'lucide-react';
 
 interface PromptInputProps {
@@ -21,12 +22,20 @@ export default function PromptInput({
   onGenerate,
   onImport,
 }: PromptInputProps) {
+  const generateRef = useRef<HTMLButtonElement>(null);
+
+  // The button shows the progress, so keep it on screen while the player waits.
+  useEffect(() => {
+    if (loading) generateRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [loading]);
+
   return (
     <div className="mb-6">
-      <label className="block text-sm font-medium text-orange-300 mb-2">
+      <label htmlFor="character-prompt" className="block text-sm font-medium text-orange-300 mb-2">
         {isLevelUp ? 'Level-up request:' : 'Describe your character:'}
       </label>
       <textarea
+        id="character-prompt"
         value={prompt}
         onChange={(e) => onPromptChange(e.target.value)}
         placeholder={
@@ -38,11 +47,12 @@ export default function PromptInput({
         rows={4}
       />
 
-      <div className="mt-4 flex gap-3">
+      <div className="mt-4 flex flex-col sm:flex-row gap-3">
         <button
           onClick={onGenerate}
           disabled={loading || hasClarification || !prompt.trim()}
-          className="flex-1 px-6 py-3 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-md font-semibold flex items-center justify-center gap-2 transition-colors"
+          ref={generateRef}
+          className="sm:flex-1 px-6 py-3 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-md font-semibold flex items-center justify-center gap-2 transition-colors"
         >
           {loading ? (
             <>
@@ -67,7 +77,7 @@ export default function PromptInput({
         <input
           ref={fileInputRef}
           type="file"
-          accept=".json"
+          accept=".json,application/json"
           onChange={onImport}
           className="hidden"
         />

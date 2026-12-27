@@ -1,10 +1,19 @@
-import { useState, useRef } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import type { CharacterData, Feature } from '~/types/character';
 import { getSpellAttackType, hasVariableDamage } from '~/utils/spellAttackConfig';
-import { migrateCharacterData } from '~/utils/characterMigration';
+import {
+  parseCharacter,
+  readLastCharacter,
+  writeLastCharacter,
+  writeLastView,
+} from '~/utils/characterStore';
 import { buildLevelUpUserMessage } from '~/utils/characterPrompt';
 import { levelUpStart } from '~/utils/levelUpStart';
 import { DEFAULT_MODEL_ID, type ModelId } from '~/utils/models';
+
+const browserStorage = () => window.localStorage;
+
+export type StorageProblem = 'unreadable' | 'unsaved';
 
 export interface ClarificationState {
   question: string;
@@ -99,6 +108,44 @@ export function useCharacterGenerator(hasServerKey = false) {
   const [clarification, setClarification] = useState<ClarificationState | null>(null);
   const [clarificationText, setClarificationText] = useState('');
 
+  const [storageProblem, setStorageProblem] = useState<StorageProblem | null>(null);
+  const reportedUnsaved = useRef(false);
+
+  /** Keeps this character, here and in the browser. Unsaved edits are not passed in. */
+  const commitCharacter = useCallback((character: CharacterData) => {
+    setCharacterData(character);
+    if (!writeLastCharacter(browserStorage, character) && !reportedUnsaved.current) {
+      reportedUnsaved.current = true;
+      setStorageProblem('unsaved');
+    }
+  }, []);
+
+  const closeSheet = () => {
+    setShowSheet(false);
+    writeLastView(browserStorage, 'generator');
+    window.scrollTo(0, 0);
+  };
+
+  // Runs after the first render, which must match the server's.
+  useEffect(() => {
+    const stored = readLastCharacter(browserStorage);
+    if (stored.status === 'unreadable') setStorageProblem('unreadable');
+    if (stored.status !== 'found') return;
+    setCharacterData(stored.character);
+    if (stored.view === 'sheet') {
+      // Set back to 'sheet' below once the sheet has rendered. If this character breaks the
+      // sheet, the next reload opens the generator instead of failing again.
+      writeLastView(browserStorage, 'generator');
+      setShowSheet(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!showSheet) return;
+    writeLastView(browserStorage, 'sheet');
+    window.scrollTo(0, 0);
+  }, [showSheet]);
+
   // The running request, if any. A request that is no longer current must change no state.
   const requestRef = useRef<AbortController | null>(null);
 
@@ -134,7 +181,7 @@ export function useCharacterGenerator(hasServerKey = false) {
     setLevelUpMessages([]);
     setClarification(null);
     setClarificationText('');
-    setShowSheet(false);
+    closeSheet();
   };
 
   const generateCharacterData = async (userPrompt: string, clarificationAnswer?: string) => {
@@ -230,7 +277,7 @@ export function useCharacterGenerator(hasServerKey = false) {
         characterJson.spells = processSpellAttackTypes(characterJson.spells);
       }
 
-      setCharacterData(characterJson as CharacterData);
+      commitCharacter(characterJson as CharacterData);
       setShowSheet(true);
       if (isLevelUp) endLevelUp();
     } catch (error) {
@@ -254,18 +301,13 @@ export function useCharacterGenerator(hasServerKey = false) {
     const reader = new FileReader();
     reader.onload = (e) => {
       try {
-        const jsonData = JSON.parse(e.target?.result as string);
-
-        if (!jsonData.characterName) {
-          throw new Error('Invalid character data: missing characterName field');
-        }
-
-        const migratedData = migrateCharacterData(jsonData);
+        const parsed = parseCharacter(JSON.parse(e.target?.result as string));
+        if (!parsed.ok) throw new Error(parsed.reason);
         stopRequest();
         if (levelUpBaseCharacter) endLevelUp();
-        setCharacterData(migratedData);
+        commitCharacter(parsed.character);
         setShowSheet(true);
-        alert(`Successfully imported character: ${jsonData.characterName}`);
+        alert(`Successfully imported character: ${parsed.character.characterName}`);
       } catch (error) {
         console.error('Error importing JSON:', error);
         alert(
@@ -293,6 +335,10 @@ export function useCharacterGenerator(hasServerKey = false) {
     setShowApiKey,
     showSheet,
     setShowSheet,
+    closeSheet,
+    commitCharacter,
+    storageProblem,
+    dismissStorageProblem: () => setStorageProblem(null),
     fileInputRef,
     finalApiKey,
     levelUpBaseCharacter,

@@ -4,6 +4,10 @@ import {
   calculateProficiencyBonus,
   parseDamageFormula,
   rollCustomFormula,
+  rollAbilityCheck,
+  rollSavingThrow,
+  rollSkillCheck,
+  rollAttack,
 } from '~/utils/diceRoller';
 
 describe('rollCustomFormula', () => {
@@ -90,4 +94,15 @@ describe('calculateProficiencyBonus', () => {
   ])('level %i gives +%i', (level, bonus) => {
     expect(calculateProficiencyBonus(level)).toBe(bonus);
   });
+});
+
+describe('d20 roll formulas', () => {
+  it.each([rollAbilityCheck, rollSavingThrow, rollSkillCheck, rollAttack])(
+    '%# shows one sign before the bonus',
+    (roll) => {
+      expect(roll('Test', 3).formula).toBe('d20+3');
+      expect(roll('Test', 0).formula).toBe('d20+0');
+      expect(roll('Test', -2).formula).toBe('d20-2');
+    },
+  );
 });

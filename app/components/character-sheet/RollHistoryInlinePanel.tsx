@@ -3,7 +3,7 @@ import { Trash2, Dice5 } from 'lucide-react';
 import type { DisplayRoll } from '~/components/RollHistoryPanel';
 import { formatTimestamp, rollCustomFormula } from '~/utils/diceRoller';
 import type { RollResult } from '~/utils/diceRoller';
-import { card, headingText, subHeadingText, labelText, divider } from '~/utils/theme';
+import { card, headingText, subHeadingText, labelText, divider, touchTarget } from '~/utils/theme';
 
 interface RollHistoryInlinePanelProps {
   rolls: DisplayRoll[];
@@ -83,7 +83,7 @@ function RollItem({ roll, compact = false }: RollItemProps) {
           )}
         </div>
         <div
-          className={`${getTypeColor(roll.type)} border rounded px-2 py-1 text-right whitespace-nowrap flex-shrink-0`}
+          className={`${getTypeColor(roll.type)} border rounded px-2 py-1 text-right max-w-1/2 break-words flex-shrink-0`}
         >
           <p className={`font-bold text-white ${compact ? 'text-xs' : 'text-sm'}`}>{roll.total}</p>
           {!compact && <p className="text-xs text-gray-300">{roll.formula}</p>}
@@ -131,7 +131,7 @@ export default function RollHistoryInlinePanel({
   );
 
   return (
-    <div className={`${card} flex flex-col`} style={{ height: '80vh', minHeight: '400px' }}>
+    <div className={`${card} flex flex-col xl:h-[80vh] xl:min-h-[400px]`}>
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
@@ -141,7 +141,7 @@ export default function RollHistoryInlinePanel({
         </div>
         <button
           onClick={onClearHistory}
-          className={`${labelText} hover:text-red-400 transition-colors flex items-center gap-1 text-xs`}
+          className={`${labelText} hover:text-red-400 transition-colors flex items-center gap-1 text-xs ${touchTarget}`}
           title="Clear history"
         >
           <Trash2 className="w-3 h-3" />
@@ -163,13 +163,14 @@ export default function RollHistoryInlinePanel({
             if (e.key === 'Enter') handleRoll();
           }}
           placeholder="2d6+3, d20, 1d8-1…"
-          className={`flex-1 bg-gray-700 text-gray-200 text-xs rounded px-2 py-1.5 border outline-none focus:border-orange-500 transition-colors placeholder-gray-500 ${
+          aria-label="Custom roll"
+          className={`flex-1 min-w-0 any-pointer-coarse:min-h-11 bg-gray-700 text-gray-200 text-xs rounded px-2 py-1.5 border outline-none focus:border-orange-500 transition-colors placeholder-gray-500 ${
             invalid ? 'border-red-500 animate-pulse' : 'border-gray-600'
           }`}
         />
         <button
           onClick={handleRoll}
-          className="px-2 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded text-xs font-medium transition-colors flex items-center gap-1 flex-shrink-0"
+          className={`px-2 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded text-xs font-medium transition-colors flex items-center gap-1 flex-shrink-0 ${touchTarget}`}
         >
           <Dice5 className="w-3 h-3" />
           Roll
@@ -180,7 +181,7 @@ export default function RollHistoryInlinePanel({
       <div className={`flex gap-2 mb-3 pb-3 border-b ${divider}`}>
         <button
           onClick={() => setSortBy('recent')}
-          className={`px-2 py-1 rounded text-xs ${
+          className={`px-2 py-1 rounded text-xs ${touchTarget} ${
             sortBy === 'recent'
               ? 'bg-orange-500 text-white'
               : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
@@ -190,7 +191,7 @@ export default function RollHistoryInlinePanel({
         </button>
         <button
           onClick={() => setSortBy('type')}
-          className={`px-2 py-1 rounded text-xs ${
+          className={`px-2 py-1 rounded text-xs ${touchTarget} ${
             sortBy === 'type'
               ? 'bg-orange-500 text-white'
               : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
@@ -201,7 +202,7 @@ export default function RollHistoryInlinePanel({
       </div>
 
       {/* Roll List */}
-      <div className="overflow-y-auto flex-1 space-y-2 pr-1">
+      <div className="sm:max-xl:max-h-96 sm:overflow-y-auto flex-1 space-y-2 pr-1">
         {rolls.length === 0 ? (
           <div className="text-center py-8">
             <p className={`text-sm ${labelText}`}>No rolls yet</p>

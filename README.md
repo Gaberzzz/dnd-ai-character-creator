@@ -10,7 +10,8 @@ An AI-powered D&D 5e character generator with an interactive, D&D Beyond-style c
 - ✏️ **Full Editability**: Modify all character stats, skills, proficiencies, equipment, and traits
 - 📊 **Comprehensive Character Data**: Includes ability scores, skills, saving throws, attacks, inventory, and personality traits
 - 🎯 **Tab-Based Organization**: Actions, Spells, Inventory, and Features tabs for organized character information
-- 📄 **Responsive Design**: Works seamlessly on desktop and tablet displays
+- 📄 **Responsive Design**: Works on phones, tablets and desktops. On phones, a bottom bar switches between sections, hit points stay pinned to the top, and dice results appear over whatever is open
+- 💾 **Restores Your Character**: The last character comes back after a reload, on the same device
 
 ## Components
 
@@ -76,10 +77,15 @@ Or one at a time:
 | `pnpm test`         | Runs every test in `tests/` once (Vitest)                       |
 | `pnpm build`        | Production build of the app                                     |
 | `pnpm build:obr`    | Builds the Owlbear Rodeo extension into `public/obr/`           |
+| `pnpm test:e2e`     | Builds the app and tests layout, touch and restore in a browser |
 | `pnpm run audit`    | Fails on high or critical advisories in production dependencies |
 
 Use `pnpm run audit`, not `pnpm audit`: plain `pnpm audit` runs pnpm's built-in command
 without `--prod --audit-level high`, so it also reports development and low-level advisories.
+
+The browser tests need Chromium. Install it once with `pnpm exec playwright install chromium`,
+or point `PLAYWRIGHT_CHROMIUM_PATH` at a browser that is already installed. Emulated phones don't
+behave exactly like Safari on an iPhone, so try layout changes on a real one too.
 
 ### Audit failures
 
@@ -114,6 +120,13 @@ Set once by hand, after the `ci` check has run at least once: GitHub → **Setti
 7. **Edit as needed** - Click the "Edit" button to modify any character stats
 8. **Save your changes** - Click the "Save" button to persist edits
 9. **Level up** - Click the "Level Up" button on the sheet. Level-ups start on the free models; you can pick another model before submitting
+
+### Your last character
+
+The browser keeps the last character you opened, including damage, spell slots and saved edits,
+and reopens it after a reload. It keeps **one**: opening, generating or importing another replaces
+it. It stays on that device, and browsers can clear it (Safari may after about 7 days without a
+visit), so export characters you care about as JSON.
 
 ## Character Sheet Features
 
@@ -169,7 +182,6 @@ OpenRouter (Settings → Keys) so a busy day can't drain it.
 ## Future Enhancements
 
 - [ ] PDF export with filled character sheet
-- [ ] Character sheet persistence (database/localStorage)
 - [ ] Multi-character management
 - [ ] Spell selection and management
 - [ ] Advanced action economy tracking

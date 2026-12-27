@@ -26,7 +26,7 @@ export default function ApiKeyInput({
 
   if (!expanded) {
     return (
-      <div className="flex-1 min-w-64 sm:pt-7">
+      <div className="flex-1 min-w-56 sm:pt-7">
         <button
           type="button"
           onClick={() => setExpanded(true)}
@@ -39,7 +39,7 @@ export default function ApiKeyInput({
   }
 
   return (
-    <div className="flex-1 min-w-64">
+    <div className="flex-1 min-w-56">
       <label htmlFor="api-key-input" className="block text-sm font-medium text-orange-300 mb-2">
         OpenRouter API Key {optional ? '(optional)' : '(required)'}:
       </label>
@@ -50,14 +50,14 @@ export default function ApiKeyInput({
           value={apiKey}
           onChange={(e) => onApiKeyChange(e.target.value)}
           placeholder="sk-or-v1-..."
-          className="w-full p-3 border border-orange-500 rounded-md bg-gray-800 text-orange-300 placeholder-gray-500 focus:ring-2 focus:ring-orange-400"
+          className="w-full p-3 pr-12 border border-orange-500 rounded-md bg-gray-800 text-orange-300 placeholder-gray-500 focus:ring-2 focus:ring-orange-400"
         />
 
         <button
           type="button"
           onClick={onToggleVisibility}
           aria-label={showApiKey ? 'Hide API key' : 'Show API key'}
-          className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-orange-300 transition-colors"
+          className="absolute right-0 inset-y-0 w-12 flex items-center justify-center text-gray-400 hover:text-orange-300 transition-colors"
         >
           {showApiKey ? <EyeOff size={20} /> : <Eye size={20} />}
         </button>
@@ -67,7 +67,7 @@ export default function ApiKeyInput({
         Get your API key from{' '}
         <a
           href="https://openrouter.ai/app/keys"
-          className="text-orange-400 hover:underline"
+          className="inline-flex items-center any-pointer-coarse:min-h-11 text-orange-400 hover:underline"
           target="_blank"
           rel="noopener noreferrer"
         >
