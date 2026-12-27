@@ -39,7 +39,11 @@ test('rename, add a weapon and a spell, save and export', async ({ page }) => {
 
   const pdfDownload = page.waitForEvent('download');
   await menu(page, 'Export PDF');
-  const pdf = await readFile(await (await pdfDownload).path());
+  const download = await pdfDownload;
+  // A real address, not blob: — Opera on Android doesn't reliably save those.
+  expect(download.url()).toMatch(/^http:.*\/api\/pdf\?/);
+  expect(download.suggestedFilename()).toBe('Renamed_DnD_Sheet_2024.pdf');
+  const pdf = await readFile(await download.path());
   expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
 
   await page

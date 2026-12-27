@@ -14,4 +14,8 @@ export default [
     path: '/api/rolls',
     file: 'routes/api.rolls.tsx',
   },
+  {
+    path: '/api/pdf',
+    file: 'routes/api.pdf.tsx',
+  },
 ] satisfies RouteConfig;

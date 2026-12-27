@@ -6,7 +6,7 @@ test-results/
 playwright-report/
 .react-router/
 public/obr/
-public/*.pdf
+app/assets/*.pdf
 pnpm-lock.yaml
 specs/
 .specify/
