@@ -17,8 +17,9 @@ function render({
     createElement(CharacterSheetHeader, {
       character: { ...sampleCharacter, classes },
       isEditing,
-      setIsEditing: vi.fn(),
-      initialCharacter: sampleCharacter,
+      startEditing: vi.fn(),
+      saveEditing: vi.fn(),
+      cancelEditing: vi.fn(),
       setCharacter: vi.fn(),
       pdfVersion: '2024',
       setPdfVersion: vi.fn(),

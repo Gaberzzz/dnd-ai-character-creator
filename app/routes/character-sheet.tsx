@@ -37,8 +37,9 @@ export default function CharacterSheet({
             <CharacterSheetHeader
               character={sheet.character}
               isEditing={sheet.isEditing}
-              setIsEditing={sheet.setIsEditing}
-              initialCharacter={initialCharacter}
+              startEditing={sheet.startEditing}
+              saveEditing={sheet.saveEditing}
+              cancelEditing={sheet.cancelEditing}
               setCharacter={sheet.setCharacter}
               pdfVersion={sheet.pdfVersion}
               setPdfVersion={sheet.setPdfVersion}
