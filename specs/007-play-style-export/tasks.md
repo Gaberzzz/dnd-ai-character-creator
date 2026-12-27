@@ -23,7 +23,7 @@ description: "Task list for Play Style in PDF and JSON Files"
 
 ## Phase 1: Setup
 
-- [ ] T001 Run `pnpm install`, then `pnpm check` as defined in package.json. Confirm it passes before any change, and note any failure that already exists.
+- [X] T001 Run `pnpm install`, then `pnpm check` as defined in package.json. Confirm it passes before any change, and note any failure that already exists.
 
 ---
 
@@ -31,7 +31,7 @@ description: "Task list for Play Style in PDF and JSON Files"
 
 **Purpose**: catch any change to PDFs without a play style, and make text measuring fast enough for the rest.
 
-- [ ] T002 In tests/pdfTemplates.test.ts, add a snapshot test of today's output, and commit its snapshot **before changing any app file**. Fill both editions with `sampleCharacter` as it is, and with `sampleCaster` minus its `playStyle` and with 0, 5, 8, 12, 16, 20 and 30 class features of about 240 characters each. Add one case where a feature has an 80-character word. Make each case its own test with `it.each`, because Vitest stops a test after 5 seconds. The text must be the same on every run. Record the page count, plus the text and font size of every multi-line text field. Later tasks must not update this snapshot.
+- [X] T002 In tests/pdfTemplates.test.ts, add a snapshot test of today's output, and commit its snapshot **before changing any app file**. Fill both editions with `sampleCharacter` as it is, and with `sampleCaster` minus its `playStyle` and with 0, 5, 8, 12, 16, 20 and 30 class features of about 240 characters each. Add one case where a feature has an 80-character word. Make each case its own test with `it.each`, because Vitest stops a test after 5 seconds. The text must be the same on every run. Record the page count, plus the text and font size of every multi-line text field. Later tasks must not update this snapshot.
 - [ ] T003 Add tests for `wrapText` to tests/pdfTemplates.test.ts. They fail until T004:
   - it returns the same lines as pdf-lib's `layoutMultilineText` for a few hundred generated texts (fixed seed), at sizes 6, 7.5, 9 and 11 and widths 165, 180, 354 and 504. Include double spaces, blank lines, trailing spaces, non-breaking spaces and accented letters;
   - include some words wider than the line. The lines still match pdf-lib's, and `tooWide` is true for those texts only.
