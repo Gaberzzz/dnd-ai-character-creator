@@ -34,4 +34,5 @@
 - All items pass.
 - PDF and JSON are named because they are the file types the player chooses in the app, not design choices.
 - The place on the PDF, the extra-page fallback and the 2,000-character limit were settled by assumption. Revisit them in `/speckit-clarify` if needed.
+- 2026-12-27: `/speckit-plan` clarified how a long play style is cut, long words, extra pages and older browsers, and added SC-006. All items still pass.
 - "Current Experience" was checked by running the app's import, render and PDF mapping code, not only by reading it.

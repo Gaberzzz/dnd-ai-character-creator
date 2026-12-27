@@ -75,9 +75,11 @@ A player imports a file saved before play styles existed, or one that was edited
 ### Edge Cases
 
 - **Play style of only spaces or line breaks:** it counts as having none, on the sheet and in the PDF.
-- **Play style longer than 120 words, written by the player:** the JSON file keeps all of it. The PDF prints at least the first 2,000 characters, and shows "…" if it leaves anything out.
+- **Play style longer than 120 words, written by the player:** the JSON file keeps all of it. The PDF prints up to 2,000 characters of it, cut between words and ending in "…" if anything is left out.
 - **Line breaks:** they are kept in the JSON file and in the PDF.
 - **Characters the PDF font lacks:** they are replaced as in the rest of the PDF. The JSON file keeps the originals.
+- **A word too long for the features area, such as a web address:** the play style goes on the extra page, where the word is broken over lines.
+- **Many short lines:** the extra page continues on further pages if one isn't enough.
 - **Features already too long for the sheet:** they are shortened exactly as today. The play style goes on the extra page and removes nothing more.
 - **Character already open in the browser with a damaged play style:** after a reload it opens as if it had none.
 
@@ -93,7 +95,7 @@ A player imports a file saved before play styles existed, or one that was edited
 - **FR-004**: Otherwise, the play style MUST be printed on an extra page at the end that also shows the character's name.
 - **FR-005**: Adding the play style MUST NOT remove or shorten any other text that the PDF prints today. Text sharing its area may get smaller, but not below the smallest size used in the sheet's text boxes today.
 - **FR-006**: The PDF of a character without a play style MUST NOT change.
-- **FR-007**: Every character that can be exported to PDF today MUST still be exportable once it has a play style.
+- **FR-007**: Every character that can be exported to PDF today MUST still be exportable once it has a play style. If an older browser can't send the whole sheet with the play style, the PDF MUST be made without the play style and the player MUST be told.
 
 **JSON export and import**
 
@@ -118,6 +120,7 @@ A player imports a file saved before play styles existed, or one that was edited
 - **SC-003**: 100% of play styles are identical after an export and import, from both import buttons.
 - **SC-004**: 0 crashes when importing files whose play style is missing, blank, a number, a list or an object.
 - **SC-005**: Exporting and importing take the same number of clicks as today.
+- **SC-006**: Making a PDF with a play style of 2,000 characters takes under 3 seconds.
 
 ## Assumptions
 
