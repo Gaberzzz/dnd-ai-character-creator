@@ -133,7 +133,7 @@ export default function RollHistoryInlinePanel({
   return (
     <div className={`${card} flex flex-col xl:h-[80vh] xl:min-h-[400px]`}>
       {/* Header */}
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex flex-wrap items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <Dice5 className={`w-4 h-4 ${subHeadingText}`} />
           <h3 className={`text-sm font-bold uppercase ${headingText}`}>Roll History</h3>

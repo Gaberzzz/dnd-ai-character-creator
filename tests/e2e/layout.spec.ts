@@ -55,18 +55,23 @@ test('everything that opens over the sheet fits the narrowest phone', async ({ p
   }
 });
 
-test('twice the text size still fits', async ({ page }) => {
-  await page.setViewportSize(PHONE);
-  await openSheet(page, sampleCharacter);
-  await page.addStyleTag({ content: 'html { font-size: 200% }' });
-  for (const section of SECTIONS) {
-    await goTo(page, section);
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth),
-      section,
-    ).toBeLessThanOrEqual(PHONE.width);
-  }
-});
+// The second font is wide, and is what some systems show when the app's own font can't load.
+for (const font of ['Inter', 'DejaVu Sans']) {
+  test(`twice the text size still fits in ${font}`, async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await openSheet(page, sampleCharacter);
+    await page.addStyleTag({
+      content: `html { font-size: 200% } * { font-family: '${font}', sans-serif !important }`,
+    });
+    for (const section of SECTIONS) {
+      await goTo(page, section);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        section,
+      ).toBeLessThanOrEqual(PHONE.width);
+    }
+  });
+}
 
 test.describe('on a phone', () => {
   test.use({ viewport: PHONE });
