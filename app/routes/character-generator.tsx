@@ -45,7 +45,7 @@ export default function CharacterGenerator() {
       <CharacterSheet
         character={characterData}
         onBack={() => setShowSheet(false)}
-        onLevelUp={() => startLevelUp(characterData)}
+        onLevelUp={startLevelUp}
       />
     );
   }

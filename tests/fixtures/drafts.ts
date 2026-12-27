@@ -43,6 +43,8 @@ export const rangerDraft = {
   ep: '0',
   gp: '45',
   pp: '0',
+  playStyle:
+    "You are a ranged striker who opens fights from hiding. Cast Hunter's Mark on the toughest enemy, then fire your Longbow each turn and move so you are hard to reach. Dread Ambusher makes your first turn your strongest, so act early. Outside combat, scout ahead, track enemies and use Pass without Trace to sneak the whole party past danger.",
 };
 
 export const wizardDraft = {
@@ -58,6 +60,8 @@ export const wizardDraft = {
     { name: 'Homebrew Spark', level: 1 },
   ],
   spellcastingAbility: 'INT',
+  playStyle:
+    'You are a blaster who stays behind the front line. Open with Fireball when enemies are grouped, then use Fire Bolt each turn. Outside combat, use your knowledge of arcana and history.',
 };
 
 /** Rogue 2 → 3 on the sample character (a Ranger 3), as a change set. */
@@ -77,6 +81,8 @@ export const levelUpChange = {
     expertise: ['stealth'],
   },
   remove: {},
+  playStyle:
+    'You are a mobile archer. Shoot from hiding each turn so Sneak Attack adds its damage. Outside combat, scout ahead and move quietly.',
 };
 
 export const clarification = {

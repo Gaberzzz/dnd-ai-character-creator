@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Download, Edit2, Save, X, Upload, Moon } from 'lucide-react';
+import { ArrowUp, Download, Edit2, Save, X, Upload, Moon } from 'lucide-react';
 import type { CharacterData, CharacterChangeHandler } from '~/types/character';
 import {
   getClassDisplayText,
@@ -19,8 +19,9 @@ import {
 interface CharacterSheetHeaderProps {
   character: CharacterData;
   isEditing: boolean;
-  setIsEditing: (val: boolean) => void;
-  initialCharacter: CharacterData;
+  startEditing: () => void;
+  saveEditing: () => void;
+  cancelEditing: () => void;
   setCharacter: (c: CharacterData) => void;
   pdfVersion: '2024' | 'original';
   setPdfVersion: (v: '2024' | 'original') => void;
@@ -37,12 +38,14 @@ interface CharacterSheetHeaderProps {
 export default function CharacterSheetHeader({
   character,
   isEditing,
-  setIsEditing,
-  initialCharacter,
+  startEditing,
+  saveEditing,
+  cancelEditing,
   setCharacter,
   pdfVersion,
   setPdfVersion,
   onBack,
+  onLevelUp,
   fileInputRef,
   exportToPDF,
   exportToJSON,
@@ -57,6 +60,8 @@ export default function CharacterSheetHeader({
       setClassInputText(getClassDisplayText(character));
     }
   }, [isEditing]);
+
+  const atMaxLevel = calculateTotalLevel(character) >= 20;
 
   return (
     <div>
@@ -152,26 +157,33 @@ export default function CharacterSheetHeader({
       <div className="flex items-center gap-2 mt-2">
         {isEditing ? (
           <>
-            <button onClick={() => setIsEditing(false)} className={btnPrimary}>
+            <button onClick={saveEditing} className={btnPrimary}>
               <Save size={16} className="inline mr-1" />
               Save
             </button>
-            <button
-              onClick={() => {
-                setCharacter(initialCharacter);
-                setIsEditing(false);
-              }}
-              className={btnSecondary}
-            >
+            <button onClick={cancelEditing} className={btnSecondary}>
               Cancel
             </button>
           </>
         ) : (
           <>
-            <button onClick={() => setIsEditing(true)} className={btnPrimary}>
+            <button onClick={startEditing} className={btnPrimary}>
               <Edit2 size={16} className="inline mr-1" />
               Edit
             </button>
+            {onLevelUp && (
+              <button
+                onClick={onLevelUp}
+                disabled={atMaxLevel}
+                className={`${btnSecondary} disabled:opacity-50 disabled:cursor-not-allowed`}
+              >
+                <ArrowUp size={16} className="inline mr-1" />
+                Level Up
+              </button>
+            )}
+            {onLevelUp && atMaxLevel && (
+              <span className={`text-sm ${labelText}`}>Maximum level reached</span>
+            )}
 
             <div className="flex items-center gap-2">
               <select

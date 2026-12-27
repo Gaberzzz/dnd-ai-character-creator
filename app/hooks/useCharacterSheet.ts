@@ -29,6 +29,8 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
     normalizeCharacterData(initialCharacter),
   );
   const [isEditing, setIsEditing] = useState(false);
+  // The character as it was when Edit was pressed, for Cancel to go back to.
+  const [beforeEdit, setBeforeEdit] = useState<CharacterData | null>(null);
   const [hpAdjustAmount, setHpAdjustAmount] = useState<string>('');
   const [editingTempHp, setEditingTempHp] = useState(false);
   const [activeTab, setActiveTab] = useState<
@@ -558,6 +560,19 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
     }
   };
 
+  const startEditing = () => {
+    setBeforeEdit(character);
+    setIsEditing(true);
+  };
+
+  const saveEditing = () => setIsEditing(false);
+
+  /** Undoes the changes made since Edit was pressed, and nothing earlier. */
+  const cancelEditing = () => {
+    if (beforeEdit) setCharacter(beforeEdit);
+    setIsEditing(false);
+  };
+
   const exportToJSON = () => {
     try {
       const blob = new Blob([JSON.stringify(character, null, 2)], { type: 'application/json' });
@@ -604,7 +619,9 @@ export function useCharacterSheet(initialCharacter: CharacterData) {
     character,
     setCharacter,
     isEditing,
-    setIsEditing,
+    startEditing,
+    saveEditing,
+    cancelEditing,
     hpAdjustAmount,
     setHpAdjustAmount,
     editingTempHp,
