@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises';
 import { PDFCheckBox, PDFDocument, PDFTextField } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 import { fillCharacterPdf } from '~/utils/characterPdf.server';
@@ -13,13 +12,16 @@ import {
   SPELL_LINES_ORIGINAL,
   SPELL_ROWS_2024,
 } from '~/utils/pdfFieldMapping';
+import { PLAY_STYLE_FIELD } from '~/utils/pdfLink';
+import {
+  CHARACTERS,
+  fillPdf,
+  form2024,
+  formOriginal,
+  mapFor,
+  textBoxes,
+} from './fixtures/pdfForms';
 import { sampleCaster } from './fixtures/sampleCaster';
-
-const loadForm = async (edition: string) =>
-  (await PDFDocument.load(await readFile(`app/assets/character-sheet-${edition}.pdf`))).getForm();
-
-const form2024 = await loadForm('2024');
-const formOriginal = await loadForm('original');
 
 /** Where a field is on its page, with y growing downwards. */
 const place = (form: typeof form2024, name: string) => {
@@ -40,10 +42,12 @@ describe.each([
     const attacks = Array.from({ length: 8 }, () => sampleCaster.attacks[0]);
     const wrong = Object.entries(mapFields({ ...sampleCaster, attacks })).filter(
       ([name, value]) =>
+        name !== PLAY_STYLE_FIELD &&
         !(fields.get(name) instanceof (typeof value === 'boolean' ? PDFCheckBox : PDFTextField)),
     );
 
     expect(wrong).toEqual([]);
+    expect(fields.has(PLAY_STYLE_FIELD)).toBe(false);
   });
 
   it('has each proficiency mark just left of its value', () => {
@@ -146,5 +150,14 @@ describe('long text', () => {
 
     expect(text).toMatch(/…$/);
     expect(text.length).toBeGreaterThan(200);
+  });
+});
+
+// The snapshot was made before play styles were printed. A sheet without one must never change.
+describe.each(['2024', 'original'] as const)('%s sheet without a play style', (edition) => {
+  it.each(CHARACTERS)('stays the same for %s', async (_, character) => {
+    const { pages, form } = await fillPdf(edition, mapFor(edition)(character));
+
+    expect({ pages, boxes: textBoxes(form) }).toMatchSnapshot();
   });
 });

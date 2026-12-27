@@ -31,7 +31,7 @@ import {
   setTempHp,
   spendHitDie,
 } from '~/utils/playChanges';
-import { buildPdfLink } from '~/utils/pdfLink';
+import { buildSheetLink } from '~/utils/pdfLink';
 import { INITIAL_SECTION, selectSection, type Section } from '~/utils/sheetSections';
 
 /** Starts a download. An empty filename leaves the name to the server. */
@@ -486,7 +486,17 @@ export function useCharacterSheet(
       const mapFields = pdfVersion === '2024' ? mapCharacterToPDF2024 : mapCharacterToPDF;
       const fields = mapFields({ ...character, class: character.class || '' });
       // The server fills in the PDF: Opera on Android can't be relied on to save a file made here.
-      startDownload(await buildPdfLink(pdfVersion, character.characterName, fields));
+      const { link, playStyleLeftOut } = await buildSheetLink(
+        pdfVersion,
+        character.characterName,
+        fields,
+      );
+      startDownload(link);
+      if (playStyleLeftOut) {
+        alert(
+          "The play style was left out of this PDF because this browser can't send that much text. A newer browser can include it.",
+        );
+      }
     } catch (error) {
       console.error('Error exporting PDF:', error);
       alert(`Failed to export PDF: ${error instanceof Error ? error.message : 'Unknown error'}`);

@@ -1,0 +1,1243 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`2024 sheet without a play style > stays the same for the caster with 0 features 1`] = `
+{
+  "boxes": {
+    "CLASS FEATURES 1": {
+      "size": 9,
+      "text": "",
+    },
+    "CLASS FEATURES 2": {
+      "size": 10,
+      "text": "",
+    },
+    "Current HP": {
+      "size": 31,
+      "text": "104",
+    },
+    "EQUIPMENT": {
+      "size": 9,
+      "text": "Quarterstaff, dagger, light crossbow, 20 bolts, spellbook, Bloodwell Vial +1",
+    },
+    "FEATS": {
+      "size": 9,
+      "text": "",
+    },
+    "LANGUAGES": {
+      "size": 0,
+      "text": "",
+    },
+    "PERSONALITY": {
+      "size": 9,
+      "text": "Traits: Quiet.
+Ideals: Freedom.
+Bonds: The forest.
+Flaws: Distrustful.
+Alignment: Neutral Good",
+    },
+    "SPECIES TRAITS": {
+      "size": 9,
+      "text": "",
+    },
+    "TOOL PROF": {
+      "size": 10,
+      "text": "",
+    },
+    "WEAPON PROF": {
+      "size": 10,
+      "text": "",
+    },
+  },
+  "pages": 2,
+}
+`;
+
+exports[`2024 sheet without a play style > stays the same for the caster with 5 features 1`] = `
+{
+  "boxes": {
+    "CLASS FEATURES 1": {
+      "size": 8.5,
+      "text": "Feature 1: you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then.
+
+Feature 2: and before cover toughest retreat with should the spell toughest and hiding and toughest spell the should with retreat toughest cover before and you retreat the hold the retreat you and before cover toughest retreat with should the spell toughest.
+
+Feature 3: favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind.",
+    },
+    "CLASS FEATURES 2": {
+      "size": 8.5,
+      "text": "Feature 4: hold open spell you loosing hiding cover allies spell with foe with spell allies cover hiding loosing you spell open hold with from you cover behind cover you from with hold open spell you loosing hiding cover allies spell with.
+
+Feature 5: when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when.",
+    },
+    "Current HP": {
+      "size": 31,
+      "text": "104",
+    },
+    "EQUIPMENT": {
+      "size": 9,
+      "text": "Quarterstaff, dagger, light crossbow, 20 bolts, spellbook, Bloodwell Vial +1",
+    },
+    "FEATS": {
+      "size": 9,
+      "text": "",
+    },
+    "LANGUAGES": {
+      "size": 0,
+      "text": "",
+    },
+    "PERSONALITY": {
+      "size": 9,
+      "text": "Traits: Quiet.
+Ideals: Freedom.
+Bonds: The forest.
+Flaws: Distrustful.
+Alignment: Neutral Good",
+    },
+    "SPECIES TRAITS": {
+      "size": 9,
+      "text": "",
+    },
+    "TOOL PROF": {
+      "size": 10,
+      "text": "",
+    },
+    "WEAPON PROF": {
+      "size": 10,
+      "text": "",
+    },
+  },
+  "pages": 2,
+}
+`;
+
+exports[`2024 sheet without a play style > stays the same for the caster with 8 features 1`] = `
+{
+  "boxes": {
+    "CLASS FEATURES 1": {
+      "size": 7.5,
+      "text": "Feature 1: you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then.
+
+Feature 2: and before cover toughest retreat with should the spell toughest and hiding and toughest spell the should with retreat toughest cover before and you retreat the hold the retreat you and before cover toughest retreat with should the spell toughest.
+
+Feature 3: favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind.
+
+Feature 4: hold open spell you loosing hiding cover allies spell with foe with spell allies cover hiding loosing you spell open hold with from you cover behind cover you from with hold open spell you loosing hiding cover allies spell with.",
+    },
+    "CLASS FEATURES 2": {
+      "size": 7.5,
+      "text": "Feature 5: when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when.
+
+Feature 6: from arrows each allies the you front arrows spell favored spell arrows front you the allies each arrows from then spell mark each you wounded you each mark spell then from arrows each allies the you front arrows spell favored.
+
+Feature 7: with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you.
+
+Feature 8: while fight hold toughest should then while before spell before while then should toughest hold fight while hiding retreat before the fight should you should fight the before retreat hiding while fight hold toughest should then while before spell before.",
+    },
+    "Current HP": {
+      "size": 31,
+      "text": "104",
+    },
+    "EQUIPMENT": {
+      "size": 9,
+      "text": "Quarterstaff, dagger, light crossbow, 20 bolts, spellbook, Bloodwell Vial +1",
+    },
+    "FEATS": {
+      "size": 9,
+      "text": "",
+    },
+    "LANGUAGES": {
+      "size": 0,
+      "text": "",
+    },
+    "PERSONALITY": {
+      "size": 9,
+      "text": "Traits: Quiet.
+Ideals: Freedom.
+Bonds: The forest.
+Flaws: Distrustful.
+Alignment: Neutral Good",
+    },
+    "SPECIES TRAITS": {
+      "size": 9,
+      "text": "",
+    },
+    "TOOL PROF": {
+      "size": 10,
+      "text": "",
+    },
+    "WEAPON PROF": {
+      "size": 10,
+      "text": "",
+    },
+  },
+  "pages": 2,
+}
+`;
+
+exports[`2024 sheet without a play style > stays the same for the caster with 12 features 1`] = `
+{
+  "boxes": {
+    "CLASS FEATURES 1": {
+      "size": 6,
+      "text": "Feature 1: you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then.
+
+Feature 2: and before cover toughest retreat with should the spell toughest and hiding and toughest spell the should with retreat toughest cover before and you retreat the hold the retreat you and before cover toughest retreat with should the spell toughest.
+
+Feature 3: favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind.
+
+Feature 4: hold open spell you loosing hiding cover allies spell with foe with spell allies cover hiding loosing you spell open hold with from you cover behind cover you from with hold open spell you loosing hiding cover allies spell with.
+
+Feature 5: when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when.
+
+Feature 6: from arrows each allies the you front arrows spell favored spell arrows front you the allies each arrows from then spell mark each you wounded you each mark spell then from arrows each allies the you front arrows spell favored.",
+    },
+    "CLASS FEATURES 2": {
+      "size": 6,
+      "text": "Feature 7: with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you.
+
+Feature 8: while fight hold toughest should then while before spell before while then should toughest hold fight while hiding retreat before the fight should you should fight the before retreat hiding while fight hold toughest should then while before spell before.
+
+Feature 9: behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open.
+
+Feature 10: each allies the you front arrows spell favored spell arrows front you the allies each arrows from then spell mark each you wounded you each mark spell then from arrows each allies the you front arrows spell favored spell arrows.
+
+Feature 11: toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight.
+
+Feature 12: loosing hiding cover allies spell with foe with spell allies cover hiding loosing you spell open hold with from you cover behind cover you from with hold open spell you loosing hiding cover allies spell with foe with spell allies.",
+    },
+    "Current HP": {
+      "size": 31,
+      "text": "104",
+    },
+    "EQUIPMENT": {
+      "size": 9,
+      "text": "Quarterstaff, dagger, light crossbow, 20 bolts, spellbook, Bloodwell Vial +1",
+    },
+    "FEATS": {
+      "size": 9,
+      "text": "",
+    },
+    "LANGUAGES": {
+      "size": 0,
+      "text": "",
+    },
+    "PERSONALITY": {
+      "size": 9,
+      "text": "Traits: Quiet.
+Ideals: Freedom.
+Bonds: The forest.
+Flaws: Distrustful.
+Alignment: Neutral Good",
+    },
+    "SPECIES TRAITS": {
+      "size": 9,
+      "text": "",
+    },
+    "TOOL PROF": {
+      "size": 10,
+      "text": "",
+    },
+    "WEAPON PROF": {
+      "size": 10,
+      "text": "",
+    },
+  },
+  "pages": 2,
+}
+`;
+
+exports[`2024 sheet without a play style > stays the same for the caster with 16 features 1`] = `
+{
+  "boxes": {
+    "CLASS FEATURES 1": {
+      "size": 6,
+      "text": "Feature 1: you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then.
+
+Feature 2: and before cover toughest retreat with should the spell toughest and hiding and toughest spell the should with retreat toughest cover before and you retreat the hold the retreat you and before cover toughest retreat with should the spell toughest.
+
+Feature 3: favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind.
+
+Feature 4: hold open spell you loosing hiding cover allies spell with foe with spell allies cover hiding loosing you spell open hold with from you cover behind cover you from with hold open spell you loosing hiding cover allies spell with.
+
+Feature 5: when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when.
+
+Feature 6: from arrows each allies the you front arrows spell favored spell arrows front you the allies each arrows from then spell mark each you wounded you each mark spell then from arrows each allies the you front arrows spell favored.",
+    },
+    "CLASS FEATURES 2": {
+      "size": 6,
+      "text": "Feature 7: with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you.
+
+Feature 8: while fight hold toughest should then while before spell before while then should toughest hold fight while hiding retreat before the fight should you should fight the before retreat hiding while fight hold toughest should then while before spell before.
+
+Feature 9: behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open.
+
+Feature 10: each allies the you front arrows spell favored spell arrows front you the allies each arrows from then spell mark each you wounded you each mark spell then from arrows each allies the you front arrows spell favored spell arrows.
+
+Feature 11: toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight.
+
+Feature 12: loosing hiding cover allies spell with foe with spell allies cover hiding loosing you spell open hold with from you cover behind cover you from with hold open spell you loosing hiding cover allies spell with foe with spell allies.…",
+    },
+    "Current HP": {
+      "size": 31,
+      "text": "104",
+    },
+    "EQUIPMENT": {
+      "size": 9,
+      "text": "Quarterstaff, dagger, light crossbow, 20 bolts, spellbook, Bloodwell Vial +1",
+    },
+    "FEATS": {
+      "size": 9,
+      "text": "",
+    },
+    "LANGUAGES": {
+      "size": 0,
+      "text": "",
+    },
+    "PERSONALITY": {
+      "size": 9,
+      "text": "Traits: Quiet.
+Ideals: Freedom.
+Bonds: The forest.
+Flaws: Distrustful.
+Alignment: Neutral Good",
+    },
+    "SPECIES TRAITS": {
+      "size": 9,
+      "text": "",
+    },
+    "TOOL PROF": {
+      "size": 10,
+      "text": "",
+    },
+    "WEAPON PROF": {
+      "size": 10,
+      "text": "",
+    },
+  },
+  "pages": 2,
+}
+`;
+
+exports[`2024 sheet without a play style > stays the same for the caster with 20 features 1`] = `
+{
+  "boxes": {
+    "CLASS FEATURES 1": {
+      "size": 6,
+      "text": "Feature 1: you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then.
+
+Feature 2: and before cover toughest retreat with should the spell toughest and hiding and toughest spell the should with retreat toughest cover before and you retreat the hold the retreat you and before cover toughest retreat with should the spell toughest.
+
+Feature 3: favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind.
+
+Feature 4: hold open spell you loosing hiding cover allies spell with foe with spell allies cover hiding loosing you spell open hold with from you cover behind cover you from with hold open spell you loosing hiding cover allies spell with.
+
+Feature 5: when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when.
+
+Feature 6: from arrows each allies the you front arrows spell favored spell arrows front you the allies each arrows from then spell mark each you wounded you each mark spell then from arrows each allies the you front arrows spell favored.",
+    },
+    "CLASS FEATURES 2": {
+      "size": 6,
+      "text": "Feature 7: with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you.
+
+Feature 8: while fight hold toughest should then while before spell before while then should toughest hold fight while hiding retreat before the fight should you should fight the before retreat hiding while fight hold toughest should then while before spell before.
+
+Feature 9: behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open.
+
+Feature 10: each allies the you front arrows spell favored spell arrows front you the allies each arrows from then spell mark each you wounded you each mark spell then from arrows each allies the you front arrows spell favored spell arrows.
+
+Feature 11: toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight.
+
+Feature 12: loosing hiding cover allies spell with foe with spell allies cover hiding loosing you spell open hold with from you cover behind cover you from with hold open spell you loosing hiding cover allies spell with foe with spell allies.…",
+    },
+    "Current HP": {
+      "size": 31,
+      "text": "104",
+    },
+    "EQUIPMENT": {
+      "size": 9,
+      "text": "Quarterstaff, dagger, light crossbow, 20 bolts, spellbook, Bloodwell Vial +1",
+    },
+    "FEATS": {
+      "size": 9,
+      "text": "",
+    },
+    "LANGUAGES": {
+      "size": 0,
+      "text": "",
+    },
+    "PERSONALITY": {
+      "size": 9,
+      "text": "Traits: Quiet.
+Ideals: Freedom.
+Bonds: The forest.
+Flaws: Distrustful.
+Alignment: Neutral Good",
+    },
+    "SPECIES TRAITS": {
+      "size": 9,
+      "text": "",
+    },
+    "TOOL PROF": {
+      "size": 10,
+      "text": "",
+    },
+    "WEAPON PROF": {
+      "size": 10,
+      "text": "",
+    },
+  },
+  "pages": 2,
+}
+`;
+
+exports[`2024 sheet without a play style > stays the same for the caster with 30 features 1`] = `
+{
+  "boxes": {
+    "CLASS FEATURES 1": {
+      "size": 6,
+      "text": "Feature 1: you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then.
+
+Feature 2: and before cover toughest retreat with should the spell toughest and hiding and toughest spell the should with retreat toughest cover before and you retreat the hold the retreat you and before cover toughest retreat with should the spell toughest.
+
+Feature 3: favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind.
+
+Feature 4: hold open spell you loosing hiding cover allies spell with foe with spell allies cover hiding loosing you spell open hold with from you cover behind cover you from with hold open spell you loosing hiding cover allies spell with.
+
+Feature 5: when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when.
+
+Feature 6: from arrows each allies the you front arrows spell favored spell arrows front you the allies each arrows from then spell mark each you wounded you each mark spell then from arrows each allies the you front arrows spell favored.",
+    },
+    "CLASS FEATURES 2": {
+      "size": 6,
+      "text": "Feature 7: with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you.
+
+Feature 8: while fight hold toughest should then while before spell before while then should toughest hold fight while hiding retreat before the fight should you should fight the before retreat hiding while fight hold toughest should then while before spell before.
+
+Feature 9: behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open.
+
+Feature 10: each allies the you front arrows spell favored spell arrows front you the allies each arrows from then spell mark each you wounded you each mark spell then from arrows each allies the you front arrows spell favored spell arrows.
+
+Feature 11: toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight.
+
+Feature 12: loosing hiding cover allies spell with foe with spell allies cover hiding loosing you spell open hold with from you cover behind cover you from with hold open spell you loosing hiding cover allies spell with foe with spell allies.…",
+    },
+    "Current HP": {
+      "size": 31,
+      "text": "104",
+    },
+    "EQUIPMENT": {
+      "size": 9,
+      "text": "Quarterstaff, dagger, light crossbow, 20 bolts, spellbook, Bloodwell Vial +1",
+    },
+    "FEATS": {
+      "size": 9,
+      "text": "",
+    },
+    "LANGUAGES": {
+      "size": 0,
+      "text": "",
+    },
+    "PERSONALITY": {
+      "size": 9,
+      "text": "Traits: Quiet.
+Ideals: Freedom.
+Bonds: The forest.
+Flaws: Distrustful.
+Alignment: Neutral Good",
+    },
+    "SPECIES TRAITS": {
+      "size": 9,
+      "text": "",
+    },
+    "TOOL PROF": {
+      "size": 10,
+      "text": "",
+    },
+    "WEAPON PROF": {
+      "size": 10,
+      "text": "",
+    },
+  },
+  "pages": 2,
+}
+`;
+
+exports[`2024 sheet without a play style > stays the same for the caster with a very long word 1`] = `
+{
+  "boxes": {
+    "CLASS FEATURES 1": {
+      "size": 7,
+      "text": "Feature 1: you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then.
+
+Feature 2: and before cover toughest retreat with should the spell toughest and hiding and toughest spell the should with retreat toughest cover before and you retreat the hold the retreat you and before cover toughest retreat with should the spell toughest.
+
+Feature 3: favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind.
+
+Feature 4: hold open spell you loosing hiding cover allies spell with foe with spell allies cover hiding loosing you spell open hold with from you cover behind cover you from with hold open spell you loosing hiding cover allies spell with. https://example.com/https://example.com/https://example.com/https://example.com/ and more after it.",
+    },
+    "CLASS FEATURES 2": {
+      "size": 7,
+      "text": "Feature 5: when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when.
+
+Feature 6: from arrows each allies the you front arrows spell favored spell arrows front you the allies each arrows from then spell mark each you wounded you each mark spell then from arrows each allies the you front arrows spell favored.
+
+Feature 7: with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you.
+
+Feature 8: while fight hold toughest should then while before spell before while then should toughest hold fight while hiding retreat before the fight should you should fight the before retreat hiding while fight hold toughest should then while before spell before.",
+    },
+    "Current HP": {
+      "size": 31,
+      "text": "104",
+    },
+    "EQUIPMENT": {
+      "size": 9,
+      "text": "Quarterstaff, dagger, light crossbow, 20 bolts, spellbook, Bloodwell Vial +1",
+    },
+    "FEATS": {
+      "size": 9,
+      "text": "",
+    },
+    "LANGUAGES": {
+      "size": 0,
+      "text": "",
+    },
+    "PERSONALITY": {
+      "size": 9,
+      "text": "Traits: Quiet.
+Ideals: Freedom.
+Bonds: The forest.
+Flaws: Distrustful.
+Alignment: Neutral Good",
+    },
+    "SPECIES TRAITS": {
+      "size": 9,
+      "text": "",
+    },
+    "TOOL PROF": {
+      "size": 10,
+      "text": "",
+    },
+    "WEAPON PROF": {
+      "size": 10,
+      "text": "",
+    },
+  },
+  "pages": 2,
+}
+`;
+
+exports[`2024 sheet without a play style > stays the same for the ranger 1`] = `
+{
+  "boxes": {
+    "CLASS FEATURES 1": {
+      "size": 9,
+      "text": "Favored Enemy: Beasts.",
+    },
+    "CLASS FEATURES 2": {
+      "size": 10,
+      "text": "",
+    },
+    "Current HP": {
+      "size": 39,
+      "text": "28",
+    },
+    "EQUIPMENT": {
+      "size": 9,
+      "text": "Longbow, 20 arrows",
+    },
+    "FEATS": {
+      "size": 9,
+      "text": "",
+    },
+    "LANGUAGES": {
+      "size": 0,
+      "text": "",
+    },
+    "PERSONALITY": {
+      "size": 9,
+      "text": "Traits: Quiet.
+Ideals: Freedom.
+Bonds: The forest.
+Flaws: Distrustful.
+Alignment: Neutral Good",
+    },
+    "SPECIES TRAITS": {
+      "size": 9,
+      "text": "",
+    },
+    "TOOL PROF": {
+      "size": 10,
+      "text": "",
+    },
+    "WEAPON PROF": {
+      "size": 10,
+      "text": "",
+    },
+  },
+  "pages": 2,
+}
+`;
+
+exports[`original sheet without a play style > stays the same for the caster with 0 features 1`] = `
+{
+  "boxes": {
+    "Allies": {
+      "size": 193,
+      "text": "",
+    },
+    "AttacksSpellcasting": {
+      "size": 9,
+      "text": "Eldritch Blast: +11 1d10 force
+Toll the Dead: DC 19 1d8 necrotic",
+    },
+    "Backstory": {
+      "size": 329,
+      "text": "",
+    },
+    "Bonds": {
+      "size": 9,
+      "text": "The forest.",
+    },
+    "Equipment": {
+      "size": 9,
+      "text": "Quarterstaff, dagger, light crossbow, 20 bolts, spellbook, Bloodwell Vial +1",
+    },
+    "Feat+Traits": {
+      "size": 180,
+      "text": "",
+    },
+    "Features and Traits": {
+      "size": 9,
+      "text": "",
+    },
+    "Flaws": {
+      "size": 9,
+      "text": "Distrustful.",
+    },
+    "Ideals": {
+      "size": 9,
+      "text": "Freedom.",
+    },
+    "PersonalityTraits ": {
+      "size": 9,
+      "text": "Quiet.",
+    },
+    "ProficienciesLang": {
+      "size": 114,
+      "text": "",
+    },
+    "Treasure": {
+      "size": 133,
+      "text": "",
+    },
+  },
+  "pages": 3,
+}
+`;
+
+exports[`original sheet without a play style > stays the same for the caster with 5 features 1`] = `
+{
+  "boxes": {
+    "Allies": {
+      "size": 193,
+      "text": "",
+    },
+    "AttacksSpellcasting": {
+      "size": 9,
+      "text": "Eldritch Blast: +11 1d10 force
+Toll the Dead: DC 19 1d8 necrotic",
+    },
+    "Backstory": {
+      "size": 329,
+      "text": "",
+    },
+    "Bonds": {
+      "size": 9,
+      "text": "The forest.",
+    },
+    "Equipment": {
+      "size": 9,
+      "text": "Quarterstaff, dagger, light crossbow, 20 bolts, spellbook, Bloodwell Vial +1",
+    },
+    "Feat+Traits": {
+      "size": 180,
+      "text": "",
+    },
+    "Features and Traits": {
+      "size": 8.5,
+      "text": "Feature 1: you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then.
+
+Feature 2: and before cover toughest retreat with should the spell toughest and hiding and toughest spell the should with retreat toughest cover before and you retreat the hold the retreat you and before cover toughest retreat with should the spell toughest.
+
+Feature 3: favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind.
+
+Feature 4: hold open spell you loosing hiding cover allies spell with foe with spell allies cover hiding loosing you spell open hold with from you cover behind cover you from with hold open spell you loosing hiding cover allies spell with.
+
+Feature 5: when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when.",
+    },
+    "Flaws": {
+      "size": 9,
+      "text": "Distrustful.",
+    },
+    "Ideals": {
+      "size": 9,
+      "text": "Freedom.",
+    },
+    "PersonalityTraits ": {
+      "size": 9,
+      "text": "Quiet.",
+    },
+    "ProficienciesLang": {
+      "size": 114,
+      "text": "",
+    },
+    "Treasure": {
+      "size": 133,
+      "text": "",
+    },
+  },
+  "pages": 3,
+}
+`;
+
+exports[`original sheet without a play style > stays the same for the caster with 8 features 1`] = `
+{
+  "boxes": {
+    "Allies": {
+      "size": 193,
+      "text": "",
+    },
+    "AttacksSpellcasting": {
+      "size": 9,
+      "text": "Eldritch Blast: +11 1d10 force
+Toll the Dead: DC 19 1d8 necrotic",
+    },
+    "Backstory": {
+      "size": 329,
+      "text": "",
+    },
+    "Bonds": {
+      "size": 9,
+      "text": "The forest.",
+    },
+    "Equipment": {
+      "size": 9,
+      "text": "Quarterstaff, dagger, light crossbow, 20 bolts, spellbook, Bloodwell Vial +1",
+    },
+    "Feat+Traits": {
+      "size": 9,
+      "text": "Feature 5: when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when.
+
+Feature 6: from arrows each allies the you front arrows spell favored spell arrows front you the allies each arrows from then spell mark each you wounded you each mark spell then from arrows each allies the you front arrows spell favored.
+
+Feature 7: with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you.
+
+Feature 8: while fight hold toughest should then while before spell before while then should toughest hold fight while hiding retreat before the fight should you should fight the before retreat hiding while fight hold toughest should then while before spell before.",
+    },
+    "Features and Traits": {
+      "size": 9,
+      "text": "Feature 1: you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then.
+
+Feature 2: and before cover toughest retreat with should the spell toughest and hiding and toughest spell the should with retreat toughest cover before and you retreat the hold the retreat you and before cover toughest retreat with should the spell toughest.
+
+Feature 3: favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind.
+
+Feature 4: hold open spell you loosing hiding cover allies spell with foe with spell allies cover hiding loosing you spell open hold with from you cover behind cover you from with hold open spell you loosing hiding cover allies spell with.",
+    },
+    "Flaws": {
+      "size": 9,
+      "text": "Distrustful.",
+    },
+    "Ideals": {
+      "size": 9,
+      "text": "Freedom.",
+    },
+    "PersonalityTraits ": {
+      "size": 9,
+      "text": "Quiet.",
+    },
+    "ProficienciesLang": {
+      "size": 114,
+      "text": "",
+    },
+    "Treasure": {
+      "size": 133,
+      "text": "",
+    },
+  },
+  "pages": 3,
+}
+`;
+
+exports[`original sheet without a play style > stays the same for the caster with 12 features 1`] = `
+{
+  "boxes": {
+    "Allies": {
+      "size": 193,
+      "text": "",
+    },
+    "AttacksSpellcasting": {
+      "size": 9,
+      "text": "Eldritch Blast: +11 1d10 force
+Toll the Dead: DC 19 1d8 necrotic",
+    },
+    "Backstory": {
+      "size": 329,
+      "text": "",
+    },
+    "Bonds": {
+      "size": 9,
+      "text": "The forest.",
+    },
+    "Equipment": {
+      "size": 9,
+      "text": "Quarterstaff, dagger, light crossbow, 20 bolts, spellbook, Bloodwell Vial +1",
+    },
+    "Feat+Traits": {
+      "size": 7.5,
+      "text": "Feature 7: with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you.
+
+Feature 8: while fight hold toughest should then while before spell before while then should toughest hold fight while hiding retreat before the fight should you should fight the before retreat hiding while fight hold toughest should then while before spell before.
+
+Feature 9: behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open.
+
+Feature 10: each allies the you front arrows spell favored spell arrows front you the allies each arrows from then spell mark each you wounded you each mark spell then from arrows each allies the you front arrows spell favored spell arrows.
+
+Feature 11: toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight.
+
+Feature 12: loosing hiding cover allies spell with foe with spell allies cover hiding loosing you spell open hold with from you cover behind cover you from with hold open spell you loosing hiding cover allies spell with foe with spell allies.",
+    },
+    "Features and Traits": {
+      "size": 7.5,
+      "text": "Feature 1: you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then.
+
+Feature 2: and before cover toughest retreat with should the spell toughest and hiding and toughest spell the should with retreat toughest cover before and you retreat the hold the retreat you and before cover toughest retreat with should the spell toughest.
+
+Feature 3: favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind.
+
+Feature 4: hold open spell you loosing hiding cover allies spell with foe with spell allies cover hiding loosing you spell open hold with from you cover behind cover you from with hold open spell you loosing hiding cover allies spell with.
+
+Feature 5: when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when.
+
+Feature 6: from arrows each allies the you front arrows spell favored spell arrows front you the allies each arrows from then spell mark each you wounded you each mark spell then from arrows each allies the you front arrows spell favored.",
+    },
+    "Flaws": {
+      "size": 9,
+      "text": "Distrustful.",
+    },
+    "Ideals": {
+      "size": 9,
+      "text": "Freedom.",
+    },
+    "PersonalityTraits ": {
+      "size": 9,
+      "text": "Quiet.",
+    },
+    "ProficienciesLang": {
+      "size": 114,
+      "text": "",
+    },
+    "Treasure": {
+      "size": 133,
+      "text": "",
+    },
+  },
+  "pages": 3,
+}
+`;
+
+exports[`original sheet without a play style > stays the same for the caster with 16 features 1`] = `
+{
+  "boxes": {
+    "Allies": {
+      "size": 193,
+      "text": "",
+    },
+    "AttacksSpellcasting": {
+      "size": 9,
+      "text": "Eldritch Blast: +11 1d10 force
+Toll the Dead: DC 19 1d8 necrotic",
+    },
+    "Backstory": {
+      "size": 329,
+      "text": "",
+    },
+    "Bonds": {
+      "size": 9,
+      "text": "The forest.",
+    },
+    "Equipment": {
+      "size": 9,
+      "text": "Quarterstaff, dagger, light crossbow, 20 bolts, spellbook, Bloodwell Vial +1",
+    },
+    "Feat+Traits": {
+      "size": 6.5,
+      "text": "Feature 9: behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open.
+
+Feature 10: each allies the you front arrows spell favored spell arrows front you the allies each arrows from then spell mark each you wounded you each mark spell then from arrows each allies the you front arrows spell favored spell arrows.
+
+Feature 11: toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight.
+
+Feature 12: loosing hiding cover allies spell with foe with spell allies cover hiding loosing you spell open hold with from you cover behind cover you from with hold open spell you loosing hiding cover allies spell with foe with spell allies.
+
+Feature 13: then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind then then behind you hiding.
+
+Feature 14: should the spell toughest and hiding and toughest spell the should with retreat toughest cover before and you retreat the hold the retreat you and before cover toughest retreat with should the spell toughest and hiding and toughest spell the.
+
+Feature 15: mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark.
+
+Feature 16: spell mark each you wounded you each mark spell then from arrows each allies the you front arrows spell favored spell arrows front you the allies each arrows from then spell mark each you wounded you each mark spell then.",
+    },
+    "Features and Traits": {
+      "size": 6.5,
+      "text": "Feature 1: you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then.
+
+Feature 2: and before cover toughest retreat with should the spell toughest and hiding and toughest spell the should with retreat toughest cover before and you retreat the hold the retreat you and before cover toughest retreat with should the spell toughest.
+
+Feature 3: favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind.
+
+Feature 4: hold open spell you loosing hiding cover allies spell with foe with spell allies cover hiding loosing you spell open hold with from you cover behind cover you from with hold open spell you loosing hiding cover allies spell with.
+
+Feature 5: when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when.
+
+Feature 6: from arrows each allies the you front arrows spell favored spell arrows front you the allies each arrows from then spell mark each you wounded you each mark spell then from arrows each allies the you front arrows spell favored.
+
+Feature 7: with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you.
+
+Feature 8: while fight hold toughest should then while before spell before while then should toughest hold fight while hiding retreat before the fight should you should fight the before retreat hiding while fight hold toughest should then while before spell before.",
+    },
+    "Flaws": {
+      "size": 9,
+      "text": "Distrustful.",
+    },
+    "Ideals": {
+      "size": 9,
+      "text": "Freedom.",
+    },
+    "PersonalityTraits ": {
+      "size": 9,
+      "text": "Quiet.",
+    },
+    "ProficienciesLang": {
+      "size": 114,
+      "text": "",
+    },
+    "Treasure": {
+      "size": 133,
+      "text": "",
+    },
+  },
+  "pages": 3,
+}
+`;
+
+exports[`original sheet without a play style > stays the same for the caster with 20 features 1`] = `
+{
+  "boxes": {
+    "Allies": {
+      "size": 193,
+      "text": "",
+    },
+    "AttacksSpellcasting": {
+      "size": 9,
+      "text": "Eldritch Blast: +11 1d10 force
+Toll the Dead: DC 19 1d8 necrotic",
+    },
+    "Backstory": {
+      "size": 329,
+      "text": "",
+    },
+    "Bonds": {
+      "size": 9,
+      "text": "The forest.",
+    },
+    "Equipment": {
+      "size": 9,
+      "text": "Quarterstaff, dagger, light crossbow, 20 bolts, spellbook, Bloodwell Vial +1",
+    },
+    "Feat+Traits": {
+      "size": 6,
+      "text": "Feature 11: toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight.
+
+Feature 12: loosing hiding cover allies spell with foe with spell allies cover hiding loosing you spell open hold with from you cover behind cover you from with hold open spell you loosing hiding cover allies spell with foe with spell allies.
+
+Feature 13: then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind then then behind you hiding.
+
+Feature 14: should the spell toughest and hiding and toughest spell the should with retreat toughest cover before and you retreat the hold the retreat you and before cover toughest retreat with should the spell toughest and hiding and toughest spell the.
+
+Feature 15: mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark.
+
+Feature 16: spell mark each you wounded you each mark spell then from arrows each allies the you front arrows spell favored spell arrows front you the allies each arrows from then spell mark each you wounded you each mark spell then.
+
+Feature 17: the before with toughest toughest with before the you toughest the hiding the toughest you the before with toughest toughest with before the you toughest the hiding the toughest you the before with toughest toughest with before the you toughest.
+
+Feature 18: wounded then hold allies hold then wounded hiding spell behind the then foe you hold favored the hiding from hiding the favored hold you foe then the behind spell hiding wounded then hold allies hold then wounded hiding spell behind.
+
+Feature 19: hiding open you you open hiding with allies you with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open hiding with allies you with.
+
+Feature 20: your toughest the toughest your arrows retreat fight spell when your you while toughest each when retreat then retreat when each toughest while you your when spell fight retreat arrows your toughest the toughest your arrows retreat fight spell when.",
+    },
+    "Features and Traits": {
+      "size": 6,
+      "text": "Feature 1: you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then.
+
+Feature 2: and before cover toughest retreat with should the spell toughest and hiding and toughest spell the should with retreat toughest cover before and you retreat the hold the retreat you and before cover toughest retreat with should the spell toughest.
+
+Feature 3: favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind.
+
+Feature 4: hold open spell you loosing hiding cover allies spell with foe with spell allies cover hiding loosing you spell open hold with from you cover behind cover you from with hold open spell you loosing hiding cover allies spell with.
+
+Feature 5: when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when.
+
+Feature 6: from arrows each allies the you front arrows spell favored spell arrows front you the allies each arrows from then spell mark each you wounded you each mark spell then from arrows each allies the you front arrows spell favored.
+
+Feature 7: with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you.
+
+Feature 8: while fight hold toughest should then while before spell before while then should toughest hold fight while hiding retreat before the fight should you should fight the before retreat hiding while fight hold toughest should then while before spell before.
+
+Feature 9: behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open.
+
+Feature 10: each allies the you front arrows spell favored spell arrows front you the allies each arrows from then spell mark each you wounded you each mark spell then from arrows each allies the you front arrows spell favored spell arrows.",
+    },
+    "Flaws": {
+      "size": 9,
+      "text": "Distrustful.",
+    },
+    "Ideals": {
+      "size": 9,
+      "text": "Freedom.",
+    },
+    "PersonalityTraits ": {
+      "size": 9,
+      "text": "Quiet.",
+    },
+    "ProficienciesLang": {
+      "size": 114,
+      "text": "",
+    },
+    "Treasure": {
+      "size": 133,
+      "text": "",
+    },
+  },
+  "pages": 3,
+}
+`;
+
+exports[`original sheet without a play style > stays the same for the caster with 30 features 1`] = `
+{
+  "boxes": {
+    "Allies": {
+      "size": 193,
+      "text": "",
+    },
+    "AttacksSpellcasting": {
+      "size": 9,
+      "text": "Eldritch Blast: +11 1d10 force
+Toll the Dead: DC 19 1d8 necrotic",
+    },
+    "Backstory": {
+      "size": 329,
+      "text": "",
+    },
+    "Bonds": {
+      "size": 9,
+      "text": "The forest.",
+    },
+    "Equipment": {
+      "size": 9,
+      "text": "Quarterstaff, dagger, light crossbow, 20 bolts, spellbook, Bloodwell Vial +1",
+    },
+    "Feat+Traits": {
+      "size": 6,
+      "text": "Feature 11: toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight.
+
+Feature 12: loosing hiding cover allies spell with foe with spell allies cover hiding loosing you spell open hold with from you cover behind cover you from with hold open spell you loosing hiding cover allies spell with foe with spell allies.
+
+Feature 13: then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind then then behind you hiding.
+
+Feature 14: should the spell toughest and hiding and toughest spell the should with retreat toughest cover before and you retreat the hold the retreat you and before cover toughest retreat with should the spell toughest and hiding and toughest spell the.
+
+Feature 15: mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark.
+
+Feature 16: spell mark each you wounded you each mark spell then from arrows each allies the you front arrows spell favored spell arrows front you the allies each arrows from then spell mark each you wounded you each mark spell then.
+
+Feature 17: the before with toughest toughest with before the you toughest the hiding the toughest you the before with toughest toughest with before the you toughest the hiding the toughest you the before with toughest toughest with before the you toughest.
+
+Feature 18: wounded then hold allies hold then wounded hiding spell behind the then foe you hold favored the hiding from hiding the favored hold you foe then the behind spell hiding wounded then hold allies hold then wounded hiding spell behind.
+
+Feature 19: hiding open you you open hiding with allies you with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open hiding with allies you with.
+
+Feature 20: your toughest the toughest your arrows retreat fight spell when your you while toughest each when retreat then retreat when each toughest while you your when spell fight retreat arrows your toughest the toughest your arrows retreat fight spell…",
+    },
+    "Features and Traits": {
+      "size": 6,
+      "text": "Feature 1: you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then.
+
+Feature 2: and before cover toughest retreat with should the spell toughest and hiding and toughest spell the should with retreat toughest cover before and you retreat the hold the retreat you and before cover toughest retreat with should the spell toughest.
+
+Feature 3: favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind.
+
+Feature 4: hold open spell you loosing hiding cover allies spell with foe with spell allies cover hiding loosing you spell open hold with from you cover behind cover you from with hold open spell you loosing hiding cover allies spell with.
+
+Feature 5: when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when.
+
+Feature 6: from arrows each allies the you front arrows spell favored spell arrows front you the allies each arrows from then spell mark each you wounded you each mark spell then from arrows each allies the you front arrows spell favored.
+
+Feature 7: with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you.
+
+Feature 8: while fight hold toughest should then while before spell before while then should toughest hold fight while hiding retreat before the fight should you should fight the before retreat hiding while fight hold toughest should then while before spell before.
+
+Feature 9: behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open.
+
+Feature 10: each allies the you front arrows spell favored spell arrows front you the allies each arrows from then spell mark each you wounded you each mark spell then from arrows each allies the you front arrows spell favored spell arrows.",
+    },
+    "Flaws": {
+      "size": 9,
+      "text": "Distrustful.",
+    },
+    "Ideals": {
+      "size": 9,
+      "text": "Freedom.",
+    },
+    "PersonalityTraits ": {
+      "size": 9,
+      "text": "Quiet.",
+    },
+    "ProficienciesLang": {
+      "size": 114,
+      "text": "",
+    },
+    "Treasure": {
+      "size": 133,
+      "text": "",
+    },
+  },
+  "pages": 3,
+}
+`;
+
+exports[`original sheet without a play style > stays the same for the caster with a very long word 1`] = `
+{
+  "boxes": {
+    "Allies": {
+      "size": 193,
+      "text": "",
+    },
+    "AttacksSpellcasting": {
+      "size": 9,
+      "text": "Eldritch Blast: +11 1d10 force
+Toll the Dead: DC 19 1d8 necrotic",
+    },
+    "Backstory": {
+      "size": 329,
+      "text": "",
+    },
+    "Bonds": {
+      "size": 9,
+      "text": "The forest.",
+    },
+    "Equipment": {
+      "size": 9,
+      "text": "Quarterstaff, dagger, light crossbow, 20 bolts, spellbook, Bloodwell Vial +1",
+    },
+    "Feat+Traits": {
+      "size": 9,
+      "text": "Feature 5: when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when when you fight toughest arrows when toughest then toughest when arrows toughest fight you when.
+
+Feature 6: from arrows each allies the you front arrows spell favored spell arrows front you the allies each arrows from then spell mark each you wounded you each mark spell then from arrows each allies the you front arrows spell favored.
+
+Feature 7: with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you open hiding with allies you with behind with you allies with hiding open you you.
+
+Feature 8: while fight hold toughest should then while before spell before while then should toughest hold fight while hiding retreat before the fight should you should fight the before retreat hiding while fight hold toughest should then while before spell before.",
+    },
+    "Features and Traits": {
+      "size": 9,
+      "text": "Feature 1: you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then allies arrows arrows allies then you mark arrows you favored you arrows mark you then.
+
+Feature 2: and before cover toughest retreat with should the spell toughest and hiding and toughest spell the should with retreat toughest cover before and you retreat the hold the retreat you and before cover toughest retreat with should the spell toughest.
+
+Feature 3: favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind then then behind you hiding favored then hiding allies hiding then favored hiding you behind.
+
+Feature 4: hold open spell you loosing hiding cover allies spell with foe with spell allies cover hiding loosing you spell open hold with from you cover behind cover you from with hold open spell you loosing hiding cover allies spell with. https://example.com/https://example.com/https://example.com/https://example.com/ and more after it.",
+    },
+    "Flaws": {
+      "size": 9,
+      "text": "Distrustful.",
+    },
+    "Ideals": {
+      "size": 9,
+      "text": "Freedom.",
+    },
+    "PersonalityTraits ": {
+      "size": 9,
+      "text": "Quiet.",
+    },
+    "ProficienciesLang": {
+      "size": 114,
+      "text": "",
+    },
+    "Treasure": {
+      "size": 133,
+      "text": "",
+    },
+  },
+  "pages": 3,
+}
+`;
+
+exports[`original sheet without a play style > stays the same for the ranger 1`] = `
+{
+  "boxes": {
+    "Allies": {
+      "size": 193,
+      "text": "",
+    },
+    "AttacksSpellcasting": {
+      "size": 9,
+      "text": "",
+    },
+    "Backstory": {
+      "size": 329,
+      "text": "",
+    },
+    "Bonds": {
+      "size": 9,
+      "text": "The forest.",
+    },
+    "Equipment": {
+      "size": 9,
+      "text": "Longbow, 20 arrows",
+    },
+    "Feat+Traits": {
+      "size": 180,
+      "text": "",
+    },
+    "Features and Traits": {
+      "size": 9,
+      "text": "Favored Enemy: Beasts.",
+    },
+    "Flaws": {
+      "size": 9,
+      "text": "Distrustful.",
+    },
+    "Ideals": {
+      "size": 9,
+      "text": "Freedom.",
+    },
+    "PersonalityTraits ": {
+      "size": 9,
+      "text": "Quiet.",
+    },
+    "ProficienciesLang": {
+      "size": 114,
+      "text": "",
+    },
+    "Treasure": {
+      "size": 133,
+      "text": "",
+    },
+  },
+  "pages": 3,
+}
+`;

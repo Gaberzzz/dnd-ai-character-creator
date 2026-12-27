@@ -1,6 +1,13 @@
 export type PdfEdition = '2024' | 'original';
 export type PdfFields = Record<string, string | boolean | undefined>;
 
+/**
+ * The play style's place in PdfFields. No template has a field with this name: the server decides
+ * where the text goes.
+ */
+export const PLAY_STYLE_FIELD = 'Play Style';
+export const MAX_PLAY_STYLE_LENGTH = 2000;
+
 /** Vercel refuses URLs over 14 KB. The field mapping caps each field, so real characters fit. */
 const MAX_LINK_LENGTH = 13_000;
 
@@ -33,4 +40,22 @@ export async function buildPdfLink(
   const link = `/api/pdf?${params}`;
   if (link.length > MAX_LINK_LENGTH) throw new Error('This character has too much text for a PDF');
   return link;
+}
+
+/**
+ * Like buildPdfLink, but leaves out the play style if the link is too long with it. That takes a
+ * browser that can't compress.
+ */
+export async function buildSheetLink(
+  edition: PdfEdition,
+  characterName: string,
+  fields: PdfFields,
+): Promise<{ link: string; playStyleLeftOut: boolean }> {
+  try {
+    return { link: await buildPdfLink(edition, characterName, fields), playStyleLeftOut: false };
+  } catch (error) {
+    if (!fields[PLAY_STYLE_FIELD]) throw error;
+    const rest = { ...fields, [PLAY_STYLE_FIELD]: undefined };
+    return { link: await buildPdfLink(edition, characterName, rest), playStyleLeftOut: true };
+  }
 }

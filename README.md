@@ -128,6 +128,12 @@ and reopens it after a reload. It keeps **one**: opening, generating or importin
 it. It stays on that device, and browsers can clear it (Safari may after about 7 days without a
 visit), so export characters you care about as JSON.
 
+### Exports
+
+- **JSON** holds the whole character, including the play style. **Import JSON** brings it all back.
+- **PDF** fills in the 2024 or the original sheet. The play style goes ahead of the features, or on
+  an extra page at the end when the features need the room.
+
 ## Character Sheet Features
 
 ### Left Sidebar
@@ -181,7 +187,6 @@ OpenRouter (Settings → Keys) so a busy day can't drain it.
 
 ## Future Enhancements
 
-- [ ] PDF export with filled character sheet
 - [ ] Multi-character management
 - [ ] Spell selection and management
 - [ ] Advanced action economy tracking

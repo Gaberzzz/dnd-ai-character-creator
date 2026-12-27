@@ -159,7 +159,7 @@ A player looking at a character presses Level Up on the sheet. The generator pag
 - The request leaves the location open. The top of the tab shown first was chosen because the advice is most useful beside the character's attacks and actions.
 - One suggestion per character is enough. Offering several to choose from is out of scope.
 - A button to generate a play style for an existing character without levelling up is out of scope.
-- Adding the play style to the PDF export is out of scope, because the official sheets have no field for it.
+- Adding the play style to the PDF export is out of scope, because the official sheets have no field for it. *(Replaced by feature 007, which adds it to both PDFs.)*
 - The one-request generation and level-up change sets from feature 004 are in place, and this feature builds on them.
 - FR-016 replaces one part of feature 003: its FR-012 kept the chosen model for the whole visit, including level-ups. The choice now returns to the free models when a level-up starts. Everything else in 003 is unchanged.
 - After a level-up ends, the model choice stays as it was for that level-up. The earlier choice is not restored.

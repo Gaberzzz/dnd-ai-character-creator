@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LoaderFunctionArgs } from 'react-router';
 import { loader } from '~/routes/api.pdf';
 import { mapCharacterToPDF, mapCharacterToPDF2024 } from '~/utils/pdfFieldMapping';
-import { buildPdfLink } from '~/utils/pdfLink';
+import { buildPdfLink, buildSheetLink, PLAY_STYLE_FIELD } from '~/utils/pdfLink';
 import { sampleCaster } from './fixtures/sampleCaster';
 import { sampleCharacter } from './fixtures/sampleCharacter';
 
@@ -74,9 +74,55 @@ describe('GET /api/pdf', () => {
       equipment: words,
       featuresAndTraits: words,
       features: [{ name: 'Feature', description: words }],
+      playStyle: words.slice(0, 2000),
     });
 
     expect((await buildPdfLink('2024', 'Long', fields)).length).toBeLessThan(13_000);
+  });
+
+  it.each([
+    ['2024', mapCharacterToPDF2024, 'CLASS FEATURES 1'],
+    ['original', mapCharacterToPDF, 'Features and Traits'],
+  ] as const)('prints the play style on the %s sheet', async (edition, mapFields, box) => {
+    const fields = mapFields({ ...sampleCharacter, playStyle: 'Hide.\nThen “shoot” Šōren 龍.' });
+    const { link, playStyleLeftOut } = await buildSheetLink(edition, 'Mira', fields);
+    const form = await readForm(await get(link));
+
+    expect(playStyleLeftOut).toBe(false);
+    expect(form.getTextField(box).getText()).toBe(
+      'Play Style: Hide.\nThen “shoot” Šoren ?.\n\nFavored Enemy: Beasts.',
+    );
+  });
+
+  describe('in a browser that cannot compress', () => {
+    const playStyle = { [PLAY_STYLE_FIELD]: 'x'.repeat(2000) };
+
+    it('leaves out only the play style when the link would be too long', async () => {
+      vi.stubGlobal('CompressionStream', undefined);
+      const fields = { Name: 'Old', EQUIPMENT: 'x'.repeat(9000) };
+
+      expect(await buildSheetLink('2024', 'Old', { ...fields, ...playStyle })).toEqual({
+        link: await buildPdfLink('2024', 'Old', fields),
+        playStyleLeftOut: true,
+      });
+    });
+
+    it('keeps the play style when there is room', async () => {
+      vi.stubGlobal('CompressionStream', undefined);
+      const fields = { Name: 'Old', ...playStyle };
+
+      expect(await buildSheetLink('2024', 'Old', fields)).toEqual({
+        link: await buildPdfLink('2024', 'Old', fields),
+        playStyleLeftOut: false,
+      });
+    });
+
+    it.each([[playStyle], [{}]])('fails when the rest is too long as well', async (extra) => {
+      vi.stubGlobal('CompressionStream', undefined);
+      const fields = { EQUIPMENT: 'x'.repeat(10_000), ...extra };
+
+      await expect(buildSheetLink('2024', 'Old', fields)).rejects.toThrow('too much text');
+    });
   });
 
   it.each(['/api/pdf', '/api/pdf?edition=2024&data=nope', '/api/pdf?edition=x&raw=e30'])(

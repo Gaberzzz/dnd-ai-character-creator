@@ -35,7 +35,7 @@ export function parseCharacter(input: unknown): ParseResult {
   if (typeof input.characterName !== 'string' || !input.characterName.trim()) {
     return { ok: false, reason: 'Invalid character data: missing characterName field' };
   }
-  const filled = {
+  const filled: Record<string, unknown> = {
     ...input,
     equipment: typeof input.equipment === 'string' ? input.equipment : '',
     skills: isObject(input.skills) ? input.skills : {},
@@ -46,6 +46,8 @@ export function parseCharacter(input: unknown): ParseResult {
     features: namedList(input.features),
     ...('classes' in input && { classes: namedList(input.classes) }),
   };
+  // Left as it is when it is good: a file must come back exactly as it was exported.
+  if (typeof filled.playStyle !== 'string' || !filled.playStyle.trim()) delete filled.playStyle;
   return { ok: true, character: migrateCharacterData(filled) };
 }
 

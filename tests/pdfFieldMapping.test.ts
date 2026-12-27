@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CharacterData } from '~/types/character';
 import { mapCharacterToPDF, mapCharacterToPDF2024 } from '~/utils/pdfFieldMapping';
+import { PLAY_STYLE_FIELD } from '~/utils/pdfLink';
 import { sampleCaster } from './fixtures/sampleCaster';
 import { sampleCharacter, withoutClasses } from './fixtures/sampleCharacter';
 
@@ -266,5 +267,40 @@ describe('both sheets', () => {
     mapCharacterToPDF(wizard);
     mapCharacterToPDF2024(wizard);
     expect(wizard).toEqual(before);
+  });
+});
+
+describe.each([
+  ['original', mapCharacterToPDF],
+  ['2024', mapCharacterToPDF2024],
+])('play style in the %s mapping', (_, mapFields) => {
+  const playStyleFor = (playStyle?: string) =>
+    mapFields({ ...sampleCharacter, playStyle })[PLAY_STYLE_FIELD];
+
+  it('is trimmed at the ends and keeps its line breaks', () => {
+    expect(playStyleFor(' \nHide.\n\nThen shoot. \n')).toBe('Hide.\n\nThen shoot.');
+  });
+
+  it('is sent whole up to 2,000 characters', () => {
+    const text = 'word '.repeat(400).slice(0, 1999) + '.';
+    expect(text).toHaveLength(2000);
+    expect(playStyleFor(text)).toBe(text);
+  });
+
+  it('is cut between words when it is longer, ending in "…"', () => {
+    const cut = playStyleFor('word '.repeat(500)) as string;
+    expect(cut).toMatch(/word…$/);
+    expect(cut.length).toBeGreaterThan(1900);
+    expect(cut.length).toBeLessThanOrEqual(2001);
+  });
+
+  it.each([[undefined], [''], ['  \n']])('is left out when it is %j', (playStyle) => {
+    expect(mapFields({ ...sampleCharacter, playStyle })).not.toHaveProperty([PLAY_STYLE_FIELD]);
+  });
+
+  it('changes no other field', () => {
+    const { [PLAY_STYLE_FIELD]: sent, ...rest } = mapFields({ ...sampleCaster, playStyle: 'Hide' });
+    expect(sent).toBe('Hide');
+    expect(rest).toEqual(mapFields({ ...sampleCaster, playStyle: undefined }));
   });
 });
