@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,6 +31,6 @@
 
 ## Notes
 
-- Two markers are open: FR-003 (phone navigation) and FR-015 (restoring the character after a reload). Both need the owner's answer before `/speckit-plan`. Other items were checked apart from these two requirements.
+- Resolved by the owner on 2026-12-27: bottom bar for phone navigation (FR-003); restore the last character on reload (FR-015, FR-020, FR-021, User Story 5).
 - "Current Experience" is an addition to the template. It records the measured baseline that SC-002 and SC-003 compare against.
 - Pixel sizes are used as measurable screen and touch sizes, not as a design.

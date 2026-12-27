@@ -87,7 +87,24 @@ A player describes a character on their phone, answers any follow-up question, a
 
 ---
 
-### User Story 5 - Edit and export on a phone (Priority: P3)
+### User Story 5 - Keep the character after a reload (Priority: P2)
+
+A player switches to another app mid-session. When they return, the phone has reloaded the page, and their character is still there with the hit points and spell slots they had.
+
+**Why this priority**: Phones often reload pages left in the background, and today that loses the whole character. The sheet is usable without this, but not safe to rely on in play.
+
+**Independent Test**: On a phone, open a character, apply damage, spend a spell slot, then reload. Confirm the sheet returns with both changes.
+
+**Acceptance Scenarios**:
+
+1. **Given** a character with changed hit points and spell slots, **When** the page reloads, **Then** the sheet reopens with those values.
+2. **Given** edits that haven't been saved, **When** the page reloads, **Then** the character returns as it was before those edits, with changes made in play kept.
+3. **Given** the player went back to the generator, **When** they want their last character again, **Then** they can reopen it from there.
+4. **Given** a restored character, **When** the player generates or imports another, **Then** the new one becomes the character that is restored.
+
+---
+
+### User Story 6 - Edit and export on a phone (Priority: P3)
 
 A player edits any part of the sheet and exports it from a phone. Occasional actions (edit, export, import, choice of PDF edition) no longer compete for space with what is needed in play.
 
@@ -109,6 +126,8 @@ A player edits any part of the sheet and exports it from a phone. Occasional act
 - When the phone is rotated, the player keeps their section, unsaved edits and typed text.
 - When the player has enlarged their text to 200%, content wraps instead of overlapping.
 - When two rolls happen in quick succession, the newer result is shown and both are in the history.
+- If the app is open in two tabs, the character changed most recently is the one restored.
+- When the device blocks or clears stored data, the app opens on the generator page as it does today.
 - Fixed controls don't cover content or sit under the phone's notch or home indicator.
 - Tablets get a layout that fits their width, not the overflowing desktop one.
 - A laptop with a touch screen shows roll controls without needing a mouse.
@@ -121,7 +140,7 @@ A player edits any part of the sheet and exports it from a phone. Occasional act
 
 - **FR-001**: Every page a player uses MUST fit screens from 320 pixels wide upward with no sideways page scrolling.
 - **FR-002**: On phones, the sheet MUST present its content in a single column, divided into sections: abilities, saves and skills; actions; spells; inventory; features; background; and roll history.
-- **FR-003**: On phones, players MUST be able to move between sections by [NEEDS CLARIFICATION: which navigation pattern - bottom bar, one long page with jump links, or a scrolling tab strip at the top?]
+- **FR-003**: On phones, players MUST be able to move between sections with a bar fixed to the bottom of the screen, holding Stats, Actions, Spells, Rolls and More. Stats holds abilities, saves and skills; Rolls holds the roll history; More leads to Inventory, Features and Background. The bar MUST show which section is open.
 - **FR-004**: On phones, current and maximum hit points and armor class MUST stay visible while the player scrolls or changes section.
 - **FR-005**: On tablets, the sheet MUST use the available width without clipping or overlapping content.
 - **FR-006**: On desktop screens, the sheet MUST keep its current arrangement of sections.
@@ -139,7 +158,10 @@ A player edits any part of the sheet and exports it from a phone. Occasional act
 - **FR-012**: On phones and tablets, each roll MUST show its name, total and breakdown over the current section. The result MUST be dismissible and MUST NOT block further rolls.
 - **FR-013**: Players MUST be able to apply damage, healing and temporary hit points from any section on a phone.
 - **FR-014**: Long rest and clearing the roll history MUST ask for confirmation.
-- **FR-015**: If the page is reloaded or the phone closes it in the background, the character MUST [NEEDS CLARIFICATION: be restored with its latest changes, or stay lost as it is today?]
+- **FR-015**: If the page is reloaded or the phone closes it in the background, the last open character MUST be restored on that device with its latest saved state, including hit points, temporary hit points, hit dice, spell slots and other tracked resources. This applies on every screen size.
+
+- **FR-020**: Only the last open character is kept. Opening, generating or importing another MUST replace it, and going back to the generator MUST NOT erase it: the player MUST be able to reopen it from there.
+- **FR-021**: If the stored character can't be read or can't be stored, the app MUST still open and work as it does today, and MUST tell the player.
 
 **Editing and other actions**
 
@@ -164,6 +186,7 @@ A player edits any part of the sheet and exports it from a phone. Occasional act
 - **SC-005**: From any section on a phone, a player can apply damage in at most 3 taps, plus typing the amount.
 - **SC-006**: In a trial with 5 players using their own phones, at least 4 find their armor class, roll an attack and apply damage without help.
 - **SC-007**: Every task that can be completed on desktop can be completed on a phone.
+- **SC-008**: In 20 reloads made at least 1 second after a change in play, the character is restored with that change all 20 times.
 
 ## Assumptions
 
@@ -172,6 +195,8 @@ A player edits any part of the sheet and exports it from a phone. Occasional act
 - Current versions of Safari on iPhone and Chrome on Android are supported.
 - The dark orange-and-gray look stays. This is a layout and interaction change, not a rebrand.
 - It remains a website. A store app, installing to the home screen and offline use are out of scope.
+- A list of several saved characters is out of scope. Players keep others by exporting them.
+- The roll history is not restored after a reload. The character is stored only on the player's device.
 - Accounts and syncing between devices are out of scope.
 - The Owlbear Rodeo extension and the internal form-field extractor page are out of scope.
 - Shared rolls keep working as they do today.
