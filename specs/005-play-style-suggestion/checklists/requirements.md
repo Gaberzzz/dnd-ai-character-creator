@@ -35,3 +35,4 @@
 - Placement on the sheet, the 120-word limit and leaving out the PDF export were settled by assumption. Revisit them in `/speckit-clarify` if needed.
 - "AI" and "AI request" describe the product's visible behavior, as in feature 004, not a design choice.
 - 2026-12-27: Story 4 (Level Up button, free models by default) was added at the user's request. The checklist was reviewed again and all items still pass.
+- 2026-12-27: FR-003, FR-018 and the edge cases were updated after `/speckit-analyze`. All items still pass.

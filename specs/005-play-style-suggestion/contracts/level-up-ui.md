@@ -22,7 +22,9 @@
 | Submit, succeeds | The levelled-up sheet opens, and the request text and level-up state are cleared |
 | Submit, fails | The error shows, the page stays in level-up mode, and the character is unchanged |
 | Cancel | The sheet reopens with the character as it was when Level Up was pressed, and the request text and level-up state are cleared |
-| Cancel while a request is running | Disabled |
+| Cancel while a request is running | Same as Cancel. The request is stopped, no error shows, and a late reply is ignored. |
 | Try again after a failure | Sends the request as a new conversation, without earlier questions or answers |
 | Import a file | The level-up ends and the imported character opens |
-| Import while a request is running | Disabled, for new characters too |
+| Import a valid file while a request is running | The request is stopped, no error shows, and a late reply is ignored. The imported character opens. This applies to new characters too. |
+
+Stopping a request ends it in the browser. The AI provider may still finish it and charge for it if the paid model was chosen.

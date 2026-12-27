@@ -71,6 +71,7 @@ Write these first and confirm they fail.
 - [ ] T009 [P] [US1] In `completeDraft` in app/utils/characterDraft.ts, set `playStyle` from `toPlayStyle(draft.playStyle)` only when it is non-empty. Otherwise leave the property off the character. Depends on T003.
 - [ ] T010 [P] [US1] Create app/components/character-sheet/PlayStyleSection.tsx, following contracts/sheet-ui.md. Props: `playStyle?: string`, `isEditing: boolean`, `onChange: (value: string) => void`. For now, build the view state:
   - return `null` when the trimmed text is empty;
+  - leave `isEditing` and `onChange` out of the destructured props until T027 uses them, or lint fails;
   - otherwise show an `h3` "Play Style" with the class `text-lg font-bold ${headingText}`, then the text with `bodyText` and `whitespace-pre-line`.
 - [ ] T011 [US1] Render `<PlayStyleSection>` as the first child of the outer `div` in app/components/character-sheet/ActionsTab.tsx, with `onChange={(v) => handleCharacterChange('playStyle', v)}`. Depends on T002 and T010.
 
@@ -98,11 +99,12 @@ Write these first and confirm they fail.
 - [ ] T014 [P] [US2] Extend the level-up tests in tests/api.character.test.ts. Cover:
   - `content.playStyle` equals the change set's text;
   - the level-up system message contains `"playStyle"`;
+  - a character in the old single-class format (`withoutClasses()` plus `class: 'Ranger'`, `subclass: 'Hunter'` and `level: '3'`, with no `playStyle`) answers 200 and gains the new play style;
   - the clarification test still passes unchanged.
 
 ### Implementation for User Story 2
 
-- [ ] T015 [P] [US2] In `buildLevelUpSystemPrompt()` in app/utils/characterPrompt.ts, add `"playStyle": string` as a top-level key after `remove`, and include `PLAY_STYLE_RULES`. State that `playStyle` is always included and is written for the character after the level-up, as an exception to "Leave out every field that doesn't change". A clarification must not include it. Depends on T008.
+- [ ] T015 [P] [US2] In `buildLevelUpSystemPrompt()` in app/utils/characterPrompt.ts, add `"playStyle": string` as a top-level key after `remove`, and include `PLAY_STYLE_RULES`. State that `playStyle` is always included and is written for the character after the level-up, as an exception to "Leave out every field that doesn't change". A clarification must not include it. Also say to keep the approach of the existing play style unless the level-up request changes it. Depends on T008.
 - [ ] T016 [P] [US2] In `applyLevelUp` in app/utils/characterDraft.ts, take `toPlayStyle(change.playStyle) || toPlayStyle(set.playStyle)` and assign it to `merged.playStyle` only when it is non-empty. Keep `playStyle` out of `SETTABLE`. Depends on T003.
 
 **Checkpoint**: level-ups sent to the API refresh the play style. Players can reach this after Phase 5.
@@ -117,7 +119,7 @@ Write these first and confirm they fail.
 
 ### Tests for User Story 4
 
-Write this first and confirm it fails.
+Write these first and confirm they fail.
 
 - [ ] T017 [P] [US4] Create tests/levelUpButton.test.ts. Render `CharacterSheetHeader` to static HTML with `sampleCharacter`, `fileInputRef: { current: null }` and `vi.fn()` for the callbacks. Cover:
   - view mode shows an enabled "Level Up" button;
@@ -125,21 +127,34 @@ Write this first and confirm it fails.
   - with no `onLevelUp`, it isn't shown;
   - one class at level 20, and two classes at 10 each, show it disabled with "Maximum level reached";
   - level 19 shows it enabled.
+- [ ] T018 [P] [US4] Create tests/levelUpStart.test.ts for `levelUpStart` (research R11). Cover:
+  - `modelId` is `'free'`, and `findModelOption` gives it `cost: 'free'`;
+  - the prompt is "Level up 1 level of Ranger" for `sampleCharacter`;
+  - a multiclass character uses its first class;
+  - an old character with only the `class` field uses that class.
 
 ### Implementation for User Story 4
 
-- [ ] T018 [P] [US4] In app/components/character-sheet/CharacterSheetHeader.tsx, read the existing `onLevelUp` prop and show a "Level Up" button directly after Edit, in view mode only and only when `onLevelUp` is given. Use `btnSecondary` and a lucide-react icon such as `ArrowUp`. When `calculateTotalLevel(character) >= 20`, disable it and show "Maximum level reached" beside it.
-- [ ] T019 [P] [US4] In app/hooks/useCharacterGenerator.ts, apply the flow in contracts/level-up-ui.md:
-  - `startLevelUp(character)` also calls `setCharacterData(character)`, `setModelId(DEFAULT_MODEL_ID)` and `setClarificationText('')`;
-  - split `handleCancelLevelUp` in two. A private `endLevelUp()` clears the level-up character, messages, clarification, clarification text and prompt. `handleCancelLevelUp()` calls it and then `setShowSheet(true)`;
-  - after a successful level-up, call `endLevelUp()`;
-  - in `importFromJSON`, call `endLevelUp()` after a valid file loads, only when a level-up is in progress;
-  - when a clarification arrives, add to the earlier messages only if this request sent a `clarificationAnswer`. Otherwise start the list again with the first user message and this reply;
-  - on failure, change nothing about the character and stay in level-up mode.
-- [ ] T020 [US4] In app/routes/character-sheet.tsx, change the `onLevelUp` prop to `(character: CharacterData) => void`. Pass the header `onLevelUp ? () => onLevelUp(sheet.character) : undefined`. Depends on T018.
-- [ ] T021 [P] [US4] Add a `disabled?: boolean` prop to app/components/LevelUpIndicator.tsx that disables Cancel, with a visible disabled style.
-- [ ] T022 [P] [US4] In app/components/PromptInput.tsx, disable "Import from JSON" while `loading`, with the same disabled style as the Generate button.
-- [ ] T023 [US4] In app/routes/character-generator.tsx, pass `onLevelUp={startLevelUp}` and give `LevelUpIndicator` `disabled={loading}`. Depends on T019, T020 and T021.
+- [ ] T019 [P] [US4] Create app/utils/levelUpStart.ts exporting `levelUpStart(character: CharacterData): { prompt: string; modelId: ModelId }`. Move the request text there from `startLevelUp`, including its "your class" fallback, and return `DEFAULT_MODEL_ID` as the model.
+- [ ] T020 [P] [US4] In app/components/character-sheet/CharacterSheetHeader.tsx, read the existing `onLevelUp` prop and show a "Level Up" button directly after Edit, in view mode only and only when `onLevelUp` is given. Use `btnSecondary` and a lucide-react icon such as `ArrowUp`. When `calculateTotalLevel(character) >= 20`, disable it and show "Maximum level reached" beside it.
+- [ ] T021 [US4] In app/hooks/useCharacterGenerator.ts, apply the flow in contracts/level-up-ui.md. Depends on T019.
+  - **Start:** `startLevelUp(character)` sets the prompt and model from `levelUpStart(character)`. It also calls `setCharacterData(character)` and `setClarificationText('')`.
+  - **Stop a request:** keep an `AbortController` for the running request in a ref, and pass its signal to `fetch`. Add `stopRequest()`, which aborts it, clears the ref and calls `setLoading(false)`. A stopped request must show no alert and set no state, including in `finally`, so it can't clear the loading state of a newer request (research R10).
+  - **End:** a private `endLevelUp()` clears the level-up character, messages, clarification, clarification text and prompt. Call it after a successful level-up.
+  - **Cancel:** `handleCancelLevelUp()` calls `stopRequest()`, `endLevelUp()` and `setShowSheet(true)`.
+  - **Import:** in `importFromJSON`, once a valid file has loaded, call `stopRequest()`, and call `endLevelUp()` if a level-up is in progress. An invalid file stops nothing.
+  - **Retry:** when a clarification arrives, add to the earlier messages only if this request sent a `clarificationAnswer`. Otherwise start the list again with the first user message and this reply.
+  - **Failure:** leave the character unchanged and stay in level-up mode.
+- [ ] T022 [US4] In app/routes/character-sheet.tsx, change the `onLevelUp` prop to `(character: CharacterData) => void`. Pass the header `onLevelUp ? () => onLevelUp(sheet.character) : undefined`. Depends on T020.
+- [ ] T023 [US4] In app/routes/character-generator.tsx, pass `onLevelUp={startLevelUp}`. Depends on T021 and T022.
+- [ ] T024 [US4] Check the flow in a real browser, with or without an OpenRouter key. Run `pnpm dev` and drive it with a throwaway Playwright script that stubs `/api/character`. Keep the script outside the repository and add no dependency. Depends on T023. Fix any failure in app/hooks/useCharacterGenerator.ts or the routes. Confirm that:
+  - after the paid model was selected, Level Up selects Free and the request sends `model=free`;
+  - choosing the paid model sends it for that level-up and its follow-up answer;
+  - `existingCharacter` in the request has the edits made on the sheet, and a file imported on the sheet;
+  - Cancel reopens the sheet with those edits;
+  - Cancel during a request that never answers reopens the sheet with no error, and a late reply changes nothing;
+  - importing a file during a request opens that character, and a late reply changes nothing;
+  - after a failed follow-up answer, submitting again sends no `messages`.
 
 **Checkpoint**: players can level up from the sheet. With Phase 4 done, the play style changes too.
 
@@ -155,16 +170,16 @@ Write this first and confirm it fails.
 
 Write these first and confirm they fail, apart from the migration check, which should pass already.
 
-- [ ] T024 [P] [US3] Extend tests/playStyleSection.test.ts for edit mode. Cover:
+- [ ] T025 [P] [US3] Extend tests/playStyleSection.test.ts for edit mode. Cover:
   - a `textarea` holding the text, with the accessible name "Play Style";
   - an empty `textarea` when there is no play style.
-- [ ] T025 [P] [US3] Extend tests/characterMigration.test.ts. Cover:
+- [ ] T026 [P] [US3] Extend tests/characterMigration.test.ts. Cover:
   - `playStyle` survives `migrateCharacterData` after a `JSON.stringify` and `JSON.parse` round trip, for both the current shape and `withoutClasses()`;
   - a character without the field loads without gaining one.
 
 ### Implementation for User Story 3
 
-- [ ] T026 [US3] Add the edit state to app/components/character-sheet/PlayStyleSection.tsx: when `isEditing`, always show the heading and a full-width `textarea` (`textareaBase`, `min-h-32`, `aria-label="Play Style"`) with `value={playStyle ?? ''}` that calls `onChange`. Depends on T010 and T024.
+- [ ] T027 [US3] Add the edit state to app/components/character-sheet/PlayStyleSection.tsx: when `isEditing`, always show the heading and a full-width `textarea` (`textareaBase`, `min-h-32`, `aria-label="Play Style"`) with `value={playStyle ?? ''}` that calls `onChange`. Depends on T010 and T025.
 
 **Checkpoint**: all four stories work.
 
@@ -172,11 +187,11 @@ Write these first and confirm they fail, apart from the migration check, which s
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T027 [P] Update README.md: mention Play Style under the Actions tab, and add a Level Up step after "Save your changes" that says level-ups start on the free models.
-- [ ] T028 [P] Add a note under FR-012 in specs/003-model-selection/spec.md: feature 005 (FR-016) replaces the level-up part of this rule.
-- [ ] T029 Run `pnpm check` as defined in package.json and fix anything this feature broke.
-- [ ] T030 Run steps 2, 5 and 6 of specs/005-play-style-suggestion/quickstart.md in the running app. *Needs an OpenRouter key and network access.* If there is no key, stub the `/api/character` reply in the browser, check everything except the AI's writing, and report which parts were not checked with a real model.
-- [ ] T031 Run steps 3 and 4 of specs/005-play-style-suggestion/quickstart.md, and add the results as a `## Results` table at the end of that file. *Needs an OpenRouter key and network access.* If a target is missed, adjust `PLAY_STYLE_RULES` in app/utils/characterPrompt.ts and measure again.
+- [ ] T028 [P] Update README.md: mention Play Style under the Actions tab, and add a Level Up step after "Save your changes" that says level-ups start on the free models.
+- [ ] T029 [P] Add a note under FR-012 in specs/003-model-selection/spec.md: feature 005 (FR-016) replaces the level-up part of this rule.
+- [ ] T030 Run `pnpm check` as defined in package.json and fix anything this feature broke.
+- [ ] T031 Run steps 2, 5 and 6 of specs/005-play-style-suggestion/quickstart.md in the running app. *Needs an OpenRouter key and network access.* Without a key, do step 5 with an imported character file, and report which parts were not checked with a real model.
+- [ ] T032 Run steps 3 and 4 of specs/005-play-style-suggestion/quickstart.md, and add the results as a `## Results` table at the end of that file. *Needs an OpenRouter key and network access.* If a target is missed, adjust `PLAY_STYLE_RULES` in app/utils/characterPrompt.ts and measure again, then run `pnpm check` again.
 
 ---
 
@@ -201,17 +216,17 @@ Phase 1 → Phase 2 → US1 (Phase 3) ─┬─► US2 (Phase 4) ─┐
 | tests/fixtures/drafts.ts | T004, T012 |
 | tests/characterDraft.test.ts | T005, T013 |
 | tests/api.character.test.ts | T006, T014 |
-| tests/playStyleSection.test.ts | T007, T024 |
+| tests/playStyleSection.test.ts | T007, T025 |
 | app/utils/characterDraft.ts | T003, T009, T016 |
 | app/utils/characterPrompt.ts | T008, T015 |
-| PlayStyleSection.tsx | T010, T026 |
+| PlayStyleSection.tsx | T010, T027 |
 
 ## Parallel Examples
 
 - **US1**: after T004, write T005, T006 and T007 together. Then do T008, T009 and T010 together, followed by T011.
 - **US2**: after T012, write T013 and T014 together, then do T015 and T016 together.
-- **US4**: T018, T019, T021 and T022 together, then T020 and T023.
-- **US3**: T024 and T025 together, then T026.
+- **US4**: T017 and T018 together, then T019 and T020 together, then T021 to T024 in order.
+- **US3**: T025 and T026 together, then T027.
 - **Across stories**: US4 can run alongside US1.
 
 ## Implementation Strategy
@@ -219,4 +234,4 @@ Phase 1 → Phase 2 → US1 (Phase 3) ─┬─► US2 (Phase 4) ─┐
 1. **MVP**: Phases 1–3. New characters get a play style. Stop and check it.
 2. **Level-ups**: Phases 4 and 5, released together.
 3. **Editing**: Phase 6.
-4. **Finish**: Phase 7. T030 and T031 are the only tasks that need an OpenRouter key.
+4. **Finish**: Phase 7. T031 and T032 are the only tasks that need an OpenRouter key.

@@ -39,7 +39,7 @@ Both prompts:
 
 New character only: follow any way of playing the player asked for.
 
-Level-up only: always include `playStyle`, written for the character after the level-up, even though unchanged fields are otherwise left out. A clarification reply does not include it.
+Level-up only: always include `playStyle`, written for the character after the level-up, even though unchanged fields are otherwise left out. Keep the approach of the existing play style (e.g. avoiding killing) unless the level-up request changes it. A clarification reply does not include it.
 
 ## Browser-facing response
 

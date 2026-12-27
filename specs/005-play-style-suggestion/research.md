@@ -85,3 +85,21 @@ All findings come from reading the current code.
 **Rationale**: The sheet keeps its own copy, so the generator's copy goes stale after any edit, damage, rest or import. Saving it to `characterData` means Cancel reopens the same character.
 
 **Alternatives considered**: *Send every sheet change up to the generator page.* It would also fix edits being lost through the sheet's Back button, but it is a larger change than this feature needs.
+
+## R10. Stop the running request on Cancel or Import
+
+**Decision**: Each request in `useCharacterGenerator` gets an `AbortController`, held in a ref. Cancel aborts it, and so does importing a valid file. A stopped request shows no error and changes no state.
+
+**Rationale**: The AI request has no time limit, and characters live only in memory. If Cancel were disabled while loading, a request that hangs would force a reload, and an unexported character would be lost.
+
+**Alternatives considered**:
+- *Disable Cancel and Import while loading.* It is simpler, but has the problem above.
+- *Add a time limit.* Free models vary a lot in speed, so any limit would cut off some slow but good replies. The player can decide when to stop waiting.
+
+## R11. Test the level-up flow without new dependencies
+
+**Decision**: Put the starting request text and model in a small pure function, `levelUpStart(character)`, and unit test it. Check the rest of the flow once in a real browser with a throwaway Playwright script and stubbed `/api/character` replies.
+
+**Rationale**: The flow lives in a React hook, and the test setup has no browser environment. The free default is the part most worth protecting from later changes, because getting it wrong spends credit, so it gets a permanent test.
+
+**Alternatives considered**: *Add Playwright or jsdom to the project.* It would make the whole flow a permanent test, but adds dependencies and CI time beyond this feature.

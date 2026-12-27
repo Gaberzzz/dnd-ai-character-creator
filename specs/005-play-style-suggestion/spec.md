@@ -43,6 +43,7 @@ A player levels up a character and gains a subclass, feature or spell. The play 
 1. **Given** a character with a play style, **When** a level-up completes, **Then** the sheet shows a play style written for the levelled-up build.
 2. **Given** a character saved without a play style, **When** a level-up completes, **Then** the character gains one.
 3. **Given** a level-up that returns no new play style, **When** it completes, **Then** the level-up still succeeds and the existing play style is kept.
+4. **Given** a character whose play style follows a requested way of playing (e.g. avoiding killing), **When** a level-up completes, **Then** the new play style keeps that approach, unless the level-up request changes it.
 
 ---
 
@@ -91,7 +92,9 @@ A player looking at a character presses Level Up on the sheet. The generator pag
 - **Player-edited play style, then a level-up:** the new suggestion replaces the edited text.
 - **Level-up fails:** the player sees the error, stays on the level-up page and can try again or cancel. The character is not changed.
 - **Importing a character during a level-up:** the level-up ends and the imported character opens.
-- **Cancelling while a request is running:** not possible; Cancel is available again when the request ends.
+- **Cancelling while a request is running:** the request is stopped, a late reply is ignored, and the player returns to the sheet. This is also the way out if the AI never answers.
+- **Importing a character while a request is running:** the request is stopped and a late reply is ignored. This applies when generating new characters too.
+- **Trying again after a failed level-up:** the request starts over, without the earlier questions and answers.
 
 ## Requirements *(mandatory)*
 
@@ -101,7 +104,7 @@ A player looking at a character presses Level Up on the sheet. The generator pag
 
 - **FR-001**: The system MUST ask the AI for a suggested play style with every new character.
 - **FR-002**: The play style MUST cover the character's combat role, what to do on a typical turn in combat, and their strengths outside combat.
-- **FR-003**: The AI MUST be instructed to base the play style on the character it just built, to name only abilities that character has, and to follow any way of playing the player asked for.
+- **FR-003**: The AI MUST be instructed to base the play style on the character it just built, to name only abilities that character has, and to follow any way of playing the player asked for. For a level-up, it MUST be instructed to keep the approach of the existing play style unless the level-up request changes it.
 - **FR-004**: The AI MUST be instructed to keep the play style to 120 words or fewer.
 - **FR-005**: The play style MUST arrive with the character, without an additional AI request.
 - **FR-006**: The system MUST NOT fail generation or a level-up because the play style is missing or empty.
@@ -128,7 +131,7 @@ A player looking at a character presses Level Up on the sheet. The generator pag
 - **FR-015**: Pressing Level Up MUST open the level-up request page with a request for one more level of the character's first class filled in, which the player can change.
 - **FR-016**: Every level-up MUST start with the free models selected, whatever model was used before. The player MUST be able to choose another model before submitting. The chosen model MUST handle the whole level-up, including follow-up questions.
 - **FR-017**: A level-up MUST apply to the character as currently shown on the sheet, including edits and imported files.
-- **FR-018**: Cancelling a level-up MUST return the player to the sheet with the character unchanged.
+- **FR-018**: Players MUST be able to cancel a level-up at any time, including while a request is running. Cancelling MUST return them to the sheet with the character unchanged, and a late reply MUST NOT change it.
 - **FR-019**: The Level Up button MUST be disabled, with the reason given, when the character's total level is 20 or more.
 
 ### Key Entities
