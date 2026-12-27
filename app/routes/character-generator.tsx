@@ -1,6 +1,7 @@
 import CharacterSheet from './character-sheet';
 import { useCharacterGenerator } from '~/hooks/useCharacterGenerator';
 import ApiKeyInput from '~/components/ApiKeyInput';
+import ModelSelect from '~/components/ModelSelect';
 import LevelUpIndicator from '~/components/LevelUpIndicator';
 import ClarificationPanel from '~/components/ClarificationPanel';
 import PromptInput from '~/components/PromptInput';
@@ -26,6 +27,8 @@ export default function CharacterGenerator() {
     fileInputRef,
     finalApiKey,
     setApiKey,
+    modelId,
+    setModelId,
     levelUpBaseCharacter,
     clarification,
     clarificationText,
@@ -56,13 +59,16 @@ export default function CharacterGenerator() {
           Beyond-style sheet.
         </p>
 
-        <ApiKeyInput
-          apiKey={finalApiKey}
-          showApiKey={showApiKey}
-          optional={hasServerKey}
-          onApiKeyChange={setApiKey}
-          onToggleVisibility={() => setShowApiKey(!showApiKey)}
-        />
+        <div className="mb-6 flex flex-wrap items-start gap-4">
+          <ModelSelect value={modelId} onChange={setModelId} disabled={loading} />
+          <ApiKeyInput
+            apiKey={finalApiKey}
+            showApiKey={showApiKey}
+            optional={hasServerKey}
+            onApiKeyChange={setApiKey}
+            onToggleVisibility={() => setShowApiKey(!showApiKey)}
+          />
+        </div>
 
         {levelUpBaseCharacter && (
           <LevelUpIndicator

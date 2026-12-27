@@ -7,6 +7,7 @@ import {
   getSubclasses,
   searchEquipment,
 } from '../utils/dnd5e-api';
+import { DEFAULT_MODEL_ID, findModelOption } from '../utils/models';
 
 /** Arguments the model passes to a tool. Unchecked: they come from the model. */
 interface ToolArgs {
@@ -280,6 +281,10 @@ export const action: ActionFunction = async ({ request }) => {
     typeof userKey === 'string' && userKey.trim()
       ? userKey.trim()
       : process.env.OPENROUTER_API_KEY?.trim();
+  const usingPlayerKey = typeof userKey === 'string' && !!userKey.trim();
+  const modelRaw = formData.get('model');
+  const modelId =
+    typeof modelRaw === 'string' && modelRaw.trim() ? modelRaw.trim() : DEFAULT_MODEL_ID;
   const existingCharacterRaw = formData.get('existingCharacter');
   const messagesRaw = formData.get('messages');
 
@@ -289,6 +294,15 @@ export const action: ActionFunction = async ({ request }) => {
         error: 'Missing API key',
         details: 'Enter your OpenRouter API key to generate a character.',
       },
+      { status: 400 },
+    );
+  }
+
+  // Only models on the list may reach OpenRouter.
+  const modelOption = findModelOption(modelId);
+  if (!modelOption) {
+    return Response.json(
+      { error: 'Unknown model', details: 'Choose a model from the list and try again.' },
       { status: 400 },
     );
   }
@@ -311,7 +325,8 @@ export const action: ActionFunction = async ({ request }) => {
 
   console.log('📝 Received Form Data:', {
     prompt,
-    apiKey: typeof userKey === 'string' && userKey.trim() ? '(player key)' : '(server key)',
+    apiKey: usingPlayerKey ? '(player key)' : '(server key)',
+    model: modelOption.id,
     levelUp: !!existingCharacter,
     conversationTurns: conversationMessages?.length ?? 0,
   });
@@ -480,8 +495,8 @@ After the user answers a clarification, continue from the conversation and apply
     // Agentic loop: keep calling model until no more tool calls
     while (toolCallCount < maxToolCalls) {
       const requestBody = {
-        // Free models; OpenRouter tries the next one if a model is down or rate-limited.
-        models: ['z-ai/glm-5.3:free', 'prime-intellect/intellect-4:free', 'openrouter/free'],
+        // OpenRouter tries the next slug if a model is down or rate-limited.
+        models: modelOption.openRouterModels,
         // Reasoning tokens count toward this limit, so leave room for the full character JSON.
         max_tokens: 16384,
         messages: [{ role: 'system', content: systemPrompt }, ...messages],
@@ -516,6 +531,27 @@ After the user answers a clarification, continue from the conversation and apply
                 'Your OpenRouter API key was rejected. Please check your key at openrouter.ai/app/keys and try again.',
             },
             { status: 401 },
+          );
+        }
+        if (response.status === 402) {
+          return Response.json(
+            {
+              error: 'Out of credit',
+              details: usingPlayerKey
+                ? 'Your OpenRouter account is out of credit. Add credit at openrouter.ai/settings/credits, or switch to Free models.'
+                : 'The shared credit has run out. Switch to Free models, or enter your own OpenRouter API key.',
+            },
+            { status: 402 },
+          );
+        }
+        if (modelOption.cost === 'paid' && [404, 502, 503].includes(response.status)) {
+          const modelName = modelOption.label.replace(/ \(paid\)$/, '');
+          return Response.json(
+            {
+              error: 'Model unavailable',
+              details: `${modelName} is unavailable right now. Switch to Free models or try again later.`,
+            },
+            { status: 503 },
           );
         }
         throw new Error(`OpenRouter API failed: ${response.status} - ${rawText.substring(0, 200)}`);
