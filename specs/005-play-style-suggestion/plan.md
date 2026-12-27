@@ -39,7 +39,7 @@ Research decisions are in [research.md](./research.md).
 - A missing or malformed play style must never fail a request.
 - Characters saved without the field must keep working.
 
-**Scale/Scope**: 10 app files changed, 1 component added, 3 test files extended, 2 test files added, and the README updated.
+**Scale/Scope**: 9 app files changed, 1 component added, 3 test files extended, 2 test files added, and the README updated.
 
 There are no NEEDS CLARIFICATION items.
 
