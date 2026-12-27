@@ -15,11 +15,29 @@ const COINS = [
   { label: 'PP', key: 'pp' as const },
 ];
 
+const ATTUNEMENT_LIMIT = 3;
+
 export default function InventoryTab({
   character,
   isEditing,
   handleCharacterChange,
 }: InventoryTabProps) {
+  const attuned = character.attunedItems ?? [];
+  const attunedNames = attuned.filter((name) => name.trim());
+  // Three items is the usual limit. Artificers can go past it, so a full list gets one more line.
+  const attunedLines = Math.max(
+    ATTUNEMENT_LIMIT,
+    attuned.length + (attunedNames.length === attuned.length ? 1 : 0),
+  );
+
+  const setAttunedItem = (index: number, name: string) =>
+    handleCharacterChange(
+      'attunedItems',
+      Array.from({ length: Math.max(attuned.length, index + 1) }, (_, i) =>
+        i === index ? name : (attuned[i] ?? ''),
+      ),
+    );
+
   return (
     <div className="space-y-4">
       <h3 className={`text-lg font-bold ${headingText}`}>Inventory & Currency</h3>
@@ -55,6 +73,33 @@ export default function InventoryTab({
           <p className="text-sm text-gray-300 break-words">{character.equipment}</p>
         )}
       </div>
+      {(isEditing || attunedNames.length > 0) && (
+        <div className={cardAlt}>
+          <h4 className={`font-bold mb-2 ${headingText}`}>Attuned Items</h4>
+          {isEditing ? (
+            <div className="space-y-2">
+              {Array.from({ length: attunedLines }, (_, i) => (
+                <input
+                  key={i}
+                  type="text"
+                  aria-label={`Attuned item ${i + 1}`}
+                  value={attuned[i] ?? ''}
+                  onChange={(e) => setAttunedItem(i, e.target.value)}
+                  className={`w-full text-sm ${inputBase}`}
+                />
+              ))}
+            </div>
+          ) : (
+            <ul className="text-sm text-gray-300 space-y-1">
+              {attunedNames.map((name, i) => (
+                <li key={i} className="break-words">
+                  {name}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </div>
   );
 }

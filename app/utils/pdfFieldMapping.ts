@@ -1,4 +1,4 @@
-import type { CharacterData, Feature } from '~/types/character';
+import type { ArmorTraining, CharacterData, Feature } from '~/types/character';
 import {
   calculateModifier,
   calculateSpellSlots,
@@ -6,6 +6,7 @@ import {
   normalizeCharacterData,
 } from '~/utils/characterUtils';
 import type { PdfFields } from '~/utils/pdfLink';
+import { ARMOR_TRAINING, PROFICIENCY_TEXTS } from '~/utils/proficiencies';
 import { getSpellAttackType } from '~/utils/spellAttackConfig';
 
 // The field names below are the PDFs' own, odd spaces, typos and jumbled numbers included. The
@@ -196,6 +197,9 @@ function fitRows<T>(items: T[], rows: number): { shown: T[]; hidden: number } {
   return { shown: items.slice(0, rows - 1), hidden: items.length - rows + 1 };
 }
 
+const attunedItems = (character: CharacterData): string[] =>
+  (character.attunedItems ?? []).map((name) => name.trim()).filter(Boolean);
+
 const fillProficiencies = (
   data: PdfFields,
   values: CharacterData['skills'],
@@ -341,7 +345,24 @@ export function mapCharacterToPDF(character: CharacterData): PdfFields {
     joinParagraphs(formatFeatures(character.features ?? []), character.featuresAndTraits),
     6000,
   );
-  data.Equipment = cap(character.equipment, 1000);
+  data.ProficienciesLang = [
+    [
+      'Armor',
+      ARMOR_TRAINING.filter(({ key }) => character.armorTraining?.includes(key))
+        .map(({ label }) => label)
+        .join(', '),
+    ],
+    ...PROFICIENCY_TEXTS.map(({ key, label }) => [label, character[key]]),
+  ]
+    .filter(([, text]) => text?.trim())
+    .map(([label, text]) => `${label}: ${cap(text, 400)}`)
+    .join('\n\n');
+  // This sheet has no place for attunement.
+  const attuned = attunedItems(character);
+  data.Equipment = joinParagraphs(
+    attuned.length > 0 ? cap(`Attuned: ${attuned.join(', ')}`, 200) : '',
+    cap(character.equipment, 1000),
+  );
   for (const coin of ['cp', 'sp', 'ep', 'gp', 'pp'] as const) {
     data[coin.toUpperCase()] = cap(character[coin], 10);
   }
@@ -431,6 +452,19 @@ export const SPELL_ROWS_2024 = Array.from({ length: 30 }, (_, row) => {
   };
 });
 
+export const ARMOR_TRAINING_2024: Record<ArmorTraining, string> = {
+  light: 'Check Box33',
+  medium: 'Check Box34',
+  heavy: 'Check Box35',
+  shields: 'Check Box36',
+};
+
+export const ATTUNEMENT_ROWS_2024: ValueAndCheckbox[] = [
+  ['ATTUNMENT 1', 'Check Box63'],
+  ['ATTUNMENT 2', 'Check Box62'],
+  ['ATTUNMENT 3', 'Check Box61'],
+];
+
 const WEAPON_ROWS_2024 = 6;
 
 const featureGroup = (feature: Feature): 'species' | 'feat' | 'class' => {
@@ -470,6 +504,7 @@ export function mapCharacterToPDF2024(character: CharacterData): PdfFields {
   data['Armor Class'] = cap(character.armorClass, 3);
   data.init = cap(character.initiative, 3);
   data.SPEED = cap(character.speed, 50);
+  data.SIZE = cap(character.size, 20);
   data['Max HP'] = cap(character.hitPointMaximum, 3);
   data['Current HP'] = cap(character.currentHitPoints, 3);
   data['Temp HP'] = cap(character.temporaryHitPoints, 3);
@@ -504,7 +539,21 @@ export function mapCharacterToPDF2024(character: CharacterData): PdfFields {
   data['CLASS FEATURES 1'] = cap(inGroup('class'), 4000);
   data['SPECIES TRAITS'] = cap(inGroup('species'), 2000);
   data.FEATS = cap(joinParagraphs(inGroup('feat'), character.featuresAndTraits), 2000);
+  for (const [key, checkbox] of Object.entries(ARMOR_TRAINING_2024)) {
+    data[checkbox] = !!character.armorTraining?.includes(key as ArmorTraining);
+  }
+  data['WEAPON PROF'] = cap(character.weaponProficiencies, 400);
+  data['TOOL PROF'] = cap(character.toolProficiencies, 400);
+  data.LANGUAGES = cap(character.languages, 400);
   data.EQUIPMENT = cap(character.equipment, 1000);
+  const attuned = attunedItems(character);
+  ATTUNEMENT_ROWS_2024.forEach(([field, checkbox], i) => {
+    // The last row takes any past the usual three.
+    const isLast = i === ATTUNEMENT_ROWS_2024.length - 1;
+    const names = attuned.slice(i, isLast ? undefined : i + 1);
+    data[field] = cap(names.join(', '), 100);
+    data[checkbox] = names.length > 0;
+  });
   for (const coin of ['cp', 'sp', 'ep', 'gp', 'pp'] as const) {
     data[coin.toUpperCase()] = cap(character[coin], 10);
   }

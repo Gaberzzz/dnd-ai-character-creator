@@ -143,8 +143,8 @@ visit), so export characters you care about as JSON.
 - **Tabs**:
   - **Actions**: Suggested play style for the build, plus weapons and attacks with attack bonuses and damage
   - **Spells**: Placeholder for spell list (expandable feature)
-  - **Inventory**: Currency (CP, SP, EP, GP, PP) and equipment list
-  - **Features**: Class features, racial traits, and other special abilities
+  - **Inventory**: Currency (CP, SP, EP, GP, PP) equipment list and attuned items
+  - **Features**: Class features, racial traits, other special abilities, armor, weapon and tool proficiencies, and languages
 
 ### Right Sidebar
 

@@ -16,6 +16,7 @@ interface FieldDef {
 const CHARACTER_INFO_FIELDS: FieldDef[] = [
   { label: 'Background', key: 'background', multiline: true },
   { label: 'Alignment', key: 'alignment' },
+  { label: 'Size', key: 'size' },
   { label: 'Experience Points', key: 'experiencePoints' },
 ];
 
@@ -38,7 +39,7 @@ export default function BackgroundTab({
         multiline ? (
           <textarea
             aria-label={label}
-            value={character[key] as string}
+            value={(character[key] as string | undefined) ?? ''}
             onChange={(e) => handleCharacterChange(key, e.target.value)}
             className={`w-full min-h-16 ${inputBase}`}
           />
@@ -46,13 +47,15 @@ export default function BackgroundTab({
           <input
             type="text"
             aria-label={label}
-            value={character[key] as string}
+            value={(character[key] as string | undefined) ?? ''}
             onChange={(e) => handleCharacterChange(key, e.target.value)}
             className={`w-full ${inputBase}`}
           />
         )
       ) : (
-        <div className={`break-words ${subHeadingText}`}>{character[key] as string}</div>
+        <div className={`break-words ${subHeadingText}`}>
+          {(character[key] as string | undefined) || '—'}
+        </div>
       )}
     </div>
   );

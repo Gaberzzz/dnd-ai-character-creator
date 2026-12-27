@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { CharacterData } from '~/types/character';
 import { applyLevelUp, completeDraft } from '~/utils/characterDraft';
 import { sampleCharacter } from './fixtures/sampleCharacter';
 import { levelUpChange, rangerDraft } from './fixtures/drafts';
@@ -72,6 +73,17 @@ describe('completeDraft', () => {
     expect(c.classes).toHaveLength(2);
     expect(c.class).toBe('');
     expect(c.level).toBe('');
+  });
+
+  it('copies size, proficiencies, languages and attuned items', () => {
+    expect(completeDraft(rangerDraft)).toMatchObject({
+      size: 'Medium',
+      armorTraining: ['light', 'medium', 'shields'],
+      weaponProficiencies: 'Simple weapons, martial weapons',
+      languages: 'Common, Elvish, Sylvan',
+      attunedItems: ['Cloak of Elvenkind'],
+    });
+    expect(completeDraft(rangerDraft)).not.toHaveProperty('toolProficiencies');
   });
 
   it('copies the play style, trimmed', () => {
@@ -163,6 +175,17 @@ describe('applyLevelUp', () => {
     });
     expect(cleared.skills.acrobatics.proficient).toBe(false);
     expect(cleared.skills.stealth.bonus).toBeUndefined();
+  });
+
+  it('replaces proficiencies the change set names, and keeps them when unusable', () => {
+    const start: CharacterData = { ...ranger(), languages: 'Common', armorTraining: ['light'] };
+    const { character } = applyLevelUp(start, {
+      set: { languages: 'Common, Elvish', armorTraining: 'flying', attunedItems: ['Ring'] },
+    });
+    expect(character.languages).toBe('Common, Elvish');
+    expect(character.armorTraining).toEqual(['light']);
+    expect(character.attunedItems).toEqual(['Ring']);
+    expect(applyLevelUp(start, { set: { languages: ' ' } }).character.languages).toBe('Common');
   });
 
   it('leaves every field the change set does not name exactly as it was', () => {

@@ -81,6 +81,7 @@ export default function LeftStatsPanel({
           {[
             { label: 'Proficiency Bonus', value: `+${proficiencyBonus}` },
             { label: 'Speed', value: character.speed },
+            ...(character.size?.trim() ? [{ label: 'Size', value: character.size }] : []),
           ].map(({ label, value }) => (
             <div key={label} className="flex justify-between items-center">
               <span className={`text-xs font-medium ${labelText}`}>{label}</span>

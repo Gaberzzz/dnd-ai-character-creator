@@ -91,6 +91,12 @@ export const sampleCaster: CharacterData = {
         })
       : spell(`Circumstantial Rearrangement ${i + 1}`, (i % 9) + 1),
   ),
+  size: 'Medium',
+  languages: 'Common, Elvish, Undercommon, Infernal, Primordial, telepathy 30 ft',
+  weaponProficiencies: 'Daggers, darts, slings, quarterstaffs, light crossbows, simple weapons',
+  toolProficiencies: "Thieves' tools, calligrapher's supplies",
+  armorTraining: ['light'],
+  attunedItems: ['Bloodwell Vial +1', 'Quarterstaff of the Transmuter', 'Cloak of Displacement'],
   equipment: 'Quarterstaff, dagger, light crossbow, 20 bolts, spellbook, Bloodwell Vial +1',
   spellcastingAbility: 'Charisma',
   spellSaveDC: '19',

@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import type { CharacterData, CharacterChangeHandler } from '~/types/character';
+import ProficienciesSection from './ProficienciesSection';
 import {
   cardBgAlt,
   cardBorder,
@@ -263,6 +264,12 @@ export default function FeaturesTab({
           </div>
         )}
       </div>
+
+      <ProficienciesSection
+        character={character}
+        isEditing={isEditing}
+        handleCharacterChange={handleCharacterChange}
+      />
 
       {/* Features & Traits */}
       <div className="space-y-3">

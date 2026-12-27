@@ -73,6 +73,9 @@ describe('GET /api/pdf', () => {
       flaws: words,
       equipment: words,
       featuresAndTraits: words,
+      languages: words,
+      weaponProficiencies: words,
+      toolProficiencies: words,
       features: [{ name: 'Feature', description: words }],
     });
 

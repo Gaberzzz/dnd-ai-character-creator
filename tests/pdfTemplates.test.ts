@@ -3,6 +3,8 @@ import { PDFCheckBox, PDFDocument, PDFTextField } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 import { fillCharacterPdf } from '~/utils/characterPdf.server';
 import {
+  ARMOR_TRAINING_2024,
+  ATTUNEMENT_ROWS_2024,
   mapCharacterToPDF,
   mapCharacterToPDF2024,
   SAVES_2024,
@@ -52,6 +54,21 @@ describe.each([
       expect(Math.abs(mark.y - text.y), value).toBeLessThan(5);
       expect(text.x - mark.x, value).toBeGreaterThan(0);
       expect(text.x - mark.x, value).toBeLessThan(15);
+    }
+  });
+});
+
+describe('2024 proficiencies and attunement', () => {
+  it('has the armor marks on one line, in order', () => {
+    const marks = Object.values(ARMOR_TRAINING_2024).map((name) => place(form2024, name));
+    expectAscending(marks.map((m) => m.x));
+    for (const mark of marks) expect(Math.abs(mark.y - marks[0].y)).toBeLessThan(5);
+  });
+
+  it('has an attunement mark beside each item, from top to bottom', () => {
+    expectAscending(ATTUNEMENT_ROWS_2024.map(([field]) => place(form2024, field).y));
+    for (const [field, checkbox] of ATTUNEMENT_ROWS_2024) {
+      expect(Math.abs(place(form2024, field).y - place(form2024, checkbox).y)).toBeLessThan(8);
     }
   });
 });

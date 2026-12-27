@@ -2,6 +2,7 @@
 // Shapes and rules: specs/004-faster-character-generation/data-model.md
 import type { CharacterClass, CharacterData, Feature } from '~/types/character';
 import { skillToAbility } from '~/utils/characterUtils';
+import { readProficiencies } from '~/utils/proficiencies';
 import { ABILITIES, proficiencyBonusFor, type DerivableCharacter } from '~/utils/characterDerive';
 
 /** A spell the model picked: a name, and its level when it gives one. */
@@ -210,6 +211,7 @@ export function completeDraft(draft: Reply): DerivableCharacter {
       .map(toSpell)
       .filter((s): s is Spell => !!s),
     initiativeBonus: Number(draft.initiativeBonus) || 0,
+    ...readProficiencies(draft),
   };
 
   const playStyle = toPlayStyle(draft.playStyle);
@@ -267,6 +269,9 @@ export function applyLevelUp(
       writable[key] = str(value);
     }
   }
+
+  // Each of these is sent complete, so it replaces the old one.
+  Object.assign(merged, readProficiencies(set));
 
   // Without a usable new play style, the character keeps the one it had.
   const playStyle = toPlayStyle(change.playStyle) || toPlayStyle(set.playStyle);

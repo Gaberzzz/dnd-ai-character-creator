@@ -114,3 +114,27 @@ test('Level Up is disabled at level 20', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Level Up' })).toBeDisabled();
   await expect(page.getByText('Maximum level reached').filter({ visible: true })).toBeVisible();
 });
+
+test('proficiencies and attuned items can be edited and are exported', async ({ page }) => {
+  await openSheet(page, sampleCharacter);
+  await menu(page, 'Edit');
+  await goTo(page, 'Background');
+  await page.getByLabel('Size').fill('Small');
+  await goTo(page, 'Inventory');
+  await page.getByLabel('Attuned item 1').fill('Ring of Warmth');
+  await goTo(page, 'Features');
+  await page.getByLabel('Shields').check();
+  await page.getByLabel('Languages').fill('Common, Elvish');
+  await page.getByRole('button', { name: 'Save' }).filter({ visible: true }).click();
+  await expect(page.getByText('Common, Elvish')).toBeVisible();
+
+  const jsonDownload = page.waitForEvent('download');
+  await menu(page, 'Export JSON');
+  const exported = JSON.parse(await readFile(await (await jsonDownload).path(), 'utf8'));
+  expect(exported).toMatchObject({
+    size: 'Small',
+    languages: 'Common, Elvish',
+    armorTraining: ['shields'],
+    attunedItems: ['Ring of Warmth'],
+  });
+});

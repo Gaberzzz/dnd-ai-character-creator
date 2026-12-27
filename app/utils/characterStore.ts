@@ -1,5 +1,6 @@
 import type { CharacterData } from '~/types/character';
 import { migrateCharacterData } from '~/utils/characterMigration';
+import { readProficiencies, withoutProficiencies } from '~/utils/proficiencies';
 
 /**
  * Keeps the last open character in the browser, so that a reload doesn't lose it. Nothing here
@@ -36,7 +37,8 @@ export function parseCharacter(input: unknown): ParseResult {
     return { ok: false, reason: 'Invalid character data: missing characterName field' };
   }
   const filled = {
-    ...input,
+    ...withoutProficiencies(input),
+    ...readProficiencies(input),
     equipment: typeof input.equipment === 'string' ? input.equipment : '',
     skills: isObject(input.skills) ? input.skills : {},
     savingThrows: isObject(input.savingThrows) ? input.savingThrows : {},

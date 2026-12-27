@@ -11,6 +11,8 @@ export interface CharacterClass {
   description?: string;
 }
 
+export type ArmorTraining = 'light' | 'medium' | 'heavy' | 'shields';
+
 export interface CharacterData {
   characterName: string;
   playerName: string;
@@ -52,6 +54,14 @@ export interface CharacterData {
   flaws: string;
   /** Advice on playing the current build. Absent on older characters. */
   playStyle?: string;
+  /** This and the proficiency fields below are absent when not recorded, as on older characters. */
+  size?: string;
+  languages?: string;
+  weaponProficiencies?: string;
+  toolProficiencies?: string;
+  armorTraining?: ArmorTraining[];
+  /** Names of magic items. Can hold blanks while being edited. */
+  attunedItems?: string[];
   features: Feature[];
   featuresAndTraits: string;
   equipment: string;

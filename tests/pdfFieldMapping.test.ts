@@ -64,6 +64,16 @@ const wizard: CharacterData = {
   ],
 };
 
+const proficient: CharacterData = {
+  ...sampleCharacter,
+  size: 'Small',
+  armorTraining: ['light', 'shields'],
+  weaponProficiencies: 'Simple weapons',
+  toolProficiencies: 'Smith tools',
+  languages: 'Common, Elvish',
+  attunedItems: ['Ring', '', 'Cloak', 'Wand', 'Staff'],
+};
+
 const abilityFields = {
   STR: '12',
   DEX: '16',
@@ -117,6 +127,16 @@ describe('mapCharacterToPDF (original sheet)', () => {
       HD: '3d6',
       AttacksSpellcasting: 'Other spells: Homebrew',
     });
+  });
+
+  it('lists proficiencies, languages and attuned items', () => {
+    const data = mapCharacterToPDF(proficient);
+
+    expect(data.ProficienciesLang).toBe(
+      'Armor: Light, Shields\n\nWeapons: Simple weapons\n\nTools: Smith tools\n\nLanguages: Common, Elvish',
+    );
+    expect(data.Equipment).toBe('Attuned: Ring, Cloak, Wand, Staff\n\nLongbow, 20 arrows');
+    expect(mapCharacterToPDF(sampleCharacter).ProficienciesLang).toBe('');
   });
 
   it('marks saves beside the save, not in the death saves', () => {
@@ -194,7 +214,23 @@ describe('mapCharacterToPDF2024 (2024 sheet)', () => {
     );
   });
 
-  it('leaves proficiencies the app does not store empty', () => {
+  it('fills size, proficiencies, languages and attunement', () => {
+    expect(mapCharacterToPDF2024(proficient)).toMatchObject({
+      SIZE: 'Small',
+      'Check Box33': true,
+      'Check Box34': false,
+      'Check Box36': true,
+      'WEAPON PROF': 'Simple weapons',
+      'TOOL PROF': 'Smith tools',
+      LANGUAGES: 'Common, Elvish',
+      'ATTUNMENT 1': 'Ring',
+      'ATTUNMENT 2': 'Cloak',
+      'ATTUNMENT 3': 'Wand, Staff',
+      'Check Box61': true,
+    });
+  });
+
+  it('leaves proficiencies that are not recorded empty', () => {
     const data = mapCharacterToPDF2024(sampleCharacter);
     for (const field of ['WEAPON PROF', 'TOOL PROF', 'LANGUAGES']) expect(data[field]).toBeFalsy();
   });
