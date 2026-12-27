@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest';
+import { deriveStats, preserveImpliedBonuses } from '~/utils/characterDerive';
+import type { CharacterData } from '~/types/character';
+import { sampleCharacter } from './fixtures/sampleCharacter';
+
+const ranger = () => structuredClone(sampleCharacter);
+
+describe('deriveStats', () => {
+  it('sets ability modifiers from scores', () => {
+    const c = deriveStats({ ...ranger(), charisma: '8', intelligence: '10', dexterity: '17' });
+    expect(c.charismaMod).toBe('-1');
+    expect(c.intelligenceMod).toBe('+0');
+    expect(c.dexterityMod).toBe('+3');
+  });
+
+  it('fills all 18 skills and all 6 saves from proficiency and level', () => {
+    const c = deriveStats(ranger()); // DEX 16 (+3), WIS 15 (+2), level 3 → PB +2
+    expect(Object.keys(c.skills)).toHaveLength(18);
+    expect(c.skills.stealth).toEqual({ proficient: true, value: '+5' });
+    expect(c.skills.perception).toEqual({ proficient: false, value: '+2' });
+    expect(c.skills.deception).toEqual({ proficient: false, value: '-1' });
+    expect(c.skills.athletics).toEqual({ proficient: false, value: '+1' });
+    expect(Object.keys(c.savingThrows)).toHaveLength(6);
+    expect(c.savingThrows.dexterity).toEqual({ proficient: true, value: '+5' });
+    expect(c.savingThrows.wisdom).toEqual({ proficient: false, value: '+2' });
+    expect(c.proficiencyBonus).toBe('+2');
+  });
+
+  it('counts proficiency twice for an expertise skill', () => {
+    const c = deriveStats({
+      ...ranger(),
+      skills: { stealth: { proficient: true, value: '', bonus: 2 } },
+    });
+    expect(c.skills.stealth).toEqual({ proficient: true, value: '+7', bonus: 2 });
+  });
+
+  it('uses the total level across classes for the proficiency bonus', () => {
+    const c = deriveStats({
+      ...ranger(),
+      classes: [
+        { name: 'Ranger', subclass: 'Hunter', level: 3 },
+        { name: 'Rogue', subclass: '', level: 2 },
+      ],
+    });
+    expect(c.proficiencyBonus).toBe('+3');
+    expect(c.skills.stealth.value).toBe('+6');
+  });
+
+  it('adds an initiative bonus to the DEX modifier', () => {
+    expect(deriveStats(ranger()).initiative).toBe('+3');
+    expect(deriveStats({ ...ranger(), initiativeBonus: 5 }).initiative).toBe('+8');
+  });
+
+  it('sets spell DC and attack only when a casting ability is named', () => {
+    const wis = deriveStats({ ...ranger(), spellcastingAbility: 'WIS' });
+    expect(wis.spellSaveDC).toBe('12');
+    expect(wis.spellAttackBonus).toBe('+4');
+    expect(deriveStats({ ...ranger(), spellcastingAbility: 'Wisdom' }).spellSaveDC).toBe('12');
+    const none = deriveStats({
+      ...ranger(),
+      spellcastingAbility: '',
+      spellSaveDC: '99',
+      spellAttackBonus: '+9',
+    });
+    expect(none.spellSaveDC).toBe('99');
+    expect(none.spellAttackBonus).toBe('+9');
+  });
+
+  it('does not mutate its input', () => {
+    const input = ranger();
+    const before = structuredClone(input);
+    deriveStats(input);
+    expect(input).toEqual(before);
+  });
+});
+
+describe('preserveImpliedBonuses', () => {
+  it('keeps expertise baked into an old value across a level change', () => {
+    // Level 3, DEX 16 (+3), PB +2: proficient stealth would be +5, so +7 implies +2 extra.
+    const old: CharacterData = {
+      ...ranger(),
+      skills: { stealth: { proficient: true, value: '+7' } },
+    };
+    const kept = preserveImpliedBonuses(old);
+    expect(kept.skills.stealth.bonus).toBe(2);
+
+    const levelled = deriveStats({
+      ...kept,
+      classes: [{ name: 'Ranger', subclass: 'Hunter', level: 5 }],
+    });
+    expect(levelled.skills.stealth.value).toBe('+8'); // +3 DEX, +3 PB, +2 kept bonus
+  });
+
+  it('leaves values that ability and proficiency explain alone', () => {
+    const kept = preserveImpliedBonuses(ranger());
+    expect(kept.skills.stealth.bonus).toBeUndefined();
+    expect(kept.savingThrows.dexterity.bonus).toBeUndefined();
+  });
+});

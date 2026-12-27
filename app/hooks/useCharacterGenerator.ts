@@ -2,7 +2,7 @@ import { useState, useRef } from 'react';
 import type { CharacterData, Feature } from '~/types/character';
 import { getSpellAttackType, hasVariableDamage } from '~/utils/spellAttackConfig';
 import { migrateCharacterData } from '~/utils/characterMigration';
-import { buildCharacterGenerationPrompt } from '~/utils/characterPrompt';
+import { buildLevelUpUserMessage } from '~/utils/characterPrompt';
 
 export interface ClarificationState {
   question: string;
@@ -137,7 +137,8 @@ export function useCharacterGenerator(hasServerKey = false) {
           setLevelUpMessages(nextMessages);
         }
       } else {
-        formData.append('prompt', buildCharacterGenerationPrompt(userPrompt));
+        // The server holds the instructions; send only the player's own words.
+        formData.append('prompt', userPrompt.trim());
       }
 
       if (finalApiKey.trim()) formData.append('apiKey', finalApiKey.trim());
@@ -167,7 +168,7 @@ export function useCharacterGenerator(hasServerKey = false) {
 
       // Level-up clarification: show question and options, then wait for user answer
       if (characterJson.type === 'clarification' && isLevelUp && levelUpBaseCharacter) {
-        const firstUserMessage = `Existing character (apply level-up to this):\n${JSON.stringify(levelUpBaseCharacter)}\n\nUser request: ${userPrompt}`;
+        const firstUserMessage = buildLevelUpUserMessage(levelUpBaseCharacter, userPrompt.trim());
         setLevelUpMessages((prev) =>
           prev.length === 0
             ? [
@@ -187,11 +188,6 @@ export function useCharacterGenerator(hasServerKey = false) {
 
       // Backward compatibility: convert old featuresAndTraits text to structured features
       convertLegacyFeatures(characterJson);
-
-      // Ensure default values for new fields
-      if (!characterJson.raceDescription) characterJson.raceDescription = '';
-      if (!characterJson.classDescription) characterJson.classDescription = '';
-      if (!characterJson.subclassDescription) characterJson.subclassDescription = '';
 
       // Process cantrips and spells to add attackType and altDamage fields
       if (characterJson.cantrips && Array.isArray(characterJson.cantrips)) {
