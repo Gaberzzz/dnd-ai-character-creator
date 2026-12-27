@@ -183,8 +183,9 @@ OpenRouter (Settings → Keys) so a busy day can't drain it.
 The app uses `/api/character` endpoint (via `app/routes/api.character.tsx`) to:
 
 1. Receive the character prompt and the player's OpenRouter API key (or use the server's `OPENROUTER_API_KEY`)
-2. Forward the request to the chosen model: the free models (GLM 5.3, with free fallbacks) or Claude Sonnet 5.6. Only models listed in `app/utils/models.ts` can be called
-3. Parse and return the generated character JSON
+2. Make **one** call to the chosen model: the free models (GLM 5.3, with free fallbacks) or Claude Sonnet 5.6. Only models listed in `app/utils/models.ts` can be called. The model returns a compact draft: ability scores, proficiency lists and spell names, with no calculated numbers. For a level-up, it returns only what changes.
+3. Complete the character on the server: calculate the modifiers, skills, saves, initiative, proficiency bonus and spell DC, and fill in each spell's details from the [D&D 5e SRD API](https://www.dnd5eapi.co) (looked up in parallel and cached)
+4. Return the finished character JSON
 
 ## License
 

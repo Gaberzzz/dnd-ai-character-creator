@@ -16,3 +16,8 @@ tmpclaude-*/
 # Local secrets
 .dev.vars
 .env*
+
+# Build and log output
+dist/
+coverage/
+*.log

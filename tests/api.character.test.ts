@@ -1,6 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { action } from '~/routes/api.character';
+import { __resetSpellCache } from '~/utils/spellLookup.server';
 import { findModelOption } from '~/utils/models';
+import { sampleCharacter } from './fixtures/sampleCharacter';
+import { fireBolt, fireball } from './fixtures/srdSpells';
+import { clarification, levelUpChange, rangerDraft, wizardDraft } from './fixtures/drafts';
 
 const missingKey = {
   error: 'Missing API key',
@@ -60,6 +64,202 @@ describe('POST /api/character with a server key', () => {
     expect(fetchSpy).toHaveBeenCalled();
     const init = fetchSpy.mock.calls[0][1] as RequestInit;
     expect((init.headers as Record<string, string>).Authorization).toBe(`Bearer ${expectedKey}`);
+  });
+});
+
+// ── One call per request ───────────────────────────────────────────────────────
+
+/** Answers OpenRouter with `reply` and dnd5e-api from the SRD fixtures. */
+function stubServices(reply: unknown) {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const url = String(input);
+    if (url.includes('openrouter.ai')) {
+      return Response.json({
+        model: 'z-ai/glm-5.3:free',
+        choices: [
+          { message: { content: typeof reply === 'string' ? reply : JSON.stringify(reply) } },
+        ],
+        usage: { prompt_tokens: 1, completion_tokens: 1 },
+      });
+    }
+    const index = url.split('/api/2014/spells/')[1];
+    const body = index && SRD[index];
+    return body ? Response.json(body) : new Response('Not found', { status: 404 });
+  });
+}
+
+const SRD: Record<string, unknown> = { 'fire-bolt': fireBolt, fireball };
+
+const openRouterCalls = (spy: ReturnType<typeof stubServices>) =>
+  spy.mock.calls.filter(([url]) => String(url).includes('openrouter.ai'));
+
+const sentBody = (spy: ReturnType<typeof stubServices>) =>
+  JSON.parse(String((openRouterCalls(spy)[0][1] as RequestInit).body));
+
+async function postAndRead(form: FormData) {
+  const response = await postForm(form);
+  const json = await response.json();
+  return { response, json, content: JSON.parse(json.choices[0].message.content) };
+}
+
+function quietLogs() {
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+}
+
+describe('POST /api/character: new character', () => {
+  beforeEach(() => {
+    __resetSpellCache();
+    vi.stubEnv('OPENROUTER_API_KEY', 'sk-server');
+    quietLogs();
+  });
+
+  it('makes one model call with no tools, low reasoning and JSON mode', async () => {
+    const spy = stubServices(rangerDraft);
+    const form = new FormData();
+    form.set('prompt', 'level 5 half-elf ranger who hunts undead');
+
+    const { response, json, content } = await postAndRead(form);
+
+    expect(response.status).toBe(200);
+    expect(openRouterCalls(spy)).toHaveLength(1);
+    const body = sentBody(spy);
+    expect(body).not.toHaveProperty('tools');
+    expect(body.reasoning).toEqual({ effort: 'low' });
+    expect(body.response_format).toEqual({ type: 'json_object' });
+    expect(body.max_tokens).toBe(8192);
+    expect(body.messages[0].role).toBe('system');
+    expect(body.messages[1]).toEqual({
+      role: 'user',
+      content: 'level 5 half-elf ranger who hunts undead',
+    });
+
+    expect(json.modelCalls).toBe(1);
+    expect(content.dexterityMod).toBe('+3');
+    expect(content.proficiencyBonus).toBe('+3');
+    expect(content.skills.stealth).toEqual({ proficient: true, value: '+6' });
+    expect(content.initiative).toBe('+3');
+    expect(content.spellSaveDC).toBe('13');
+  });
+
+  it('does not ask the paid model for reasoning', async () => {
+    const spy = stubServices(rangerDraft);
+    const form = new FormData();
+    form.set('prompt', 'a ranger');
+    form.set('model', 'sonnet-5.6');
+
+    await postAndRead(form);
+
+    const body = sentBody(spy);
+    expect(body.models).toEqual(findModelOption('sonnet-5.6')?.openRouterModels);
+    expect(body).not.toHaveProperty('reasoning');
+    expect(body.response_format).toEqual({ type: 'json_object' });
+  });
+
+  it('fills spell details from the SRD and still calls the model once', async () => {
+    const spy = stubServices(wizardDraft);
+    const form = new FormData();
+    form.set('prompt', 'level 5 wizard');
+
+    const { content } = await postAndRead(form);
+
+    const fireballSpell = content.spells.find((s: { name: string }) => s.name === 'Fireball');
+    expect(fireballSpell.description).toContain('bright streak');
+    expect(fireballSpell.saveDC).toBe('DEX 14');
+    expect(content.cantrips[0].damage).toBe('2d10 fire');
+    expect(openRouterCalls(spy)).toHaveLength(1);
+  });
+
+  it('accepts a reply wrapped in a code fence', async () => {
+    stubServices('Here you go:\n```json\n' + JSON.stringify(rangerDraft) + '\n```');
+    const form = new FormData();
+    form.set('prompt', 'a ranger');
+    const { response, content } = await postAndRead(form);
+    expect(response.status).toBe(200);
+    expect(content.characterName).toBe('Mira Ashvale');
+  });
+
+  it('answers 500 when the reply is not JSON', async () => {
+    stubServices('Sorry, I cannot help with that.');
+    const form = new FormData();
+    form.set('prompt', 'a ranger');
+    const response = await postForm(form);
+    expect(response.status).toBe(500);
+    expect((await response.json()).details).toContain('Failed to parse character data');
+  });
+
+  it('answers 401 when OpenRouter rejects the key', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 401 }));
+    const form = new FormData();
+    form.set('prompt', 'a ranger');
+    const response = await postForm(form);
+    expect(response.status).toBe(401);
+    expect((await response.json()).error).toBe('Invalid or expired API key');
+  });
+});
+
+describe('POST /api/character: level-up', () => {
+  beforeEach(() => {
+    __resetSpellCache();
+    vi.stubEnv('OPENROUTER_API_KEY', 'sk-server');
+    quietLogs();
+  });
+
+  const levelUpForm = () => {
+    const form = new FormData();
+    form.set('prompt', 'Level up 1 level of Rogue');
+    form.set('existingCharacter', JSON.stringify(sampleCharacter));
+    return form;
+  };
+
+  it('merges a change set into the existing character', async () => {
+    const spy = stubServices(levelUpChange);
+
+    const { content } = await postAndRead(levelUpForm());
+
+    expect(openRouterCalls(spy)).toHaveLength(1);
+    expect(sentBody(spy)).not.toHaveProperty('tools');
+    expect(content.classes).toEqual(levelUpChange.set.classes);
+    expect(content.features.map((f: { name: string }) => f.name)).toEqual([
+      'Favored Enemy',
+      'Sneak Attack',
+    ]);
+    expect(content.characterName).toBe(sampleCharacter.characterName);
+    expect(content.equipment).toBe(sampleCharacter.equipment);
+    expect(content.personalityTraits).toBe(sampleCharacter.personalityTraits);
+    expect(content.hitPointMaximum).toBe('36');
+    expect(content.proficiencyBonus).toBe('+2');
+    expect(content.skills.stealth.value).toBe('+7'); // DEX +3, PB +2, expertise +2
+  });
+
+  it('passes a clarification through unchanged', async () => {
+    stubServices(clarification);
+    const { content } = await postAndRead(levelUpForm());
+    expect(content).toEqual(clarification);
+  });
+
+  it('sends the posted history after the system prompt', async () => {
+    const spy = stubServices(levelUpChange);
+    const history = [
+      { role: 'user', content: 'Existing character: {...}' },
+      { role: 'assistant', content: JSON.stringify(clarification) },
+      { role: 'user', content: 'User chose: Thief' },
+    ];
+    const form = levelUpForm();
+    form.set('messages', JSON.stringify(history));
+
+    await postAndRead(form);
+
+    const body = sentBody(spy);
+    expect(body.messages[0].role).toBe('system');
+    expect(body.messages.slice(1)).toEqual(history);
+    expect(openRouterCalls(spy)).toHaveLength(1);
+  });
+
+  it('answers 500 when a level-up reply is a full character instead of a change set', async () => {
+    stubServices(rangerDraft);
+    const response = await postForm(levelUpForm());
+    expect(response.status).toBe(500);
   });
 });
 
