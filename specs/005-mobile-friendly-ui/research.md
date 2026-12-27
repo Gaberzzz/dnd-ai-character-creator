@@ -77,9 +77,9 @@ Based on reading the current code and on the phone, tablet and desktop measureme
 
 ## R9. Testing layout
 
-**Decision**: add `@playwright/test` and a `pnpm test:e2e` command, kept out of `pnpm check` and CI for now.
+**Decision**: add `@playwright/test` and a `pnpm test:e2e` command. It runs in `pnpm check` and in the existing `ci` job, so a layout break blocks a merge (owner's decision, 2026-12-27).
 
-**Rationale**: SC-001 to SC-003 are measurements of a rendered page, and Vitest runs without a browser here. Checking 5 widths by 7 sections by 2 modes by hand would not be repeated. Leaving it out of CI avoids slowing the merge gate and downloading a browser on each run; that can be a later decision.
+**Rationale**: SC-001 to SC-003 are measurements of a rendered page, and Vitest runs without a browser here. Checking 5 widths by 7 sections by 2 modes by hand would not be repeated. The cost is a slower merge check, which now downloads a browser on each run.
 
 **Note**: where a matching browser isn't downloaded, `playwright.config.ts` accepts a browser path from an environment variable.
 

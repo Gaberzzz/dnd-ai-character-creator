@@ -54,7 +54,7 @@ No NEEDS CLARIFICATION items remain.
 - **Theme:** shared styles stay in `app/utils/theme.ts`, as complete class strings.
 - **Tests stay offline:** nothing calls a real external service.
 
-**Post-design re-check**: no new production dependencies or services. The browser tests are a separate command and don't change the merge gate. It still passes.
+**Post-design re-check**: no new production dependencies or services. The browser tests join the merge gate, at the owner's request. It still passes.
 
 ## Project Structure
 
@@ -113,10 +113,14 @@ tests/
 ├── sheetSections.test.ts          # NEW
 ├── fixtures/sampleCaster.ts       # NEW: level 17 caster, 40+ spells, long name, 3 classes
 └── e2e/                           # NEW: *.spec.ts, run by `pnpm test:e2e`
-    ├── layout.spec.ts             # SC-001, SC-002, SC-003
-    ├── play.spec.ts               # stories 2 and 3, SC-004, SC-005
+    ├── helpers.ts                 # open a sheet, find overflow and small controls
+    ├── layout.spec.ts             # story 1, SC-001
+    ├── play.spec.ts               # story 2, SC-002, SC-004
+    ├── touch.spec.ts              # story 2, SC-003
+    ├── hit-points.spec.ts         # story 3, SC-005
     ├── restore.spec.ts            # story 5, SC-008
-    └── edit-export.spec.ts        # stories 4 and 6, SC-007
+    ├── generator.spec.ts          # story 4
+    └── edit-export.spec.ts        # story 6, SC-007
 playwright.config.ts               # NEW
 ```
 
