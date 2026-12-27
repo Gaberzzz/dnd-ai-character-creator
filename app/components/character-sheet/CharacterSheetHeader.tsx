@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Download, Edit2, Save, X, Upload, Moon } from 'lucide-react';
+import { ArrowUp, Download, Edit2, Save, X, Upload, Moon } from 'lucide-react';
 import type { CharacterData, CharacterChangeHandler } from '~/types/character';
 import {
   getClassDisplayText,
@@ -43,6 +43,7 @@ export default function CharacterSheetHeader({
   pdfVersion,
   setPdfVersion,
   onBack,
+  onLevelUp,
   fileInputRef,
   exportToPDF,
   exportToJSON,
@@ -57,6 +58,8 @@ export default function CharacterSheetHeader({
       setClassInputText(getClassDisplayText(character));
     }
   }, [isEditing]);
+
+  const atMaxLevel = calculateTotalLevel(character) >= 20;
 
   return (
     <div>
@@ -172,6 +175,19 @@ export default function CharacterSheetHeader({
               <Edit2 size={16} className="inline mr-1" />
               Edit
             </button>
+            {onLevelUp && (
+              <button
+                onClick={onLevelUp}
+                disabled={atMaxLevel}
+                className={`${btnSecondary} disabled:opacity-50 disabled:cursor-not-allowed`}
+              >
+                <ArrowUp size={16} className="inline mr-1" />
+                Level Up
+              </button>
+            )}
+            {onLevelUp && atMaxLevel && (
+              <span className={`text-sm ${labelText}`}>Maximum level reached</span>
+            )}
 
             <div className="flex items-center gap-2">
               <select

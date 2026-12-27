@@ -55,6 +55,9 @@ const obj = (v: unknown): Reply =>
   v && typeof v === 'object' && !Array.isArray(v) ? (v as Reply) : {};
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
+/** A usable play style, or '' when the model sent none or something that isn't text. */
+const toPlayStyle = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+
 /** Trims a skill key and accepts it only if it is one of the 18. */
 const skillKey = (v: unknown): string | null => {
   const k = str(v).trim();
@@ -209,6 +212,9 @@ export function completeDraft(draft: Reply): DerivableCharacter {
     initiativeBonus: Number(draft.initiativeBonus) || 0,
   };
 
+  const playStyle = toPlayStyle(draft.playStyle);
+  if (playStyle) character.playStyle = playStyle;
+
   // Expertise needs the proficiency bonus, which needs the classes set above.
   const pb = proficiencyBonusFor(character);
   for (const k of arr(draft.expertise).map(skillKey)) {
@@ -261,6 +267,10 @@ export function applyLevelUp(
       writable[key] = str(value);
     }
   }
+
+  // Without a usable new play style, the character keeps the one it had.
+  const playStyle = toPlayStyle(change.playStyle) || toPlayStyle(set.playStyle);
+  if (playStyle) merged.playStyle = playStyle;
 
   // Raise current HP by as much as the maximum went up.
   if ('hitPointMaximum' in set) {

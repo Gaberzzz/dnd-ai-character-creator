@@ -50,6 +50,8 @@ export interface CharacterData {
   ideals: string;
   bonds: string;
   flaws: string;
+  /** Advice on playing the current build. Absent on older characters. */
+  playStyle?: string;
   features: Feature[];
   featuresAndTraits: string;
   equipment: string;

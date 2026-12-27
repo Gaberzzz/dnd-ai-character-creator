@@ -48,4 +48,15 @@ describe('migrateCharacterData', () => {
   it('gives an empty classes array when there is no class at all', () => {
     expect(migrateCharacterData(withoutClasses()).classes).toEqual([]);
   });
+
+  it('keeps the play style through export and import, in both formats', () => {
+    for (const saved of [sampleCharacter, oldSingleClass('3')]) {
+      const file = JSON.stringify({ ...saved, playStyle: 'Shoot from hiding.' });
+      expect(migrateCharacterData(JSON.parse(file)).playStyle).toBe('Shoot from hiding.');
+    }
+  });
+
+  it('does not add a play style to a character saved without one', () => {
+    expect(migrateCharacterData(oldSingleClass('3'))).not.toHaveProperty('playStyle');
+  });
 });

@@ -68,6 +68,7 @@ Most players use the shared key and never need the API key field. The field is r
 - **FR-010**: A player's own key, when entered, MUST take priority over the shared key. This is unchanged from today.
 - **FR-011**: Players MUST be able to use Claude Sonnet 5.6 with the shared key; no key of their own is required for any model.
 - **FR-012**: The model choice MUST reset to "Free models (default)" every time the page is opened; it is not remembered between visits. It MUST stay as chosen for the rest of the visit, including level-ups and clarification follow-ups.
+  - *Update, 2026-12-27*: feature 005 (FR-016) replaces the level-up part of this rule. Starting a level-up now selects the free models again; the choice then holds for that whole level-up.
 - **FR-013**: Errors caused by the selected model, such as no credit or the model being unavailable, MUST tell the player what went wrong and what to do next.
 
 ### Key Entities

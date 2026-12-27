@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { action } from '~/routes/api.character';
 import { __resetSpellCache } from '~/utils/spellLookup.server';
 import { findModelOption } from '~/utils/models';
-import { sampleCharacter } from './fixtures/sampleCharacter';
+import { sampleCharacter, withoutClasses } from './fixtures/sampleCharacter';
 import { fireBolt, fireball } from './fixtures/srdSpells';
 import { clarification, levelUpChange, rangerDraft, wizardDraft } from './fixtures/drafts';
 
@@ -170,6 +170,27 @@ describe('POST /api/character: new character', () => {
     expect(openRouterCalls(spy)).toHaveLength(1);
   });
 
+  it('asks for a play style in the same call and returns it', async () => {
+    const spy = stubServices(rangerDraft);
+    const form = new FormData();
+    form.set('prompt', 'a ranger');
+
+    const { content } = await postAndRead(form);
+
+    expect(content.playStyle).toBe(rangerDraft.playStyle);
+    expect(sentBody(spy).messages[0].content).toContain('"playStyle"');
+    expect(openRouterCalls(spy)).toHaveLength(1);
+  });
+
+  it('still answers 200 when the reply has no play style', async () => {
+    stubServices({ ...rangerDraft, playStyle: undefined });
+    const form = new FormData();
+    form.set('prompt', 'a ranger');
+    const { response, content } = await postAndRead(form);
+    expect(response.status).toBe(200);
+    expect(content).not.toHaveProperty('playStyle');
+  });
+
   it('accepts a reply wrapped in a code fence', async () => {
     stubServices('Here you go:\n```json\n' + JSON.stringify(rangerDraft) + '\n```');
     const form = new FormData();
@@ -230,6 +251,27 @@ describe('POST /api/character: level-up', () => {
     expect(content.hitPointMaximum).toBe('36');
     expect(content.proficiencyBonus).toBe('+2');
     expect(content.skills.stealth.value).toBe('+7'); // DEX +3, PB +2, expertise +2
+  });
+
+  it('asks for a new play style and returns it', async () => {
+    const spy = stubServices(levelUpChange);
+    const { content } = await postAndRead(levelUpForm());
+    expect(content.playStyle).toBe(levelUpChange.playStyle);
+    expect(sentBody(spy).messages[0].content).toContain('"playStyle"');
+  });
+
+  it('levels up a character saved in the old single-class format', async () => {
+    stubServices(levelUpChange);
+    const form = levelUpForm();
+    const old = { ...withoutClasses(), class: 'Ranger', subclass: 'Hunter', level: '3' };
+    form.set('existingCharacter', JSON.stringify(old));
+
+    const { response, content } = await postAndRead(form);
+
+    expect(response.status).toBe(200);
+    expect(content.classes).toEqual(levelUpChange.set.classes);
+    expect(content.characterName).toBe(sampleCharacter.characterName);
+    expect(content.playStyle).toBe(levelUpChange.playStyle);
   });
 
   it('passes a clarification through unchanged', async () => {
