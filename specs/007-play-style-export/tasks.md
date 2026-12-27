@@ -31,16 +31,16 @@ description: "Task list for Play Style in PDF and JSON Files"
 
 **Purpose**: catch any change to PDFs without a play style, and make text measuring fast enough for the rest.
 
-- [ ] T002 In tests/pdfTemplates.test.ts, add a snapshot test of today's output, and commit its snapshot **before changing any app file**. Fill both editions with `sampleCaster` minus its `playStyle`, with 0, 5, 8, 12, 16, 20 and 30 class features of about 240 characters each. The text must be the same on every run. Record the page count, plus the text and font size of every multi-line text field. Later tasks must not update this snapshot.
+- [ ] T002 In tests/pdfTemplates.test.ts, add a snapshot test of today's output, and commit its snapshot **before changing any app file**. Fill both editions with `sampleCharacter` as it is, and with `sampleCaster` minus its `playStyle` and with 0, 5, 8, 12, 16, 20 and 30 class features of about 240 characters each. Add one case where a feature has an 80-character word. Make each case its own test with `it.each`, because Vitest stops a test after 5 seconds. The text must be the same on every run. Record the page count, plus the text and font size of every multi-line text field. Later tasks must not update this snapshot.
 - [ ] T003 Add tests for `wrapText` to tests/pdfTemplates.test.ts. They fail until T004:
   - it returns the same lines as pdf-lib's `layoutMultilineText` for a few hundred generated texts (fixed seed), at sizes 6, 7.5, 9 and 11 and widths 165, 180, 354 and 504. Include double spaces, blank lines, trailing spaces, non-breaking spaces and accented letters;
-  - it returns null when a word is wider than the line.
-- [ ] T004 In app/utils/characterPdf.server.ts, add and export `wrapText(text: string, font: PDFFont, size: number, width: number): string[] | null` (research R4), and use it in `fits`:
+  - include some words wider than the line. The lines still match pdf-lib's, and `tooWide` is true for those texts only.
+- [ ] T004 In app/utils/characterPdf.server.ts, add and export `wrapText(text: string, font: PDFFont, size: number, width: number): { lines: string[]; tooWide: boolean }` (research R4), and use it in `fits`:
   - split on `\n`. An empty paragraph is one empty line;
   - build each line from the start. Break only at white space, and stop at the first part whose width is not **strictly less** than `width`;
   - trim what is left after each break. If only white space was left, that adds one empty line, as in pdf-lib;
-  - return null if even the first word doesn't fit;
-  - in `fits`, the line height is `font.heightAtSize(fontSize) * 1.2`. On null, use `layoutMultilineText` as today, so the answer doesn't change.
+  - if even the first word doesn't fit, put it and the rest of its paragraph on one line, as pdf-lib does, and set `tooWide` to true. Then go on with the next paragraph;
+  - in `fits`, the line height is `font.heightAtSize(fontSize) * 1.2`. Don't call pdf-lib's `layoutMultilineText` any more, not even for wide words: that made one export take 9 seconds.
 - [ ] T005 In app/utils/characterPdf.server.ts, move the size search out of `fillTextBox` into `layoutInBoxes(field, continuation, text, font, minFirst = 0)`. It returns `{ first, rest, size }`, or null when the text doesn't fit in full:
   - keep today's order: one box from 9 down to 7.5; then both boxes from 9 down to 6, or one box from 7 down to 6 when there is no second box;
   - when both boxes are used, skip a size if `first` is shorter than `minFirst`;
@@ -72,12 +72,13 @@ description: "Task list for Play Style in PDF and JSON Files"
   - **fits:** with 5 features, the first features box starts with `Play Style: ` and the whole text. A blank line and the features follow, and the page count is unchanged;
   - **no features:** the box holds only the labelled play style;
   - **doesn't fit:** with 30 features, every form field has the same text and size as without a play style, and there is one more page;
-  - **nothing lost:** for 0, 5, 8, 12, 16, 20 and 30 features, with 120-word and 2,000-character play styles, one of the two results above holds, and no font size is below 6;
+  - **nothing lost:** for `sampleCharacter`, and for `sampleCaster` with 0, 5, 8, 12, 16, 20 and 30 features, with 120-word and 2,000-character play styles, one of the two results above holds, and no font size is below 6. Make each case its own test with `it.each`;
+  - **extra page text:** `layoutExtraPages` returns the character's name first, then "Play Style", then every word of the play style in order. Check 120 words, 2,000 characters, a 100-character word and 200 one-word lines. No line is wider than the page's margins allow, and none is below the bottom margin;
   - **original sheet:** when the play style shares the box, all of it is in `Features and Traits`, none in `Feat+Traits`;
   - a play style with a 100-character word goes on the extra page;
   - 200 one-word lines need more than one extra page;
   - a value that is blank or not text gives the same result as none, and anything after 2,001 characters is ignored;
-  - 2,000 characters in one paragraph with 26 features takes under 3 seconds (SC-006).
+  - 2,000 characters in one paragraph takes under 3 seconds (SC-006), with 26 features, and with 8 features of which one has an 80-character word.
 - [ ] T008 [P] [US1] Extend tests/api.pdf.test.ts:
   - a character's play style goes through the link and is in the PDF, in both editions;
   - `Šōren 龍` in a play style prints as `Šoren ?`;
@@ -91,20 +92,23 @@ description: "Task list for Play Style in PDF and JSON Files"
   - `MAX_PLAY_STYLE_LENGTH = 2000`;
   - `buildSheetLink(edition, characterName, fields): Promise<{ link: string; playStyleLeftOut: boolean }>`. It calls `buildPdfLink`. If that throws and there is a play style, it tries once more without it (research R6). Leave `buildPdfLink` and the 13,000 limit as they are.
 - [ ] T010 [US1] In app/utils/pdfFieldMapping.ts, set `PLAY_STYLE_FIELD` in `mapCharacterToPDF` and `mapCharacterToPDF2024` to `cap(character.playStyle?.trim(), MAX_PLAY_STYLE_LENGTH)`, through one shared helper. Leave the key out when the result is empty. Depends on T009.
-- [ ] T011 [US1] In app/utils/characterPdf.server.ts, place the play style before the field loop, following the placement chart in specs/007-play-style-export/data-model.md. Depends on T004, T005 and T009:
+- [ ] T011 [US1] In app/utils/characterPdf.server.ts, add the extra page as two functions (research R3). Depends on T004:
+  - `layoutExtraPages(name, text, font, pageSize)`, exported for the tests, returns for each page its lines with their text, size and position;
+  - `drawExtraPages` adds those pages at the end of the PDF and draws the lines, with the same font as the form;
+  - pages are the same size as page 1, with 54-point margins;
+  - the character's name comes first (`Name` for 2024, `CharacterName` for the original, through `toPrintable`), then "Play Style", both at 16 points, then the text at 11 points;
+  - lines come from `wrapText`. First add a space after every 45 characters of an unbroken run, in the name as well, so that no line is too wide;
+  - start another page when a line would cross the bottom margin.
+- [ ] T012 [US1] In app/utils/characterPdf.server.ts, place the play style before the field loop, following the placement chart in specs/007-play-style-export/data-model.md. Depends on T004, T005, T009 and T011:
   - take the entry only if it is a string, keep at most `MAX_PLAY_STYLE_LENGTH + 1` characters, and pass it through `toPrintable`. Stop here if it is blank;
   - combine `Play Style: <text>`, a blank line and the features. Leave out the blank line when there are no features;
-  - use the features boxes if `wrapText` accepts the labelled play style at 9 points in the first box's inner width (the same padding as `fits`), and `layoutInBoxes` returns a result for the combined text. For the original sheet, pass the labelled play style's length as `minFirst`; for 2024, pass 0;
-  - fill the box from that same layout, or make sure `fillTextBox` reaches the same one. On the original sheet it must also get `minFirst`;
-  - otherwise leave the features value alone and draw the extra page;
+  - use the features boxes if `wrapText` doesn't report `tooWide` for the labelled play style at 9 points in the first box's inner width (the same padding as `fits`), and `layoutInBoxes` returns a result for the combined text. For the original sheet, pass the labelled play style's length as `minFirst`; for 2024, pass 0;
+  - write that layout's `first`, `rest` and `size` straight into the two boxes with `setText`, and skip the first box in the field loop, so that it isn't laid out again;
+  - otherwise leave the features value alone and call `drawExtraPages`;
   - don't change the caller's `values` object.
-- [ ] T012 [US1] In app/utils/characterPdf.server.ts, add the function that draws the extra page (research R3). Depends on T004:
-  - same size as page 1, with 54-point margins;
-  - the character's name (`Name` for 2024, `CharacterName` for the original, through `toPrintable`) and then "Play Style", both at 16 points, then the text at 11 points;
-  - lines come from `wrapText`. First add a space after every 45 characters of an unbroken run, in the name as well, so it never returns null;
-  - start another page when a line would cross the bottom margin;
-  - use the same font as the form.
 - [ ] T013 [US1] In `exportToPDF` in app/hooks/useCharacterSheet.ts, use `buildSheetLink` in place of `buildPdfLink`. After starting the download, if `playStyleLeftOut` is true, show with `alert`: "The play style was left out of this PDF because this browser can't send that much text. A newer browser can include it." Depends on T009.
+
+  Add a test to tests/e2e/edit-export.spec.ts: remove `CompressionStream` with `page.addInitScript`, and export a character that fits only without its play style. The PDF downloads and the message appears. (The other PDF exports in that file show no message.)
 - [ ] T014 [US1] Export both editions for a character with 5 features and one with 30, using the running app or a script. Turn the pages into images and look at them. Confirm that nothing overlaps, is cut off or runs outside a box in app/assets/character-sheet-2024.pdf or app/assets/character-sheet-original.pdf. Depends on T010 to T013.
 
 **Checkpoint**: `pnpm test` passes, including the unchanged T002 snapshot. This is the MVP.
@@ -124,7 +128,7 @@ This works today, so these tests should pass as soon as they are written. If one
   - export JSON. The file's `playStyle` equals the text exactly;
   - go back to the generator page and import the file. The Actions tab shows the same text;
   - open a different character with its own play style, and import the file from the sheet. The text is replaced by the file's.
-- [ ] T016 [US2] Add a test to tests/e2e/edit-export.spec.ts: import an old single-class character (`withoutClasses()` plus `class` and `level`) with a play style. The sheet shows it, and the exported PDF has it, read with pdf-lib from the first features box. Depends on T011 and T013.
+- [ ] T016 [US2] Add a test to tests/e2e/edit-export.spec.ts: import an old single-class character (`withoutClasses()` plus `class` and `level`) with a play style. The sheet shows it, and the exported PDF has it, read with pdf-lib from the first features box. Then change the play style in edit mode, save and export again: the PDF has the new text. Depends on T012 and T013.
 
 **Checkpoint**: Stories 1 and 2 work.
 
@@ -185,11 +189,11 @@ Phase 1 → Phase 2 → US1 (Phase 3) → US2 (Phase 4) ─┐
 |---|---|
 | app/utils/characterPdf.server.ts | T004, T005, T011, T012 |
 | tests/pdfTemplates.test.ts | T002, T003, T007 |
-| tests/e2e/edit-export.spec.ts | T015, T016, T018 |
+| tests/e2e/edit-export.spec.ts | T013, T015, T016, T018 |
 
 ## Parallel Examples
 
-- **US1**: write T006, T007 and T008 together. After T009, do T010 and T013 together with T012, then T011.
+- **US1**: write T006, T007 and T008 together. After T009, do T010, T011 and T013 together, then T012.
 - **US3**: T017 can run alongside any US1 task.
 - **Across stories**: US3 alongside US1.
 - **Polish**: T020 and T021 together.

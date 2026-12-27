@@ -46,7 +46,7 @@ On the original sheet the second box is on page 2, so a size counts only if the 
 
 ## R4. Speed: wrap text without pdf-lib
 
-**Decision**: Add `wrapText`, which builds each line from the start and stops at the first word that doesn't fit. `fits` uses its line count. When a word is wider than the box, `fits` still uses pdf-lib's own layout, so its answer stays the same.
+**Decision**: Add `wrapText`, which builds each line from the start and stops at the first word that doesn't fit. A word wider than the line goes on one line with the rest of its paragraph, as in pdf-lib, and `wrapText` reports it as too wide. `fits` uses the line count and no longer calls pdf-lib's layout.
 
 **Rationale**: pdf-lib starts each line with the whole remaining paragraph and drops one word at a time. That is very slow for one long paragraph, which is what the AI is told to write. `fits` runs many times per export.
 
@@ -56,7 +56,9 @@ On the original sheet the second box is on page 2, so a size counts only if the 
 | 120 words, 8 features | 3.7 s | 0.3 s |
 | 285 words, 26 features | **31.5 s** | 0.5 s |
 
-On 3,000 random texts, 110 had a word wider than the line. For the other 2,890, `wrapText` gave exactly pdf-lib's lines.
+`wrapText` gave exactly pdf-lib's lines on 3,000 random texts, 103 of them with a word wider than the line.
+
+An earlier version went back to pdf-lib's layout when a word was too wide. One long web address in a feature then made an export with a 2,000-character play style take 9.0 s. Now it takes 0.5 s.
 
 **Alternatives considered**: a lower character limit (120 words still took 3.7 s); trying fewer font sizes (changes today's PDFs).
 

@@ -81,20 +81,22 @@ app/
 tests/
 ├── pdfFieldMapping.test.ts       # EXTEND
 ├── pdfTemplates.test.ts          # EXTEND
+├── __snapshots__/pdfTemplates.test.ts.snap  # NEW: today's PDFs without a play style
 ├── api.pdf.test.ts               # EXTEND
 ├── characterStore.test.ts        # EXTEND
 └── e2e/edit-export.spec.ts       # EXTEND
 
 README.md                         # say that exports include the play style
+specs/005-play-style-suggestion/spec.md  # note that 007 replaces its PDF assumption
 ```
 
 **Structure Decision**: this is the existing single React Router app. Each change goes in the file that already owns that step.
 
 ### Changes in `characterPdf.server.ts`
 
-1. **`wrapText(text, font, size, width)`** returns the lines, or null when a word is wider than the width. `fits` uses it, and falls back to pdf-lib's layout on null.
+1. **`wrapText(text, font, size, width)`** returns the same lines as pdf-lib, and says whether a word was too wide for them. `fits` uses its line count in place of pdf-lib's layout.
 2. **`layoutInBoxes`** holds the size search now inside `fillTextBox`, and returns null when the text doesn't fit in full. `fillTextBox` uses it, then shortens text on null as it does today. The search order must not change, or existing PDFs would.
-3. **Placement** happens before the field loop: either the first features box gets the combined text, or an extra page is drawn.
+3. **Placement** happens before the field loop: either the features boxes get the combined text, or an extra page is drawn. The page's lines are worked out in a separate function, so that tests can read them.
 
 `tests/pdfTemplates.test.ts` expects every mapped key to be a template field. It must allow `Play Style`, and also check that neither template has a field with that name.
 
@@ -112,7 +114,7 @@ Stories 1 and 3 are independent of each other.
 
 | Risk | Mitigation |
 |---|---|
-| `wrapText` wraps differently from pdf-lib, so text is cut off or PDFs change | It matched on 2,890 random texts in the prototype. A test compares the two, and step 1 catches changes to existing PDFs. |
+| `wrapText` wraps differently from pdf-lib, so text is cut off or PDFs change | It matched on 3,000 random texts in the prototype. A test compares the two, and step 1 catches changes to existing PDFs. |
 | Page 1 text gets small when it is shared (6.5 points with 8 long features on the 2024 sheet) | Never below today's 6-point minimum. If it reads badly in quickstart step 2, raise the minimum for sharing, so that more characters use the extra page. |
 | An old browser can't send everything | The PDF is made without the play style, and the player is told. |
 

@@ -91,7 +91,7 @@ A player imports a file saved before play styles existed, or one that was edited
 
 - **FR-001**: Both PDF editions MUST print the character's play style when there is one, under the label "Play Style".
 - **FR-002**: The PDF MUST print the play style in full up to 2,000 characters. If a longer one is cut, it MUST end in "…".
-- **FR-003**: The play style MUST be printed on the first page, ahead of the features in the features area, when the play style and all the text already printed there fit in full.
+- **FR-003**: The play style MUST be printed on the first page, ahead of the features in the features area, when the play style and all the text already printed there fit in full, and no word of the play style is too long for a line there.
 - **FR-004**: Otherwise, the play style MUST be printed on an extra page at the end that also shows the character's name.
 - **FR-005**: Adding the play style MUST NOT remove or shorten any other text that the PDF prints today. Text sharing its area may get smaller, but not below the smallest size used in the sheet's text boxes today.
 - **FR-006**: The PDF of a character without a play style MUST NOT change.
