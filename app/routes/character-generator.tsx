@@ -4,8 +4,16 @@ import ApiKeyInput from '~/components/ApiKeyInput';
 import LevelUpIndicator from '~/components/LevelUpIndicator';
 import ClarificationPanel from '~/components/ClarificationPanel';
 import PromptInput from '~/components/PromptInput';
+import { useLoaderData } from 'react-router';
+import { hasServerApiKey } from '~/utils/serverKey.server';
+
+// Tells the page only whether a server key exists, never the key itself.
+export function loader() {
+  return { hasServerKey: hasServerApiKey() };
+}
 
 export default function CharacterGenerator() {
+  const { hasServerKey } = useLoaderData<typeof loader>();
   const {
     prompt,
     setPrompt,
@@ -26,7 +34,7 @@ export default function CharacterGenerator() {
     importFromJSON,
     handleCancelLevelUp,
     startLevelUp,
-  } = useCharacterGenerator();
+  } = useCharacterGenerator(hasServerKey);
 
   // Show character sheet view when data is generated
   if (showSheet && characterData) {
@@ -51,6 +59,7 @@ export default function CharacterGenerator() {
         <ApiKeyInput
           apiKey={finalApiKey}
           showApiKey={showApiKey}
+          optional={hasServerKey}
           onApiKeyChange={setApiKey}
           onToggleVisibility={() => setShowApiKey(!showApiKey)}
         />

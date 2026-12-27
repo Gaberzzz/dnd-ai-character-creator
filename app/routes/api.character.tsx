@@ -274,11 +274,16 @@ export const action: ActionFunction = async ({ request }) => {
 
   const formData = await request.formData();
   const prompt = formData.get('prompt');
-  const apiKey = formData.get('apiKey');
+  // The player's own key wins; otherwise fall back to the server's key, if one is set.
+  const userKey = formData.get('apiKey');
+  const apiKey =
+    typeof userKey === 'string' && userKey.trim()
+      ? userKey.trim()
+      : process.env.OPENROUTER_API_KEY?.trim();
   const existingCharacterRaw = formData.get('existingCharacter');
   const messagesRaw = formData.get('messages');
 
-  if (typeof apiKey !== 'string' || !apiKey.trim()) {
+  if (!apiKey) {
     return Response.json(
       {
         error: 'Missing API key',
@@ -306,7 +311,7 @@ export const action: ActionFunction = async ({ request }) => {
 
   console.log('📝 Received Form Data:', {
     prompt,
-    apiKey: apiKey ? '(provided)' : '(missing)',
+    apiKey: typeof userKey === 'string' && userKey.trim() ? '(player key)' : '(server key)',
     levelUp: !!existingCharacter,
     conversationTurns: conversationMessages?.length ?? 0,
   });
@@ -489,7 +494,7 @@ After the user answers a clarification, continue from the conversation and apply
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey as string}`,
+          Authorization: `Bearer ${apiKey}`,
           'HTTP-Referer': 'http://localhost:5173',
           'X-Title': 'D&D Character Generator',
         },
@@ -540,7 +545,7 @@ After the user answers a clarification, continue from the conversation and apply
           const toolResult = await executeTool(
             toolCall.function.name,
             toolCall.function.arguments,
-            apiKey as string,
+            apiKey,
           );
           console.log(`📍 Tool "${toolCall.function.name}" result:`, toolResult);
 

@@ -148,8 +148,17 @@ Set once by hand, after the `ci` check has run at least once: GitHub → **Setti
 
 ## Environment Setup
 
-No environment file is needed to run locally. Each player enters their own OpenRouter API key
+No environment file is needed to run locally. Each player can enter their own OpenRouter API key
 in the app; it is sent with their request and never stored on the server.
+
+To let players generate without a key of their own, set `OPENROUTER_API_KEY` on the server.
+Players who leave the field blank then use this shared key; anyone who enters a key still uses
+their own. The shared key never reaches the browser: the page only learns that one exists.
+
+- **Locally**: put `OPENROUTER_API_KEY=sk-or-v1-...` in a `.env` file at the repo root (it is
+  git-ignored), or export it in your shell before `pnpm dev`.
+- **Vercel**: Project → Settings → Environment Variables → add `OPENROUTER_API_KEY`, then
+  redeploy.
 
 ## Future Enhancements
 
@@ -168,7 +177,7 @@ in the app; it is sent with their request and never stored on the server.
 
 The app uses `/api/character` endpoint (via `app/routes/api.character.tsx`) to:
 
-1. Receive the character prompt and user's OpenRouter API key
+1. Receive the character prompt and the player's OpenRouter API key (or use the server's `OPENROUTER_API_KEY`)
 2. Forward the request to a free OpenRouter model (GLM 5.3, with free fallbacks)
 3. Parse and return the generated character JSON
 
