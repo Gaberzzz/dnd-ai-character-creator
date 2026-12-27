@@ -113,6 +113,7 @@ Set once by hand, after the `ci` check has run at least once: GitHub → **Setti
 6. **View the Character Sheet** - Automatically opens the interactive character sheet
 7. **Edit as needed** - Click the "Edit" button to modify any character stats
 8. **Save your changes** - Click the "Save" button to persist edits
+9. **Level up** - Click the "Level Up" button on the sheet. Level-ups start on the free models; you can pick another model before submitting
 
 ## Character Sheet Features
 
@@ -127,7 +128,7 @@ Set once by hand, after the `ci` check has run at least once: GitHub → **Setti
 
 - **Skills**: All 18 D&D 5e skills with proficiency toggles and bonus values
 - **Tabs**:
-  - **Actions**: Weapons and attacks with attack bonuses and damage
+  - **Actions**: Suggested play style for the build, plus weapons and attacks with attack bonuses and damage
   - **Spells**: Placeholder for spell list (expandable feature)
   - **Inventory**: Currency (CP, SP, EP, GP, PP) and equipment list
   - **Features**: Class features, racial traits, and other special abilities

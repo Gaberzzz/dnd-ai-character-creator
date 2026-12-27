@@ -1,5 +1,6 @@
 import { ChevronDown, X, Dice5 } from 'lucide-react';
 import SpellEntry from '~/components/SpellEntry';
+import PlayStyleSection from '~/components/character-sheet/PlayStyleSection';
 import type { CharacterData, CharacterChangeHandler } from '~/types/character';
 import type { BonusDamageFeature } from '~/utils/bonusDamageFeatures';
 import {
@@ -61,6 +62,12 @@ export default function ActionsTab({
 }: ActionsTabProps) {
   return (
     <div className="space-y-6">
+      <PlayStyleSection
+        playStyle={character.playStyle}
+        isEditing={isEditing}
+        onChange={(value) => handleCharacterChange('playStyle', value)}
+      />
+
       {/* Weapons & Attacks */}
       <div>
         <div className="flex items-center justify-between mb-4">

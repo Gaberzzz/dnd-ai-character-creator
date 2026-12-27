@@ -15,7 +15,8 @@ import { pageBg, cardBg, cardBorder, tabActive, tabInactive, divider } from '~/u
 interface CharacterSheetProps {
   character: CharacterData;
   onBack?: () => void;
-  onLevelUp?: () => void;
+  /** Called with the character as shown, including edits and imports made on the sheet. */
+  onLevelUp?: (character: CharacterData) => void;
 }
 
 const TABS = ['actions', 'spells', 'inventory', 'features', 'background'] as const;
@@ -36,13 +37,14 @@ export default function CharacterSheet({
             <CharacterSheetHeader
               character={sheet.character}
               isEditing={sheet.isEditing}
-              setIsEditing={sheet.setIsEditing}
-              initialCharacter={initialCharacter}
+              startEditing={sheet.startEditing}
+              saveEditing={sheet.saveEditing}
+              cancelEditing={sheet.cancelEditing}
               setCharacter={sheet.setCharacter}
               pdfVersion={sheet.pdfVersion}
               setPdfVersion={sheet.setPdfVersion}
               onBack={onBack}
-              onLevelUp={onLevelUp}
+              onLevelUp={onLevelUp && (() => onLevelUp(sheet.character))}
               fileInputRef={sheet.fileInputRef}
               exportToPDF={sheet.exportToPDF}
               exportToJSON={sheet.exportToJSON}

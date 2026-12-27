@@ -3,6 +3,7 @@ import type { CharacterData, Feature } from '~/types/character';
 import { getSpellAttackType, hasVariableDamage } from '~/utils/spellAttackConfig';
 import { migrateCharacterData } from '~/utils/characterMigration';
 import { buildLevelUpUserMessage } from '~/utils/characterPrompt';
+import { levelUpStart } from '~/utils/levelUpStart';
 import { DEFAULT_MODEL_ID, type ModelId } from '~/utils/models';
 
 export interface ClarificationState {
@@ -98,19 +99,41 @@ export function useCharacterGenerator(hasServerKey = false) {
   const [clarification, setClarification] = useState<ClarificationState | null>(null);
   const [clarificationText, setClarificationText] = useState('');
 
-  const handleCancelLevelUp = () => {
+  // The running request, if any. A request that is no longer current must change no state.
+  const requestRef = useRef<AbortController | null>(null);
+
+  /** Stops the running request. Its reply, if one still arrives, is ignored. */
+  const stopRequest = () => {
+    requestRef.current?.abort();
+    requestRef.current = null;
+    setLoading(false);
+  };
+
+  const endLevelUp = () => {
     setLevelUpBaseCharacter(null);
     setLevelUpMessages([]);
     setClarification(null);
     setClarificationText('');
+    setPrompt('');
+  };
+
+  /** Returns to the sheet, with the character as it was when the level-up started. */
+  const handleCancelLevelUp = () => {
+    stopRequest();
+    endLevelUp();
+    setShowSheet(true);
   };
 
   const startLevelUp = (character: CharacterData) => {
+    const start = levelUpStart(character);
+    setPrompt(start.prompt);
+    setModelId(start.modelId);
     setLevelUpBaseCharacter(character);
-    const classLabel = character.classes?.[0]?.name || character.class || 'your class';
-    setPrompt(`Level up 1 level of ${classLabel}`);
+    // Cancelling reopens the sheet with this character, so keep the edits made on it.
+    setCharacterData(character);
     setLevelUpMessages([]);
     setClarification(null);
+    setClarificationText('');
     setShowSheet(false);
   };
 
@@ -120,6 +143,9 @@ export function useCharacterGenerator(hasServerKey = false) {
       return;
     }
 
+    const controller = new AbortController();
+    requestRef.current = controller;
+    const isStopped = () => requestRef.current !== controller;
     setLoading(true);
     if (clarification) setClarification(null);
 
@@ -150,6 +176,7 @@ export function useCharacterGenerator(hasServerKey = false) {
       const response = await fetch('/api/character', {
         method: 'POST',
         body: formData,
+        signal: controller.signal,
       });
 
       if (!response.ok) {
@@ -164,6 +191,7 @@ export function useCharacterGenerator(hasServerKey = false) {
       }
 
       const data = await response.json();
+      if (isStopped()) return;
       const content = data.choices[0].message.content;
 
       console.log('AI Response:', content?.substring?.(0, 300));
@@ -174,7 +202,8 @@ export function useCharacterGenerator(hasServerKey = false) {
       if (characterJson.type === 'clarification' && isLevelUp && levelUpBaseCharacter) {
         const firstUserMessage = buildLevelUpUserMessage(levelUpBaseCharacter, userPrompt.trim());
         setLevelUpMessages((prev) =>
-          prev.length === 0
+          // Without an answer, this request started a new conversation.
+          prev.length === 0 || clarificationAnswer === undefined
             ? [
                 { role: 'user', content: firstUserMessage },
                 { role: 'assistant', content: content },
@@ -186,7 +215,6 @@ export function useCharacterGenerator(hasServerKey = false) {
           options: Array.isArray(characterJson.options) ? characterJson.options : [],
           context: characterJson.context,
         });
-        setLoading(false);
         return;
       }
 
@@ -204,14 +232,18 @@ export function useCharacterGenerator(hasServerKey = false) {
 
       setCharacterData(characterJson as CharacterData);
       setShowSheet(true);
-      if (isLevelUp) handleCancelLevelUp();
+      if (isLevelUp) endLevelUp();
     } catch (error) {
+      if (isStopped()) return;
       console.error('Error generating character:', error);
       alert(
         `Error generating character: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
     } finally {
-      setLoading(false);
+      if (!isStopped()) {
+        requestRef.current = null;
+        setLoading(false);
+      }
     }
   };
 
@@ -229,6 +261,8 @@ export function useCharacterGenerator(hasServerKey = false) {
         }
 
         const migratedData = migrateCharacterData(jsonData);
+        stopRequest();
+        if (levelUpBaseCharacter) endLevelUp();
         setCharacterData(migratedData);
         setShowSheet(true);
         alert(`Successfully imported character: ${jsonData.characterName}`);

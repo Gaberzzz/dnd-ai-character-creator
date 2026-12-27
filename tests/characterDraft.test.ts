@@ -73,6 +73,18 @@ describe('completeDraft', () => {
     expect(c.class).toBe('');
     expect(c.level).toBe('');
   });
+
+  it('copies the play style, trimmed', () => {
+    const c = completeDraft({ ...rangerDraft, playStyle: '  Shoot from hiding.\n' });
+    expect(c.playStyle).toBe('Shoot from hiding.');
+  });
+
+  it.each([[undefined], [''], ['   '], [42], [{ role: 'x' }]])(
+    'leaves the play style off when the reply has %j',
+    (playStyle) => {
+      expect(completeDraft({ ...rangerDraft, playStyle })).not.toHaveProperty('playStyle');
+    },
+  );
 });
 
 describe('applyLevelUp', () => {
@@ -177,6 +189,31 @@ describe('applyLevelUp', () => {
     expect(character.attacks).toEqual(before.attacks);
     expect(character.savingThrows).toEqual(before.savingThrows);
     expect(character.skills.stealth.value).toBe(before.skills.stealth.value);
+  });
+
+  it('replaces the play style, preferring the top-level value over the one in set', () => {
+    const start = { ...ranger(), playStyle: 'Old advice.' };
+    const playStyleAfter = (change: Record<string, unknown>) =>
+      applyLevelUp(start, change).character.playStyle;
+
+    expect(playStyleAfter({ playStyle: ' New advice. ' })).toBe('New advice.');
+    expect(playStyleAfter({ set: { playStyle: 'From set.' } })).toBe('From set.');
+    expect(playStyleAfter({ playStyle: 'Top.', set: { playStyle: 'From set.' } })).toBe('Top.');
+  });
+
+  it.each([[undefined], [''], ['  '], [42], [{ role: 'x' }]])(
+    'keeps the play style when the change set has %j',
+    (playStyle) => {
+      const start = { ...ranger(), playStyle: 'Old advice.' };
+      expect(applyLevelUp(start, { playStyle }).character.playStyle).toBe('Old advice.');
+      expect(applyLevelUp(start, { set: { playStyle } }).character.playStyle).toBe('Old advice.');
+      expect(applyLevelUp(ranger(), { playStyle }).character).not.toHaveProperty('playStyle');
+    },
+  );
+
+  it('gives a play style to a character that had none', () => {
+    const { character } = applyLevelUp(ranger(), levelUpChange);
+    expect(character.playStyle).toBe(levelUpChange.playStyle);
   });
 
   it('does not mutate the existing character', () => {
