@@ -1,5 +1,5 @@
 // Fills in spell details from the D&D 5e SRD API, so the model only has to name spells.
-// Decisions: specs/003-faster-character-generation/research.md (R2)
+// Decisions: specs/004-faster-character-generation/research.md (R2)
 import type { CharacterData } from '~/types/character';
 import { calculateTotalLevel } from '~/utils/characterUtils';
 

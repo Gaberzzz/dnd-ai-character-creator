@@ -1,4 +1,4 @@
-/** Model replies from specs/003-faster-character-generation/contracts/ai-replies.md. */
+/** Model replies from specs/004-faster-character-generation/contracts/ai-replies.md. */
 
 export const rangerDraft = {
   characterName: 'Mira Ashvale',

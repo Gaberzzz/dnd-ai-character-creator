@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { action } from '~/routes/api.character';
 import { __resetSpellCache } from '~/utils/spellLookup.server';
+import { findModelOption } from '~/utils/models';
 import { sampleCharacter } from './fixtures/sampleCharacter';
 import { fireBolt, fireball } from './fixtures/srdSpells';
 import { clarification, levelUpChange, rangerDraft, wizardDraft } from './fixtures/drafts';
@@ -141,6 +142,20 @@ describe('POST /api/character: new character', () => {
     expect(content.spellSaveDC).toBe('13');
   });
 
+  it('does not ask the paid model for reasoning', async () => {
+    const spy = stubServices(rangerDraft);
+    const form = new FormData();
+    form.set('prompt', 'a ranger');
+    form.set('model', 'sonnet-5.6');
+
+    await postAndRead(form);
+
+    const body = sentBody(spy);
+    expect(body.models).toEqual(findModelOption('sonnet-5.6')?.openRouterModels);
+    expect(body).not.toHaveProperty('reasoning');
+    expect(body.response_format).toEqual({ type: 'json_object' });
+  });
+
   it('fills spell details from the SRD and still calls the model once', async () => {
     const spy = stubServices(wizardDraft);
     const form = new FormData();
@@ -245,5 +260,107 @@ describe('POST /api/character: level-up', () => {
     stubServices(rangerDraft);
     const response = await postForm(levelUpForm());
     expect(response.status).toBe(500);
+  });
+});
+
+/** Sends a request through the route with OpenRouter stubbed to answer `status`. */
+async function postWithOpenRouterStatus(
+  status: number,
+  fields: Record<string, string>,
+): Promise<{ response: Response; fetchSpy: ReturnType<typeof vi.spyOn> }> {
+  vi.stubEnv('OPENROUTER_API_KEY', 'sk-server');
+  const fetchSpy = vi
+    .spyOn(globalThis, 'fetch')
+    .mockResolvedValue(new Response('{"error":{"message":"stub"}}', { status }));
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const form = new FormData();
+  form.set('prompt', 'A level 3 ranger');
+  for (const [name, value] of Object.entries(fields)) form.set(name, value);
+  const response = await postForm(form);
+  return { response, fetchSpy };
+}
+
+function sentModels(fetchSpy: ReturnType<typeof vi.spyOn>): unknown {
+  const init = fetchSpy.mock.calls[0][1] as RequestInit;
+  return (JSON.parse(init.body as string) as { models: unknown }).models;
+}
+
+describe('POST /api/character model choice', () => {
+  const freeModels = findModelOption('free')?.openRouterModels;
+  const sonnetModels = findModelOption('sonnet-5.6')?.openRouterModels;
+
+  it.each([
+    ['uses the free models when no model is sent', {}, freeModels],
+    ['treats a blank model as the free models', { model: '  ' }, freeModels],
+    ['uses Sonnet 5.6 when it is chosen', { model: 'sonnet-5.6' }, sonnetModels],
+  ])('%s', async (_case, fields, expected) => {
+    const { fetchSpy } = await postWithOpenRouterStatus(500, fields);
+
+    expect(fetchSpy).toHaveBeenCalled();
+    expect(sentModels(fetchSpy)).toEqual(expected);
+  });
+
+  it('answers 400 for a model that is not on the list, and never calls OpenRouter', async () => {
+    const { response, fetchSpy } = await postWithOpenRouterStatus(500, { model: 'gpt-x' });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      error: 'Unknown model',
+      details: 'Choose a model from the list and try again.',
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/character OpenRouter errors', () => {
+  it('tells a player whose own key is out of credit to add credit', async () => {
+    const { response } = await postWithOpenRouterStatus(402, { apiKey: 'sk-player' });
+
+    expect(response.status).toBe(402);
+    expect(await response.json()).toEqual({
+      error: 'Out of credit',
+      details:
+        'Your OpenRouter account is out of credit. Add credit at openrouter.ai/settings/credits, or switch to Free models.',
+    });
+  });
+
+  it('tells a player on the shared key that the shared credit has run out', async () => {
+    const { response } = await postWithOpenRouterStatus(402, { model: 'sonnet-5.6' });
+
+    expect(response.status).toBe(402);
+    expect(await response.json()).toEqual({
+      error: 'Out of credit',
+      details:
+        'The shared credit has run out. Switch to Free models, or enter your own OpenRouter API key.',
+    });
+  });
+
+  it.each([404, 502, 503])(
+    'answers 503 Model unavailable when OpenRouter answers %i for a paid model',
+    async (status) => {
+      const { response } = await postWithOpenRouterStatus(status, { model: 'sonnet-5.6' });
+
+      expect(response.status).toBe(503);
+      expect(await response.json()).toEqual({
+        error: 'Model unavailable',
+        details:
+          'Claude Sonnet 5.6 is unavailable right now. Switch to Free models or try again later.',
+      });
+    },
+  );
+
+  it('keeps the generic 500 when the free models are unavailable', async () => {
+    const { response } = await postWithOpenRouterStatus(503, {});
+
+    expect(response.status).toBe(500);
+    expect((await response.json()).error).toBe('Failed to generate character');
+  });
+
+  it('keeps answering 401 for a rejected key', async () => {
+    const { response } = await postWithOpenRouterStatus(401, { model: 'sonnet-5.6' });
+
+    expect(response.status).toBe(401);
+    expect((await response.json()).error).toBe('Invalid or expired API key');
   });
 });

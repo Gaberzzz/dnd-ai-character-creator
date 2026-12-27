@@ -5,7 +5,7 @@ description: "Task list for Faster Character Generation"
 
 # Tasks: Faster Character Generation
 
-**Input**: Design documents from `/specs/003-faster-character-generation/`
+**Input**: Design documents from `/specs/004-faster-character-generation/`
 
 **Prerequisites**: [plan.md](./plan.md), [spec.md](./spec.md), [research.md](./research.md), [data-model.md](./data-model.md), [contracts/](./contracts/), [quickstart.md](./quickstart.md)
 
@@ -25,7 +25,7 @@ description: "Task list for Faster Character Generation"
 
 **Purpose**: Record the "before" numbers and the shared test data.
 
-- [ ] T001 Capture the baseline from `master`, following specs/003-faster-character-generation/quickstart.md step 2. Run prompts P1–P4, 5 times each. Record the wall-clock time, the number of `📤 Sending Request to OpenRouter` log lines and (if logged) the completion tokens per run. Write the medians into a new table `## Baseline (master)` at the end of specs/003-faster-character-generation/quickstart.md. *This needs a real key and network access, and must be done before T014 lands.*
+- [ ] T001 Capture the baseline from `master`, following specs/004-faster-character-generation/quickstart.md step 2. Run prompts P1–P4, 5 times each. Record the wall-clock time, the number of `📤 Sending Request to OpenRouter` log lines and (if logged) the completion tokens per run. Write the medians into a new table `## Baseline (master)` at the end of specs/004-faster-character-generation/quickstart.md. *This needs a real key and network access, and must be done before T014 lands.*
 - [X] T002 [P] Create tests/fixtures/srdSpells.ts. Export the dnd5e-api `GET /api/spells/{index}` JSON bodies for `fire-bolt` (a cantrip with `damage.damage_at_character_level`), `fireball` (with `damage.damage_at_slot_level`, `dc.dc_type`, `material` and `higher_level`) and `hunters-mark` (concentration, no damage). Also export a small `GET /api/spells` list body (`{ count, results: [{ index, name, level, url }] }`) that holds those three and `tashas-hideous-laughter`. Copy the field shapes from the live API once; tests must never fetch it.
 
 ---
@@ -57,7 +57,7 @@ description: "Task list for Faster Character Generation"
   - It makes **one** `fetch` to `https://openrouter.ai/api/v1/chat/completions` with the existing headers and body `{ models: ['z-ai/glm-5.3:free', 'prime-intellect/intellect-4:free', 'openrouter/free'], max_tokens: 8192, reasoning: { effort: 'low' }, response_format: { type: 'json_object' }, messages }`. It sends **no `tools`** key.
   - It keeps the existing 401/403 mapping to the "Invalid or expired API key" response. Throw a typed error that the action turns into that 401.
   - After each call it logs exactly one line: `console.log('⏱️ model call', { ms, model: data.model, prompt_tokens, completion_tokens, reasoning_tokens: usage?.completion_tokens_details?.reasoning_tokens })`.
-- [X] T006 Add `parseModelReply(content: string): Record<string, unknown>` to app/routes/api.character.tsx, following the "Parsing order" step 1 in specs/003-faster-character-generation/contracts/ai-replies.md:
+- [X] T006 Add `parseModelReply(content: string): Record<string, unknown>` to app/routes/api.character.tsx, following the "Parsing order" step 1 in specs/004-faster-character-generation/contracts/ai-replies.md:
   - try `JSON.parse(content.trim())` first;
   - if that fails, use the existing code-block / outermost-`{…}` extraction with trailing-comma removal (moved from the current inline code into this function);
   - throw `Failed to parse character data: …` if both fail.
@@ -75,7 +75,7 @@ description: "Task list for Faster Character Generation"
 ### Tests for User Story 1
 
 - [X] T007 [P] [US1] Create tests/characterDraft.test.ts with a `completeDraft` suite:
-  - the CharacterDraft example from specs/003-faster-character-generation/contracts/ai-replies.md becomes a `CharacterData` with all 18 `skills` keys, where `stealth`, `perception`, `survival` and `insight` are `proficient: true` and the rest `false`;
+  - the CharacterDraft example from specs/004-faster-character-generation/contracts/ai-replies.md becomes a `CharacterData` with all 18 `skills` keys, where `stealth`, `perception`, `survival` and `insight` are `proficient: true` and the rest `false`;
   - `savingThrows.strength` / `.dexterity` are proficient;
   - `currentHitPoints === hitPointMaximum`;
   - `class` / `level` / `subclass` are synced from the single `classes` entry;
@@ -94,7 +94,7 @@ description: "Task list for Faster Character Generation"
 ### Implementation for User Story 1
 
 - [X] T009 [P] [US1] Rewrite app/utils/characterPrompt.ts. Remove `buildCharacterGenerationPrompt` and export `buildNewCharacterSystemPrompt(): string`. The new prompt states, **once**:
-  - "Return ONE JSON object only", followed by the CharacterDraft field list from specs/003-faster-character-generation/data-model.md, including the rule "`classes` is always an array, even for one class";
+  - "Return ONE JSON object only", followed by the CharacterDraft field list from specs/004-faster-character-generation/data-model.md, including the rule "`classes` is always an array, even for one class";
   - the multiclass rule (`/`, "and", or levels split across classes means several `classes` entries; never merge levels);
   - the spell-level limits by total level from the current system prompt in app/routes/api.character.tsx;
   - "spells and cantrips: names only, as `{ \"name\": string, \"level\": number }`";
@@ -117,7 +117,7 @@ description: "Task list for Faster Character Generation"
 - [X] T011 [US1] In app/routes/api.character.tsx, rewrite the **new-character path**, the branch where `existingCharacter` is null:
   - build `messages = [{ role: 'system', content: buildNewCharacterSystemPrompt() }, { role: 'user', content: String(prompt) }]`;
   - call `callModel` (T005) once, then `parseModelReply` (T006), then `completeDraft` (T010), then `deriveStats` (T003);
-  - return `{ choices: [{ message: { content: JSON.stringify(character) } }], modelCalls: 1 }`, per specs/003-faster-character-generation/contracts/api-character.md.
+  - return `{ choices: [{ message: { content: JSON.stringify(character) } }], modelCalls: 1 }`, per specs/004-faster-character-generation/contracts/api-character.md.
   
   Leave the level-up branch working as it does today until US3 (T024).
 - [X] T012 [US1] In app/routes/api.character.tsx, remove from the new-character path:
@@ -198,7 +198,7 @@ description: "Task list for Faster Character Generation"
   - the input is not mutated.
 - [X] T021 [P] [US3] Add a `preserveImpliedBonuses` test to tests/characterDerive.test.ts. A level 3 character with `stealth: { proficient: true, value: '+7' }`, DEX 16 and PB +2 gets `bonus: 2`. After it moves to level 5 (PB +3), `deriveStats` gives `stealth.value === '+8'` (DEX +3, PB +3, the kept +2).
 - [X] T022 [P] [US3] Add a `describe('level-up')` block to tests/api.character.test.ts:
-  - with `existingCharacter` = `sampleCharacter` and a stubbed reply equal to the LevelUpChangeSet example in specs/003-faster-character-generation/contracts/ai-replies.md, the response character has the new `classes`, the new features and the original `characterName`, `equipment` and `personalityTraits`;
+  - with `existingCharacter` = `sampleCharacter` and a stubbed reply equal to the LevelUpChangeSet example in specs/004-faster-character-generation/contracts/ai-replies.md, the response character has the new `classes`, the new features and the original `characterName`, `equipment` and `personalityTraits`;
   - a stubbed clarification reply is returned unchanged in `choices[0].message.content`;
   - with `messages` history posted, the OpenRouter body's `messages` are `[system, ...history]`;
   - each case makes exactly one OpenRouter `fetch` and sends no `tools`.
@@ -209,7 +209,7 @@ description: "Task list for Faster Character Generation"
   - reply with a clarification (shape from contracts/ai-replies.md) when a player choice is needed and not given, for a subclass, an ASI or feat, or new spells. For a subclass, list the official subclass options from your knowledge of the Player's Handbook and other official books;
   - otherwise reply with `{ "type": "levelUp", "set", "add", "remove" }` holding **only** what changes. `classes` is always sent whole in `set`; spells go by name only; no derived numbers;
   - after the player answers, apply their choice and return the change set.
-- [X] T024 [US3] Add `applyLevelUp(existing: CharacterData, change: Record<string, unknown>): CharacterData` to app/utils/characterDraft.ts. Follow the merge rules table in specs/003-faster-character-generation/data-model.md exactly:
+- [X] T024 [US3] Add `applyLevelUp(existing: CharacterData, change: Record<string, unknown>): CharacterData` to app/utils/characterDraft.ts. Follow the merge rules table in specs/004-faster-character-generation/data-model.md exactly:
   - `set` keys replace values (only keys that exist on CharacterData, or `initiativeBonus`), and `classes` replaces the whole array;
   - `add.features` / `add.attacks` append, replacing same-name entries; `add.cantrips` / `add.spells` append the unknown-spell shape, skipping same-name entries;
   - `add.skillProficiencies` / `add.expertise` / `add.savingThrowProficiencies` set `proficient: true` / `bonus = PB`;
@@ -251,7 +251,7 @@ description: "Task list for Faster Character Generation"
 
 - [X] T031 [P] Update README.md (the section that describes how generation works, if any) to say that generation is a single AI call, with spell details from the D&D 5e SRD API. Check for any `tools` or "web search" wording and remove it.
 - [X] T032 Run `pnpm format`, then `pnpm check`. Fix anything flagged by typecheck, lint, format, tests, both builds or the audit.
-- [ ] T033 Run the whole of quickstart.md: steps 3–6 against the T001 baseline. Add a `## Results (this branch)` table with the medians and completion tokens next to the baseline in specs/003-faster-character-generation/quickstart.md, and mark SC-001…SC-008 as met or not met.
+- [ ] T033 Run the whole of quickstart.md: steps 3–6 against the T001 baseline. Add a `## Results (this branch)` table with the medians and completion tokens next to the baseline in specs/004-faster-character-generation/quickstart.md, and mark SC-001…SC-008 as met or not met.
 
 ---
 
@@ -334,6 +334,8 @@ Task: "T023 buildLevelUpSystemPrompt in app/utils/characterPrompt.ts"
 ---
 
 ## Notes
+
+- **Merged with model selection (PR #9):** the single call uses the player's chosen model list (`app/utils/models.ts`) and keeps PR #9's 402 and paid-model-unavailable errors. `reasoning: { effort: 'low' }` is sent only to the free models: on Claude via OpenRouter it would turn thinking *on*. This spec folder was renumbered from 003 to 004, because `specs/003-model-selection` already exists.
 
 - **Implementation status (2026-12-26):** all code tasks are done and `pnpm check` passes (101 tests). T001, T014, T019, T028 and T033 are still open: they need live runs with a real OpenRouter key (the baseline on `master` and the timed runs on this branch). T014's automated part (`pnpm test`, `pnpm typecheck`) passes.
 - **Changes from the plan:** the dnd5e-api base is `/api/2014/spells` (the old path now redirects), and `damage` is an array in that API. The spell lookup also matches names that differ only in spacing or punctuation ("Fire Ball" → Fireball). Shared model replies live in `tests/fixtures/drafts.ts`.

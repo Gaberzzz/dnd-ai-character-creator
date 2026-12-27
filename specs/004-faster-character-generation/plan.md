@@ -1,8 +1,8 @@
 # Implementation Plan: Faster Character Generation
 
-**Branch**: `claude/dnd-character-gen-optimization-3e1a89` (spec dir `003-faster-character-generation`) | **Date**: 2026-12-26 | **Spec**: [spec.md](./spec.md)
+**Branch**: `claude/dnd-character-gen-optimization-3e1a89` (spec dir `004-faster-character-generation`) | **Date**: 2026-12-26 | **Spec**: [spec.md](./spec.md)
 
-**Input**: Feature specification from `/specs/003-faster-character-generation/spec.md`
+**Input**: Feature specification from `/specs/004-faster-character-generation/spec.md`
 
 ## Summary
 
@@ -64,7 +64,7 @@ All Technical Context items are resolved. There are no NEEDS CLARIFICATION items
 ### Documentation (this feature)
 
 ```text
-specs/003-faster-character-generation/
+specs/004-faster-character-generation/
 ├── plan.md              # This file
 ├── research.md          # Phase 0: decisions R1–R8
 ├── data-model.md        # Phase 1: CharacterDraft, LevelUpChangeSet, SpellRef, derive rules

@@ -1,5 +1,5 @@
 // Turns the model's compact replies into full characters.
-// Shapes and rules: specs/003-faster-character-generation/data-model.md
+// Shapes and rules: specs/004-faster-character-generation/data-model.md
 import type { CharacterClass, CharacterData, Feature } from '~/types/character';
 import { skillToAbility } from '~/utils/characterUtils';
 import { ABILITIES, proficiencyBonusFor, type DerivableCharacter } from '~/utils/characterDerive';

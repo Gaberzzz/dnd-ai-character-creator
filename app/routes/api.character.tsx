@@ -1,6 +1,6 @@
 // app/routes/api.character.tsx
 // One model call per request. The model returns a compact draft (new character) or a change
-// set (level-up); the server completes it. See specs/003-faster-character-generation/.
+// set (level-up); the server completes it. See specs/004-faster-character-generation/.
 import type { ActionFunction } from 'react-router';
 import type { CharacterData } from '~/types/character';
 import { migrateCharacterData } from '~/utils/characterMigration';
@@ -12,6 +12,7 @@ import {
   buildNewCharacterSystemPrompt,
 } from '~/utils/characterPrompt';
 import { enrichSpells } from '~/utils/spellLookup.server';
+import { DEFAULT_MODEL_ID, findModelOption, type ModelOption } from '~/utils/models';
 
 /** One message in the OpenRouter (OpenAI-format) chat. */
 interface ChatMessage {
@@ -22,29 +23,75 @@ interface ChatMessage {
 /** The model's parsed reply. Unchecked: it comes from the model. */
 type ModelReply = Record<string, unknown>;
 
-// Free models; OpenRouter tries the next one if a model is down or rate-limited.
-const MODELS = ['z-ai/glm-5.3:free', 'prime-intellect/intellect-4:free', 'openrouter/free'];
+/** An OpenRouter failure the player can act on; carries the response to send back. */
+class PlayerFacingError extends Error {
+  constructor(readonly response: Response) {
+    super(`OpenRouter answered ${response.status}`);
+  }
+}
 
-/** OpenRouter rejected the key. */
-class KeyRejectedError extends Error {}
+/** Who pays for the call and which models it may use. */
+interface CallContext {
+  apiKey: string;
+  usingPlayerKey: boolean;
+  modelOption: ModelOption;
+}
+
+/** Turns an OpenRouter error status into the response the player sees, if it has one. */
+function playerFacingResponse(status: number, ctx: CallContext): Response | null {
+  if (status === 401 || status === 403) {
+    return Response.json(
+      {
+        error: 'Invalid or expired API key',
+        details:
+          'Your OpenRouter API key was rejected. Please check your key at openrouter.ai/app/keys and try again.',
+      },
+      { status: 401 },
+    );
+  }
+  if (status === 402) {
+    return Response.json(
+      {
+        error: 'Out of credit',
+        details: ctx.usingPlayerKey
+          ? 'Your OpenRouter account is out of credit. Add credit at openrouter.ai/settings/credits, or switch to Free models.'
+          : 'The shared credit has run out. Switch to Free models, or enter your own OpenRouter API key.',
+      },
+      { status: 402 },
+    );
+  }
+  if (ctx.modelOption.cost === 'paid' && [404, 502, 503].includes(status)) {
+    const modelName = ctx.modelOption.label.replace(/ \(paid\)$/, '');
+    return Response.json(
+      {
+        error: 'Model unavailable',
+        details: `${modelName} is unavailable right now. Switch to Free models or try again later.`,
+      },
+      { status: 503 },
+    );
+  }
+  return null;
+}
 
 /** Makes the request's one call to the model and returns the reply text. */
-async function callModel(apiKey: string, messages: ChatMessage[]): Promise<string> {
+async function callModel(ctx: CallContext, messages: ChatMessage[]): Promise<string> {
   const started = Date.now();
   const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
+      Authorization: `Bearer ${ctx.apiKey}`,
       'HTTP-Referer': 'http://localhost:5173',
       'X-Title': 'D&D Character Generator',
     },
     body: JSON.stringify({
-      models: MODELS,
+      // OpenRouter tries the next slug if a model is down or rate-limited.
+      models: ctx.modelOption.openRouterModels,
       // The draft has no spell write-ups or derived numbers, so this leaves plenty of room.
       max_tokens: 8192,
-      // Fewer thinking tokens before the answer. Models that don't support it ignore it.
-      reasoning: { effort: 'low' },
+      // Fewer thinking tokens before the answer, for the free reasoning models (others ignore
+      // it). Not sent to the paid model: on Claude it would turn thinking on, not down.
+      ...(ctx.modelOption.cost === 'free' ? { reasoning: { effort: 'low' } } : {}),
       response_format: { type: 'json_object' },
       messages,
     }),
@@ -52,7 +99,8 @@ async function callModel(apiKey: string, messages: ChatMessage[]): Promise<strin
 
   const rawText = await response.text();
   if (!response.ok) {
-    if (response.status === 401 || response.status === 403) throw new KeyRejectedError();
+    const playerFacing = playerFacingResponse(response.status, ctx);
+    if (playerFacing) throw new PlayerFacingError(playerFacing);
     throw new Error(`OpenRouter API failed: ${response.status} - ${rawText.substring(0, 200)}`);
   }
 
@@ -127,6 +175,10 @@ export const action: ActionFunction = async ({ request }) => {
     typeof userKey === 'string' && userKey.trim()
       ? userKey.trim()
       : process.env.OPENROUTER_API_KEY?.trim();
+  const usingPlayerKey = typeof userKey === 'string' && !!userKey.trim();
+  const modelRaw = formData.get('model');
+  const modelId =
+    typeof modelRaw === 'string' && modelRaw.trim() ? modelRaw.trim() : DEFAULT_MODEL_ID;
   const existingCharacterRaw = formData.get('existingCharacter');
   const messagesRaw = formData.get('messages');
 
@@ -139,6 +191,16 @@ export const action: ActionFunction = async ({ request }) => {
       { status: 400 },
     );
   }
+
+  // Only models on the list may reach OpenRouter.
+  const modelOption = findModelOption(modelId);
+  if (!modelOption) {
+    return Response.json(
+      { error: 'Unknown model', details: 'Choose a model from the list and try again.' },
+      { status: 400 },
+    );
+  }
+  const ctx: CallContext = { apiKey, usingPlayerKey, modelOption };
 
   // A malformed existingCharacter throws here, as before.
   const existingCharacter: CharacterData | null = existingCharacterRaw
@@ -165,14 +227,15 @@ export const action: ActionFunction = async ({ request }) => {
 
   console.log('📝 Received Form Data:', {
     promptLength: prompt.length,
-    apiKey: typeof userKey === 'string' && userKey.trim() ? '(player key)' : '(server key)',
+    apiKey: usingPlayerKey ? '(player key)' : '(server key)',
+    model: modelOption.id,
     levelUp: !!existingCharacter,
     conversationTurns: history?.length ?? 0,
   });
 
   try {
     if (!existingCharacter) {
-      const content = await callModel(apiKey, [
+      const content = await callModel(ctx, [
         { role: 'system', content: buildNewCharacterSystemPrompt() },
         { role: 'user', content: prompt },
       ]);
@@ -182,7 +245,7 @@ export const action: ActionFunction = async ({ request }) => {
       return characterResponse(character);
     }
 
-    const content = await callModel(apiKey, [
+    const content = await callModel(ctx, [
       { role: 'system', content: buildLevelUpSystemPrompt() },
       ...(history ?? [
         { role: 'user', content: buildLevelUpUserMessage(existingCharacter, prompt) },
@@ -207,16 +270,7 @@ export const action: ActionFunction = async ({ request }) => {
     const updated = await enrichSpells(deriveStats(character), addedSpellNames);
     return characterResponse(updated);
   } catch (error) {
-    if (error instanceof KeyRejectedError) {
-      return Response.json(
-        {
-          error: 'Invalid or expired API key',
-          details:
-            'Your OpenRouter API key was rejected. Please check your key at openrouter.ai/app/keys and try again.',
-        },
-        { status: 401 },
-      );
-    }
+    if (error instanceof PlayerFacingError) return error.response;
     console.error('❌ API Error:', error);
     return Response.json(
       { error: 'Failed to generate character', details: String(error) },

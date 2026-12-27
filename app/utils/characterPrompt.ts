@@ -1,5 +1,5 @@
 // The only instructions sent to the model. Each shape is stated once.
-// Shapes: specs/003-faster-character-generation/contracts/ai-replies.md
+// Shapes: specs/004-faster-character-generation/contracts/ai-replies.md
 
 const SPELL_RULES = `Spells:
 - "cantrips" and "spells" hold NAMES ONLY, as {"name": string, "level": number}. Never write spell descriptions, ranges or other details: the app fills them in.

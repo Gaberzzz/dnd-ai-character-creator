@@ -3,6 +3,7 @@ import type { CharacterData, Feature } from '~/types/character';
 import { getSpellAttackType, hasVariableDamage } from '~/utils/spellAttackConfig';
 import { migrateCharacterData } from '~/utils/characterMigration';
 import { buildLevelUpUserMessage } from '~/utils/characterPrompt';
+import { DEFAULT_MODEL_ID, type ModelId } from '~/utils/models';
 
 export interface ClarificationState {
   question: string;
@@ -82,6 +83,8 @@ export function useCharacterGenerator(hasServerKey = false) {
   const [loading, setLoading] = useState(false);
   const [apiKey, setApiKey] = useState('');
   const [showApiKey, setShowApiKey] = useState(false);
+  // Not saved anywhere, so every visit starts on the default model.
+  const [modelId, setModelId] = useState<ModelId>(DEFAULT_MODEL_ID);
   const [showSheet, setShowSheet] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   // The key comes only from what the user types. Never put a key in source code.
@@ -142,6 +145,7 @@ export function useCharacterGenerator(hasServerKey = false) {
       }
 
       if (finalApiKey.trim()) formData.append('apiKey', finalApiKey.trim());
+      formData.append('model', modelId);
 
       const response = await fetch('/api/character', {
         method: 'POST',
@@ -248,6 +252,8 @@ export function useCharacterGenerator(hasServerKey = false) {
     characterData,
     loading,
     apiKey,
+    modelId,
+    setModelId,
     setApiKey,
     showApiKey,
     setShowApiKey,

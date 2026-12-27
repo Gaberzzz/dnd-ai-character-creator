@@ -106,12 +106,13 @@ Set once by hand, after the `ci` check has run at least once: GitHub → **Setti
 ## Usage
 
 1. **Navigate to the Character Generator** (`/character-generator`)
-2. **Enter your OpenRouter API Key** - Get one free at [openrouter.ai](https://openrouter.ai/app/keys)
-3. **Describe your character** - E.g., "A cunning rogue with a mysterious past" or "A noble fighter with high charisma"
-4. **Click "Generate Character"** - AI will create a complete D&D 5e character
-5. **View the Character Sheet** - Automatically opens the interactive character sheet
-6. **Edit as needed** - Click the "Edit" button to modify any character stats
-7. **Save your changes** - Click the "Save" button to persist edits
+2. **Pick a model** - "Free models (default)" costs nothing; "Claude Sonnet 5.6 (paid)" writes better characters and spends OpenRouter credit. The choice resets each visit.
+3. **Enter your OpenRouter API Key** (only if the site has no shared key, or you want to use your own) - click "Input your own OpenRouter API key?". Get one at [openrouter.ai](https://openrouter.ai/app/keys)
+4. **Describe your character** - E.g., "A cunning rogue with a mysterious past" or "A noble fighter with high charisma"
+5. **Click "Generate Character"** - AI will create a complete D&D 5e character
+6. **View the Character Sheet** - Automatically opens the interactive character sheet
+7. **Edit as needed** - Click the "Edit" button to modify any character stats
+8. **Save your changes** - Click the "Save" button to persist edits
 
 ## Character Sheet Features
 
@@ -155,6 +156,10 @@ To let players generate without a key of their own, set `OPENROUTER_API_KEY` on 
 Players who leave the field blank then use this shared key; anyone who enters a key still uses
 their own. The shared key never reaches the browser: the page only learns that one exists.
 
+Players on the shared key can also pick the paid Claude Sonnet 5.6, which spends the shared
+credit (roughly 14¢ per character, estimated). Set a credit limit on the shared key in
+OpenRouter (Settings → Keys) so a busy day can't drain it.
+
 - **Locally**: put `OPENROUTER_API_KEY=sk-or-v1-...` in a `.env` file at the repo root (it is
   git-ignored), or export it in your shell before `pnpm dev`.
 - **Vercel**: Project → Settings → Environment Variables → add `OPENROUTER_API_KEY`, then
@@ -178,7 +183,7 @@ their own. The shared key never reaches the browser: the page only learns that o
 The app uses `/api/character` endpoint (via `app/routes/api.character.tsx`) to:
 
 1. Receive the character prompt and the player's OpenRouter API key (or use the server's `OPENROUTER_API_KEY`)
-2. Make **one** call to a free OpenRouter model (GLM 5.3, with free fallbacks). The model returns a compact draft: ability scores, proficiency lists and spell names, with no calculated numbers. For a level-up, it returns only what changes.
+2. Make **one** call to the chosen model: the free models (GLM 5.3, with free fallbacks) or Claude Sonnet 5.6. Only models listed in `app/utils/models.ts` can be called. The model returns a compact draft: ability scores, proficiency lists and spell names, with no calculated numbers. For a level-up, it returns only what changes.
 3. Complete the character on the server: calculate the modifiers, skills, saves, initiative, proficiency bonus and spell DC, and fill in each spell's details from the [D&D 5e SRD API](https://www.dnd5eapi.co) (looked up in parallel and cached)
 4. Return the finished character JSON
 

@@ -112,6 +112,8 @@ Keep `provider.require_parameters` at its default (false). OpenRouter then still
 
 Keep the same free model list (spec Assumptions).
 
+**Update after merging model selection (PR #9)**: players can now also pick the paid Claude Sonnet 5.6. `reasoning` is sent only when the chosen option is free, because on Anthropic models OpenRouter treats `reasoning.effort` as a request to *enable* extended thinking, which would make the paid model slower and cost more.
+
 **Rationale**:
 - These are the documented OpenRouter knobs for this.
 - With the default `require_parameters`, unsupported ones never cause a failure.
