@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CharacterData } from '~/types/character';
 import { mapCharacterToPDF, mapCharacterToPDF2024 } from '~/utils/pdfFieldMapping';
+import { sampleCaster } from './fixtures/sampleCaster';
 import { sampleCharacter, withoutClasses } from './fixtures/sampleCharacter';
 
 const multiclass: CharacterData = {
@@ -16,6 +17,51 @@ const singleClass: CharacterData = {
   class: 'Ranger',
   subclass: 'Hunter',
   level: '3',
+};
+
+const spell = (name: string, level: string, extra = {}): CharacterData['spells'][number] => ({
+  name,
+  level,
+  school: '',
+  castingTime: '1 action',
+  range: '120 feet',
+  duration: 'Instantaneous',
+  description: '',
+  ...extra,
+});
+
+/** A level 5 wizard, out of level order and with some resources used. */
+const wizard: CharacterData = {
+  ...sampleCharacter,
+  classes: [{ name: 'Wizard', subclass: 'Evoker', level: 5 }],
+  intelligence: '16',
+  spellcastingAbility: 'Intelligence',
+  spellSaveDC: '14',
+  spellAttackBonus: '+6',
+  skills: { perception: { proficient: true, value: '+5' } },
+  savingThrows: { wisdom: { proficient: true, value: '+5' } },
+  usedSpellSlots: { '1': 2 },
+  spentHitDice: { '6': 2 },
+  cantrips: [
+    spell('Fire Bolt', '0', { damage: '2d10 fire' }),
+    spell('Sacred Flame', '0', { damage: '2d8 radiant', saveDC: 'DEX 13' }),
+    spell('Mage Hand', '0'),
+  ],
+  spells: [
+    spell('Fireball', '3', {
+      damage: '8d6 fire',
+      saveDC: 'DEX 14',
+      components: 'V, S, M (a tiny ball of guano)',
+    }),
+    spell('Homebrew', ''),
+    spell('Detect Magic', '1', {
+      castingTime: '1 bonus action',
+      duration: 'Concentration, up to 10 minutes',
+      concentration: true,
+      ritual: true,
+      components: 'V, S',
+    }),
+  ],
 };
 
 const abilityFields = {
@@ -52,10 +98,39 @@ describe('mapCharacterToPDF (original sheet)', () => {
     expect(mapCharacterToPDF(singleClass).ClassLevel).toBe('Ranger (Hunter) 3');
   });
 
-  it('cuts an over-long name to 255 characters', () => {
+  it('cuts an over-long name after 255 characters', () => {
     const data = mapCharacterToPDF({ ...sampleCharacter, characterName: 'x'.repeat(300) });
 
-    expect(data.CharacterName).toBe('x'.repeat(255));
+    expect(data.CharacterName).toBe(`${'x'.repeat(255)}…`);
+  });
+
+  it('lists spells under their level, with slots', () => {
+    const data = mapCharacterToPDF(wizard);
+
+    expect(data).toMatchObject({
+      'Spells 1014': 'Fire Bolt',
+      'Spells 1016': 'Sacred Flame',
+      'Spells 1015': 'Detect Magic',
+      'Spells 1048': 'Fireball',
+      'SlotsTotal 19': '4',
+      'SlotsRemaining 19': '2',
+      HD: '3d6',
+      AttacksSpellcasting: 'Other spells: Homebrew',
+    });
+  });
+
+  it('marks saves beside the save, not in the death saves', () => {
+    const data = mapCharacterToPDF({
+      ...sampleCharacter,
+      savingThrows: { constitution: { proficient: true, value: '+4' } },
+    });
+
+    expect(data['Check Box 19']).toBe(true);
+    for (let n = 12; n <= 17; n++) expect(data[`Check Box ${n}`]).toBeUndefined();
+  });
+
+  it('names only the classes that cast spells', () => {
+    expect(mapCharacterToPDF(multiclass)['Spellcasting Class 2']).toBe('Wizard');
   });
 });
 
@@ -70,9 +145,13 @@ describe('mapCharacterToPDF2024 (2024 sheet)', () => {
       Subclass: 'Hunter',
       Background: 'Outlander',
       Species: 'Elf',
-      Alignment: 'Neutral Good',
       'XP Points': '900',
-      ...abilityFields,
+      'STR SCORE': '12',
+      'DEX SCORE': '16',
+      'CON SCORE': '14',
+      'INT SCORE': '10',
+      'WIS SCORE': '15',
+      'CHA SCORE': '8',
     });
   });
 
@@ -90,5 +169,102 @@ describe('mapCharacterToPDF2024 (2024 sheet)', () => {
       Level: '3',
       Subclass: 'Hunter',
     });
+  });
+
+  it('puts features in the box for their category', () => {
+    const data = mapCharacterToPDF2024({
+      ...sampleCharacter,
+      features: [
+        { name: 'Rage', description: 'Angry.', category: 'class' },
+        { name: 'Darkvision', description: 'Sees.', category: 'racial' },
+        { name: 'Alert', description: 'Quick.', category: 'feat' },
+        { name: 'Wanderer', description: 'Maps.', category: 'background' },
+        { name: 'Boon', description: 'Odd.', category: 'custom feature' },
+      ],
+    });
+
+    expect(data['CLASS FEATURES 1']).toBe('Rage: Angry.\n\nBoon: Odd.');
+    expect(data['SPECIES TRAITS']).toBe('Darkvision: Sees.');
+    expect(data.FEATS).toBe('Alert: Quick.\n\nWanderer: Maps.');
+  });
+
+  it('keeps ideals, bonds, flaws and alignment in the personality box', () => {
+    expect(mapCharacterToPDF2024(sampleCharacter).PERSONALITY).toBe(
+      'Traits: Quiet.\nIdeals: Freedom.\nBonds: The forest.\nFlaws: Distrustful.\nAlignment: Neutral Good',
+    );
+  });
+
+  it('leaves proficiencies the app does not store empty', () => {
+    const data = mapCharacterToPDF2024(sampleCharacter);
+    for (const field of ['WEAPON PROF', 'TOOL PROF', 'LANGUAGES']) expect(data[field]).toBeFalsy();
+  });
+
+  it('fills the spell table in level order with details', () => {
+    const data = mapCharacterToPDF2024(wizard);
+
+    expect(data).toMatchObject({
+      'SPELL LEVEL': '0',
+      'SPELL NAME': 'Fire Bolt',
+      // Row 4: Detect Magic
+      'SPELL LEVEL4': '1',
+      'SPELL NAME4': 'Detect Magic',
+      'CASTING TIME4': 'Bonus',
+      RANGE4: '120 ft',
+      'SPELL NOTES2': '10 min',
+      'Check Box70': true,
+      'Check Box71': true,
+      'Check Box72': false,
+      // Row 5: Fireball
+      'SPELL LEVEL3': '3',
+      'SPELL NAME3': 'Fireball',
+      'SPELL NOTES3': '8d6 fire, DEX save',
+      'Check Box73': false,
+      'Check Box75': true,
+      // Row 6: a spell of unknown level is not a cantrip
+      'SPELL LEVEL2': '',
+      'SPELL NAME2': 'Homebrew',
+    });
+  });
+
+  it('fills slots, spent hit dice, the casting modifier and damage cantrips', () => {
+    expect(mapCharacterToPDF2024(wizard)).toMatchObject({
+      'LVL1 TOTAL': '4',
+      'LVL3 TOTAL': '2',
+      'Check Box52': true,
+      'Check Box46': true,
+      'Spent HD': '2d6',
+      'SPELLCASTING MOD': '+3',
+      'NAME - WEAPON 2': 'Fire Bolt',
+      'BONUS/DC - WEAPON 2': '+6',
+      'DAMAGE/TYPE - WEAPON 2': '2d10 fire',
+      'NAME - WEAPON 3': 'Sacred Flame',
+      'BONUS/DC - WEAPON 3': 'DC 14',
+      'NOTES - WEAPON 3': 'DEX save, 120 ft',
+    });
+    expect(mapCharacterToPDF2024(wizard)['Check Box40']).toBeUndefined();
+  });
+
+  it('says how many spells did not fit', () => {
+    // 3 cantrips and 45 spells in 30 rows; the bottom row is numbered 26.
+    expect(mapCharacterToPDF2024(sampleCaster)['SPELL NAME26']).toBe('+ 19 more spells');
+  });
+});
+
+describe('both sheets', () => {
+  it('adds the Perception bonus to passive Perception once, proficient or not', () => {
+    expect(mapCharacterToPDF(wizard).Passive).toBe('15');
+    expect(mapCharacterToPDF2024(wizard)['PASSIVE PERCEPTION']).toBe('15');
+    const jackOfAllTrades = {
+      ...wizard,
+      skills: { perception: { proficient: false, value: '+3' } },
+    };
+    expect(mapCharacterToPDF(jackOfAllTrades).Passive).toBe('13');
+  });
+
+  it('does not change the character', () => {
+    const before = structuredClone(wizard);
+    mapCharacterToPDF(wizard);
+    mapCharacterToPDF2024(wizard);
+    expect(wizard).toEqual(before);
   });
 });

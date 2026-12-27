@@ -1,621 +1,537 @@
-// app/utils/pdfFieldMapping.ts
-import type { CharacterData } from '~/types/character';
+import type { CharacterData, Feature } from '~/types/character';
+import {
+  calculateModifier,
+  calculateSpellSlots,
+  getHitDiceGroups,
+  normalizeCharacterData,
+} from '~/utils/characterUtils';
+import type { PdfFields } from '~/utils/pdfLink';
+import { getSpellAttackType } from '~/utils/spellAttackConfig';
 
-interface CharacterSheetData {
-  [key: string]: string | boolean | undefined;
-  ClassLevel?: string;
-  Background?: string;
-  PlayerName?: string;
-  CharacterName?: string;
-  Race?: string;
-  Alignment?: string;
-  XP?: string;
-  Inspiration?: string;
-  STR?: string;
-  ProfBonus?: string;
-  AC?: string;
-  Initiative?: string;
-  Speed?: string;
-  PersonalityTraits?: string;
-  STRmod?: string;
-  HPMax?: string;
-  'ST Strength'?: string;
-  DEX?: string;
-  HPCurrent?: string;
-  Ideals?: string;
-  'DEXmod '?: string;
-  HPTemp?: string;
-  Bonds?: string;
-  CON?: string;
-  HDTotal?: string;
-  'Check Box 12'?: boolean;
-  'Check Box 13'?: boolean;
-  'Check Box 14'?: boolean;
-  CONmod?: string;
-  'Check Box 15'?: boolean;
-  'Check Box 16'?: boolean;
-  'Check Box 17'?: boolean;
-  HD?: string;
-  Flaws?: string;
-  INT?: string;
-  'ST Dexterity'?: string;
-  'ST Constitution'?: string;
-  'ST Intelligence'?: string;
-  'ST Wisdom'?: string;
-  'ST Charisma'?: string;
-  Acrobatics?: string;
-  Animal?: string;
-  Athletics?: string;
-  'Deception '?: string;
-  'History '?: string;
-  Insight?: string;
-  Intimidation?: string;
-  'Check Box 11'?: boolean;
-  'Check Box 18'?: boolean;
-  'Check Box 19'?: boolean;
-  'Check Box 20'?: boolean;
-  'Check Box 21'?: boolean;
-  'Check Box 22'?: boolean;
-  'Wpn Name'?: string;
-  'Wpn1 AtkBonus'?: string;
-  'Wpn1 Damage'?: string;
-  INTmod?: string;
-  'Wpn Name 2'?: string;
-  'Wpn2 AtkBonus '?: string;
-  'Wpn2 Damage '?: string;
-  'Investigation '?: string;
-  WIS?: string;
-  'Wpn Name 3'?: string;
-  'Wpn3 AtkBonus  '?: string;
-  Arcana?: string;
-  'Wpn3 Damage '?: string;
-  'Perception '?: string;
-  WISmod?: string;
-  CHA?: string;
-  Nature?: string;
-  Performance?: string;
-  Medicine?: string;
-  Religion?: string;
-  'Stealth '?: string;
-  'Check Box 23'?: boolean;
-  'Check Box 24'?: boolean;
-  'Check Box 25'?: boolean;
-  'Check Box 26'?: boolean;
-  'Check Box 27'?: boolean;
-  'Check Box 28'?: boolean;
-  'Check Box 29'?: boolean;
-  'Check Box 30'?: boolean;
-  'Check Box 31'?: boolean;
-  'Check Box 32'?: boolean;
-  'Check Box 33'?: boolean;
-  'Check Box 34'?: boolean;
-  'Check Box 35'?: boolean;
-  'Check Box 36'?: boolean;
-  'Check Box 37'?: boolean;
-  'Check Box 38'?: boolean;
-  'Check Box 39'?: boolean;
-  'Check Box 40'?: boolean;
-  Persuasion?: string;
-  SleightofHand?: string;
-  CHamod?: string;
-  Survival?: string;
-  AttacksSpellcasting?: string;
-  Passive?: string;
-  CP?: string;
-  ProficienciesLang?: string;
-  SP?: string;
-  EP?: string;
-  GP?: string;
-  PP?: string;
-  Equipment?: string;
-  'Features and Traits'?: string;
-  'CharacterName 2'?: string;
-  Age?: string;
-  Height?: string;
-  Weight?: string;
-  Eyes?: string;
-  Skin?: string;
-  Hair?: string;
-  'Faction Symbol Image'?: string;
-  Allies?: string;
-  FactionName?: string;
-  Backstory?: string;
-  'Feat+Traits'?: string;
-  Treasure?: string;
-  'CHARACTER IMAGE'?: string;
-  'Spellcasting Class 2'?: string;
-  'SpellcastingAbility 2'?: string;
-  'SpellSaveDC  2'?: string;
-  'SpellAtkBonus 2'?: string;
+// The field names below are the PDFs' own, odd spaces, typos and jumbled numbers included. The
+// numbers follow no order on the page, so each table lists fields by where they are printed.
+// tests/pdfTemplates.test.ts checks them against the templates.
+
+type Spell = CharacterData['spells'][number];
+type ValueAndCheckbox = [value: string, checkbox: string];
+
+const ABILITY_ABBREVIATIONS = {
+  strength: 'STR',
+  dexterity: 'DEX',
+  constitution: 'CON',
+  intelligence: 'INT',
+  wisdom: 'WIS',
+  charisma: 'CHA',
+} as const;
+type Ability = keyof typeof ABILITY_ABBREVIATIONS;
+const ABILITIES = Object.keys(ABILITY_ABBREVIATIONS) as Ability[];
+
+/** Keeps the link to the PDF short. The server fits text to its box, so this is only a cap. */
+const cap = (text: string | undefined, maxLength: number): string => {
+  const value = text ?? '';
+  if (value.length <= maxLength) return value;
+  const cut = value.slice(0, maxLength);
+  // Cut between words, unless that would lose most of the text.
+  const lastSpace = cut.search(/\s\S*$/);
+  return `${(lastSpace > maxLength / 2 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
+};
+
+const toInt = (value: string | undefined) => parseInt((value ?? '').replace(/\s/g, '')) || 0;
+const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
+
+const classesOf = (character: CharacterData) => normalizeCharacterData(character).classes ?? [];
+
+/** 10 + the whole Perception bonus, the same as on screen. */
+const passivePerception = (character: CharacterData): string => {
+  const perception = character.skills.perception?.value;
+  return String(10 + toInt(perception?.trim() ? perception : character.wisdomMod));
+};
+
+const spentHitDice = (character: CharacterData): string =>
+  getHitDiceGroups(character)
+    .filter((group) => group.remaining < group.total)
+    .map((group) => `${group.total - group.remaining}d${group.dieSides}`)
+    .join(' + ');
+
+const remainingHitDice = (character: CharacterData): string =>
+  getHitDiceGroups(character)
+    .map((group) => `${group.remaining}d${group.dieSides}`)
+    .join(' + ');
+
+const formatFeatures = (features: Feature[]) =>
+  features.map((f) => (f.description ? `${f.name}: ${f.description}` : f.name)).join('\n\n');
+
+const joinParagraphs = (...parts: string[]) => parts.filter((part) => part?.trim()).join('\n\n');
+
+// ============================================
+// Spells
+// ============================================
+
+/** 0 for cantrips, or null when the level isn't known. */
+const spellLevel = (spell: Spell): number | null => {
+  const level = parseInt(spell.level);
+  if (level >= 0 && level <= 9) return level;
+  return /cantrip/i.test(spell.level ?? '') ? 0 : null;
+};
+
+/** Every named spell with its level, lowest first and unknown levels last. */
+const spellsInOrder = (character: CharacterData): Array<{ spell: Spell; level: number | null }> =>
+  [
+    ...(character.cantrips ?? []).map((spell) => ({ spell, level: spellLevel(spell) ?? 0 })),
+    ...(character.spells ?? []).map((spell) => ({ spell, level: spellLevel(spell) })),
+  ]
+    .filter(({ spell }) => spell.name?.trim())
+    .sort((a, b) => (a.level ?? 10) - (b.level ?? 10));
+
+/** Total and used slots for spell levels 1-9. The sheets have no separate place for Pact Magic. */
+const spellSlots = (character: CharacterData): Array<{ total: number; used: number }> => {
+  const { slots, warlockSlots } = calculateSpellSlots(character);
+  const used = character.usedSpellSlots ?? {};
+  return slots.map((total, i) => {
+    const pact = warlockSlots?.level === i + 1;
+    const allSlots = total + (pact ? warlockSlots.count : 0);
+    const allUsed = (used[i + 1] ?? 0) + (pact ? (used.warlock ?? 0) : 0);
+    return { total: allSlots, used: Math.min(allUsed, allSlots) };
+  });
+};
+
+const spellcastingModifier = (character: CharacterData): string => {
+  const abbreviation = (character.spellcastingAbility ?? '').trim().slice(0, 3).toUpperCase();
+  const ability = ABILITIES.find((a) => ABILITY_ABBREVIATIONS[a] === abbreviation);
+  return ability ? signed(calculateModifier(parseInt(character[ability]) || 10)) : '';
+};
+
+/** The classes that give spell slots, or every class when spells come from somewhere else. */
+const spellcastingClasses = (character: CharacterData): string => {
+  const classes = classesOf(character);
+  const casters = classes.filter((cls) => {
+    const { slots, warlockSlots } = calculateSpellSlots({ ...character, classes: [cls] });
+    return !!warlockSlots || slots.some((count) => count > 0);
+  });
+  const hasSpells = spellsInOrder(character).length > 0;
+  return (casters.length === 0 && hasSpells ? classes : casters).map((cls) => cls.name).join(' / ');
+};
+
+const shortCastingTime = (text: string | undefined): string =>
+  (text ?? '')
+    .replace(/,.*$/, '')
+    .replace(/^1 (bonus action|action|reaction)\b.*$/i, (_, kind: string) =>
+      kind.toLowerCase() === 'bonus action'
+        ? 'Bonus'
+        : kind[0].toUpperCase() + kind.slice(1).toLowerCase(),
+    )
+    .replace(/\bminutes?\b/i, 'min')
+    .replace(/\bhours?\b/i, 'hr')
+    .trim();
+
+const shortRange = (text: string | undefined): string =>
+  (text ?? '')
+    .replace(/\s*\(.*$/, '')
+    .replace(/\b(feet|foot)\b/i, 'ft')
+    .trim();
+
+/** "DEX" out of "DEX 15" or a known spell. The saved number may be from an earlier level. */
+const saveAbility = (spell: Spell): string =>
+  spell.saveDC?.match(/[a-z]{3}/i)?.[0].toUpperCase() ??
+  getSpellAttackType(spell.name).saveType ??
+  '';
+
+const spellNotes = (spell: Spell): string => {
+  const save = saveAbility(spell);
+  const duration = (spell.duration ?? '')
+    .replace(/^concentration,?\s*(up to\s*)?/i, '')
+    .replace(/^instantaneous$/i, '')
+    .replace(/\bminutes?\b/i, 'min')
+    .replace(/\bhours?\b/i, 'hr');
+  return [spell.damage, save && `${save} save`, duration].filter(Boolean).join(', ');
+};
+
+const needsMaterial = (spell: Spell) =>
+  /(^|[\s,])M\b/.test((spell.components ?? '').replace(/\(.*$/s, ''));
+
+interface AttackRow {
+  name: string;
+  bonus: string;
+  damage: string;
+  notes: string;
 }
 
-// Helper function to truncate text to max length
-const truncate = (text: string, maxLength: number): string => {
-  if (!text) return '';
-  return text.length > maxLength ? text.substring(0, maxLength) : text;
-};
+const weaponRows = (character: CharacterData): AttackRow[] =>
+  (character.attacks ?? []).map(({ name, atkBonus, damage }) => ({
+    name,
+    bonus: atkBonus,
+    damage,
+    notes: '',
+  }));
 
-// Skill to checkbox mapping (indices 11-40 based on PDF layout)
-// Checkboxes 11-22: Acrobatics, Animal Handling, Arcana, Athletics, Deception, History, Insight, Intimidation, Investigation, Medicine, Nature, Perception
-// Checkboxes 23-40: Performance, Persuasion, Religion, Sleight of Hand, Stealth, Survival, + Saving throw checkboxes
-const skillCheckboxMap: Record<string, number> = {
-  acrobatics: 18,
-  animalHandling: 19,
-  arcana: 22,
-  athletics: 20,
-  deception: 21,
-  history: 23,
-  insight: 24,
-  intimidation: 25,
-  investigation: 26,
-  medicine: 27,
-  nature: 28,
-  perception: 29,
-  performance: 30,
-  persuasion: 31,
-  religion: 32,
-  sleightOfHand: 33,
-  stealth: 34,
-  survival: 35,
-};
+/** Cantrips that deal damage, unless they are already listed as an attack. */
+const damageCantripRows = (character: CharacterData): AttackRow[] =>
+  (character.cantrips ?? [])
+    .filter(
+      (spell) =>
+        spell.damage &&
+        !character.attacks.some((a) => a.name.toLowerCase() === spell.name.toLowerCase()),
+    )
+    .map((spell) => {
+      const save = saveAbility(spell);
+      const type = spell.attackType ?? (save ? 'save' : 'attack');
+      const range = shortRange(spell.range);
+      const bonusByType = {
+        attack: character.spellAttackBonus,
+        save: character.spellSaveDC ? `DC ${character.spellSaveDC}` : '',
+        'auto-hit': 'Auto',
+        none: '',
+      };
+      return {
+        name: spell.name,
+        bonus: bonusByType[type],
+        damage: spell.damage ?? '',
+        notes: [type === 'save' && save && `${save} save`, range].filter(Boolean).join(', '),
+      };
+    });
 
-const savingThrowCheckboxMap: Record<string, number> = {
-  strength: 12,
-  dexterity: 13,
-  constitution: 14,
-  intelligence: 15,
-  wisdom: 16,
-  charisma: 17,
-};
+/** Rows for a list on the sheet. When it is too long, the last row says how many are left out. */
+function fitRows<T>(items: T[], rows: number): { shown: T[]; hidden: number } {
+  if (items.length <= rows) return { shown: items, hidden: 0 };
+  return { shown: items.slice(0, rows - 1), hidden: items.length - rows + 1 };
+}
 
-export function mapCharacterToPDF(character: CharacterData): CharacterSheetData {
-  const data: CharacterSheetData = {};
-
-  // Basic Information
-  data.CharacterName = truncate(character.characterName, 255);
-  data.PlayerName = truncate(character.playerName, 255);
-
-  // Handle both multiclass and single-class format for ClassLevel
-  let classLevelDisplay = '';
-  if (character.classes && Array.isArray(character.classes) && character.classes.length > 0) {
-    const totalLevel = character.classes.reduce((sum, c) => sum + c.level, 0);
-    classLevelDisplay =
-      character.classes
-        .map((c) => `${c.name}${c.subclass ? ` (${c.subclass})` : ''} ${c.level}`)
-        .join(' / ') + ` • Level ${totalLevel}`;
-  } else {
-    classLevelDisplay = `${character.class}${character.subclass ? ` (${character.subclass})` : ''} ${character.level || ''}`;
+const fillProficiencies = (
+  data: PdfFields,
+  values: CharacterData['skills'],
+  fields: Record<string, ValueAndCheckbox>,
+) => {
+  for (const [key, [valueField, checkbox]] of Object.entries(fields)) {
+    data[valueField] = cap(values[key]?.value, 3);
+    data[checkbox] = !!values[key]?.proficient;
   }
-  data.ClassLevel = truncate(classLevelDisplay, 255);
-  data.Background = truncate(character.background, 255);
-  data['Race '] = truncate(character.race, 255); // Note: trailing space in PDF field name
-  data.Alignment = truncate(character.alignment, 255);
-  data.XP = truncate(character.experiencePoints, 100);
-  data.Inspiration = ''; // Not typically in generated character data
+};
 
-  // Ability Scores
-  data.STR = truncate(character.strength, 3);
-  data.DEX = truncate(character.dexterity, 3);
-  data.CON = truncate(character.constitution, 3);
-  data.INT = truncate(character.intelligence, 3);
-  data.WIS = truncate(character.wisdom, 3);
-  data.CHA = truncate(character.charisma, 3);
+// ============================================
+// Original (2014) sheet
+// ============================================
 
-  // Ability Modifiers
-  data.STRmod = truncate(character.strengthMod, 3);
-  data['DEXmod '] = truncate(character.dexterityMod, 3);
-  data.CONmod = truncate(character.constitutionMod, 3);
-  data.INTmod = truncate(character.intelligenceMod, 3);
-  data.WISmod = truncate(character.wisdomMod, 3);
-  data['CHamod'] = truncate(character.charismaMod, 3);
+export const SAVES_ORIGINAL: Record<string, ValueAndCheckbox> = {
+  strength: ['ST Strength', 'Check Box 11'],
+  dexterity: ['ST Dexterity', 'Check Box 18'],
+  constitution: ['ST Constitution', 'Check Box 19'],
+  intelligence: ['ST Intelligence', 'Check Box 20'],
+  wisdom: ['ST Wisdom', 'Check Box 21'],
+  charisma: ['ST Charisma', 'Check Box 22'],
+};
 
-  // Combat Stats
-  data.AC = truncate(character.armorClass, 3);
-  data.Initiative = truncate(character.initiative, 3);
-  data.Speed = truncate(character.speed, 50);
-  data.HPMax = truncate(character.hitPointMaximum, 3);
-  data.HPCurrent = truncate(character.currentHitPoints, 3);
-  data.HPTemp = truncate(character.temporaryHitPoints, 3);
-  data.HDTotal = truncate(character.hitDice, 50);
-  data.ProfBonus = truncate(character.proficiencyBonus, 3);
+export const SKILLS_ORIGINAL: Record<string, ValueAndCheckbox> = {
+  acrobatics: ['Acrobatics', 'Check Box 23'],
+  animalHandling: ['Animal', 'Check Box 24'],
+  arcana: ['Arcana', 'Check Box 25'],
+  athletics: ['Athletics', 'Check Box 26'],
+  deception: ['Deception ', 'Check Box 27'],
+  history: ['History ', 'Check Box 28'],
+  insight: ['Insight', 'Check Box 29'],
+  intimidation: ['Intimidation', 'Check Box 30'],
+  investigation: ['Investigation ', 'Check Box 31'],
+  medicine: ['Medicine', 'Check Box 32'],
+  nature: ['Nature', 'Check Box 33'],
+  perception: ['Perception ', 'Check Box 34'],
+  performance: ['Performance', 'Check Box 35'],
+  persuasion: ['Persuasion', 'Check Box 36'],
+  religion: ['Religion', 'Check Box 37'],
+  sleightOfHand: ['SleightofHand', 'Check Box 38'],
+  stealth: ['Stealth ', 'Check Box 39'],
+  survival: ['Survival', 'Check Box 40'],
+};
 
-  // Saving Throws (value fields)
-  data['ST Strength'] = truncate(character.savingThrows.strength?.value || '', 3);
-  data['ST Dexterity'] = truncate(character.savingThrows.dexterity?.value || '', 3);
-  data['ST Constitution'] = truncate(character.savingThrows.constitution?.value || '', 3);
-  data['ST Intelligence'] = truncate(character.savingThrows.intelligence?.value || '', 3);
-  data['ST Wisdom'] = truncate(character.savingThrows.wisdom?.value || '', 3);
-  data['ST Charisma'] = truncate(character.savingThrows.charisma?.value || '', 3);
+const spellFields = (...numbers: Array<number | [from: number, to: number]>) =>
+  numbers
+    .flatMap((n) =>
+      typeof n === 'number' ? [n] : Array.from({ length: n[1] - n[0] + 1 }, (_, i) => n[0] + i),
+    )
+    .map((n) => `Spells ${n}`);
 
-  // Saving Throw Checkboxes (proficiency)
-  Object.entries(savingThrowCheckboxMap).forEach(([ability, checkboxNum]) => {
-    const proficient = character.savingThrows[ability]?.proficient || false;
-    data[`Check Box ${checkboxNum}`] = proficient;
+/** The lines for each spell level (0 is cantrips), from top to bottom. */
+export const SPELL_LINES_ORIGINAL: string[][] = [
+  spellFields(1014, [1016, 1022]),
+  spellFields(1015, [1023, 1033]),
+  spellFields(1046, [1034, 1045]),
+  spellFields(1048, 1047, [1049, 1059]),
+  spellFields(1061, 1060, [1062, 1072]),
+  spellFields(1074, 1073, [1075, 1081]),
+  spellFields(1083, 1082, [1084, 1090]),
+  spellFields(1092, 1091, [1093, 1099]),
+  spellFields(10101, 10100, [10102, 10106]),
+  spellFields(10108, 10107, 10109, [101010, 101013]),
+];
+
+export function mapCharacterToPDF(character: CharacterData): PdfFields {
+  const data: PdfFields = {};
+  const classes = classesOf(character);
+
+  data.CharacterName = cap(character.characterName, 255);
+  data['CharacterName 2'] = data.CharacterName;
+  data.PlayerName = cap(character.playerName, 255);
+  const classNames = classes
+    .map((c) => `${c.name}${c.subclass ? ` (${c.subclass})` : ''} ${c.level}`)
+    .join(' / ');
+  const totalLevel = classes.reduce((sum, c) => sum + c.level, 0);
+  data.ClassLevel = cap(
+    classes.length > 1 ? `${classNames} • Level ${totalLevel}` : classNames,
+    255,
+  );
+  data.Background = cap(character.background, 255);
+  data['Race '] = cap(character.race, 255);
+  data.Alignment = cap(character.alignment, 255);
+  data.XP = cap(character.experiencePoints, 100);
+
+  const modifierFields = {
+    strength: 'STRmod',
+    dexterity: 'DEXmod ',
+    constitution: 'CONmod',
+    intelligence: 'INTmod',
+    wisdom: 'WISmod',
+    charisma: 'CHamod',
+  };
+  for (const ability of ABILITIES) {
+    data[ABILITY_ABBREVIATIONS[ability]] = cap(character[ability], 3);
+    data[modifierFields[ability]] = cap(character[`${ability}Mod`], 3);
+  }
+  fillProficiencies(data, character.savingThrows, SAVES_ORIGINAL);
+  fillProficiencies(data, character.skills, SKILLS_ORIGINAL);
+  data.Passive = passivePerception(character);
+
+  data.AC = cap(character.armorClass, 3);
+  data.Initiative = cap(character.initiative, 3);
+  data.Speed = cap(character.speed, 50);
+  data.HPMax = cap(character.hitPointMaximum, 3);
+  data.HPCurrent = cap(character.currentHitPoints, 3);
+  data.HPTemp = cap(character.temporaryHitPoints, 3);
+  data.HDTotal = cap(character.hitDice, 50);
+  data.HD = remainingHitDice(character);
+  data.ProfBonus = cap(character.proficiencyBonus, 3);
+
+  // Three attacks have their own rows; the box below lists the rest.
+  const attackFields = [
+    ['Wpn Name', 'Wpn1 AtkBonus', 'Wpn1 Damage'],
+    ['Wpn Name 2', 'Wpn2 AtkBonus ', 'Wpn2 Damage '],
+    ['Wpn Name 3', 'Wpn3 AtkBonus  ', 'Wpn3 Damage '],
+  ];
+  const attacks = [...weaponRows(character), ...damageCantripRows(character)];
+  attackFields.forEach(([name, bonus, damage], i) => {
+    if (!attacks[i]) return;
+    data[name] = cap(attacks[i].name, 100);
+    data[bonus] = cap(attacks[i].bonus, 10);
+    data[damage] = cap(attacks[i].damage, 50);
   });
-
-  // Skills
-  data.Acrobatics = truncate(character.skills.acrobatics?.value || '', 3);
-  data.Animal = truncate(character.skills.animalHandling?.value || '', 3);
-  data.Arcana = truncate(character.skills.arcana?.value || '', 3);
-  data.Athletics = truncate(character.skills.athletics?.value || '', 3);
-  data['Deception '] = truncate(character.skills.deception?.value || '', 3);
-  data['History '] = truncate(character.skills.history?.value || '', 3);
-  data.Insight = truncate(character.skills.insight?.value || '', 3);
-  data.Intimidation = truncate(character.skills.intimidation?.value || '', 3);
-  data['Investigation '] = truncate(character.skills.investigation?.value || '', 3);
-  data.Medicine = truncate(character.skills.medicine?.value || '', 3);
-  data.Nature = truncate(character.skills.nature?.value || '', 3);
-  data['Perception '] = truncate(character.skills.perception?.value || '', 3);
-  data.Performance = truncate(character.skills.performance?.value || '', 3);
-  data.Persuasion = truncate(character.skills.persuasion?.value || '', 3);
-  data.Religion = truncate(character.skills.religion?.value || '', 3);
-  data.SleightofHand = truncate(character.skills.sleightOfHand?.value || '', 3);
-  data['Stealth '] = truncate(character.skills.stealth?.value || '', 3);
-  data.Survival = truncate(character.skills.survival?.value || '', 3);
-
-  // Skill Checkboxes (proficiency)
-  Object.entries(skillCheckboxMap).forEach(([skill, checkboxNum]) => {
-    const proficient = character.skills[skill]?.proficient || false;
-    data[`Check Box ${checkboxNum}`] = proficient;
-  });
-
-  // Attacks/Weapons - now handled in AttacksSpellcasting field above
-  // Keep 3 weapon entries for compatibility with classic weapon layout
-  if (character.attacks.length > 0) {
-    data['Wpn Name'] = truncate(character.attacks[0].name, 255);
-    data['Wpn1 AtkBonus'] = truncate(character.attacks[0].atkBonus, 10);
-    data['Wpn1 Damage'] = truncate(character.attacks[0].damage, 50);
-  }
-  if (character.attacks.length > 1) {
-    data['Wpn Name 2'] = truncate(character.attacks[1].name, 255);
-    data['Wpn2 AtkBonus '] = truncate(character.attacks[1].atkBonus, 10);
-    data['Wpn2 Damage '] = truncate(character.attacks[1].damage, 50);
-  }
-  if (character.attacks.length > 2) {
-    data['Wpn Name 3'] = truncate(character.attacks[2].name, 255);
-    data['Wpn3 AtkBonus  '] = truncate(character.attacks[2].atkBonus, 10);
-    data['Wpn3 Damage '] = truncate(character.attacks[2].damage, 50);
-  }
-
-  // Personality & Traits
-  data['PersonalityTraits '] = truncate(character.personalityTraits, 500); // Note: trailing space in PDF field name
-  data.Ideals = truncate(character.ideals, 500);
-  data.Bonds = truncate(character.bonds, 500);
-  data.Flaws = truncate(character.flaws, 500);
-
-  // Features & Equipment - Format features array with descriptions
-  const featuresText = character.features.map((f) => `${f.name}: ${f.description}`).join('\n\n');
-  data['Features and Traits'] = truncate(featuresText, 1000);
-  data.Equipment = truncate(character.equipment, 1000);
-
-  // Passive Wisdom (Perception) = 10 + WIS mod + Perception skill modifier (if proficient)
-  const wisdomMod = parseInt(character.wisdomMod) || 0;
-  const perceptionBonus = character.skills.perception?.proficient
-    ? parseInt(character.skills.perception?.value || '0') || 0
-    : 0;
-  const passiveWisdom = 10 + wisdomMod + perceptionBonus;
-  data.Passive = String(passiveWisdom);
-
-  // Attacks and Spellcasting combined
-  const weaponAttacks = character.attacks
-    .slice(0, 3)
-    .map((atk) => `${atk.name} ${atk.atkBonus} ${atk.damage}`)
-    .join(' | ');
-
-  const spellAttacks = character.spells
-    .filter((spell) => spell.name && spell.name.trim())
-    .slice(0, 3)
-    .map((spell) => `${spell.name} (${character.spellAttackBonus})`)
-    .join(' | ');
-
-  data.AttacksSpellcasting = truncate(
-    [weaponAttacks, spellAttacks].filter(Boolean).join(' | '),
-    500,
+  const spells = spellsInOrder(character);
+  const unknownLevel = spells.filter((s) => s.level === null).map((s) => s.spell.name);
+  data.AttacksSpellcasting = cap(
+    [
+      ...attacks
+        .slice(attackFields.length)
+        .map((a) => [`${a.name}:`, a.bonus, a.damage].filter(Boolean).join(' ')),
+      ...(unknownLevel.length > 0 ? [`Other spells: ${unknownLevel.join(', ')}`] : []),
+    ].join('\n'),
+    800,
   );
 
-  // Spellcasting Info
-  data['Spellcasting Class 2'] = truncate(character.class ?? '', 50);
-  data['SpellcastingAbility 2'] = truncate(character.spellcastingAbility, 10);
-  data['SpellSaveDC  2'] = truncate(character.spellSaveDC, 3);
-  data['SpellAtkBonus 2'] = truncate(character.spellAttackBonus, 10);
-
-  // Currency
-  data.CP = truncate(character.cp, 10);
-  data.SP = truncate(character.sp, 10);
-  data.EP = truncate(character.ep, 10);
-  data.GP = truncate(character.gp, 10);
-  data.PP = truncate(character.pp, 10);
-
-  // Spells: Combine cantrips and leveled spells in order
-  // PDF has slots for cantrips (1014-1023) and leveled spells (1024-101013)
-  const allSpells = [
-    ...character.cantrips,
-    ...character.spells.sort((a, b) => parseInt(a.level) - parseInt(b.level)),
-  ];
-
-  // Cantrips and spells by level (9 levels total)
-  // Level 0 (Cantrips): fields 1014-1023 (10 slots)
-  // Level 1: fields 1024-1033 (10 slots)
-  // Level 2: fields 1034-1043 (10 slots)
-  // Level 3: fields 1044-1053 (10 slots)
-  // Level 4: fields 1054-1063 (10 slots)
-  // Level 5: fields 1064-1073 (10 slots)
-  // Level 6: fields 1074-1083 (10 slots)
-  // Level 7: fields 1084-1093 (10 slots)
-  // Level 8: fields 1094-1103 (10 slots)
-  // Level 9: fields 10104-10113 (10 slots)
-
-  const spellsByLevel: Record<string, string[]> = {
-    '0': [],
-    '1': [],
-    '2': [],
-    '3': [],
-    '4': [],
-    '5': [],
-    '6': [],
-    '7': [],
-    '8': [],
-    '9': [],
-  };
-
-  allSpells.forEach((spell) => {
-    const level = spell.level || '0';
-    if (spellsByLevel[level] && spellsByLevel[level].length < 10) {
-      spellsByLevel[level].push(spell.name);
-    }
-  });
-
-  // Fill spell fields
-  let fieldIndex = 1014;
-  for (let level = 0; level <= 9; level++) {
-    const levelSpells = spellsByLevel[level.toString()];
-    for (let i = 0; i < 10; i++) {
-      const fieldName = `Spells ${fieldIndex}`;
-      data[fieldName] = levelSpells[i] ? truncate(levelSpells[i], 255) : '';
-      fieldIndex++;
-    }
+  data['PersonalityTraits '] = cap(character.personalityTraits, 500);
+  data.Ideals = cap(character.ideals, 500);
+  data.Bonds = cap(character.bonds, 500);
+  data.Flaws = cap(character.flaws, 500);
+  data['Features and Traits'] = cap(
+    joinParagraphs(formatFeatures(character.features ?? []), character.featuresAndTraits),
+    6000,
+  );
+  data.Equipment = cap(character.equipment, 1000);
+  for (const coin of ['cp', 'sp', 'ep', 'gp', 'pp'] as const) {
+    data[coin.toUpperCase()] = cap(character[coin], 10);
   }
+
+  data['Spellcasting Class 2'] = cap(spellcastingClasses(character), 100);
+  data['SpellcastingAbility 2'] = cap(character.spellcastingAbility, 12);
+  data['SpellSaveDC  2'] = cap(character.spellSaveDC, 3);
+  data['SpellAtkBonus 2'] = cap(character.spellAttackBonus, 10);
+  spellSlots(character).forEach(({ total, used }, i) => {
+    if (total === 0) return;
+    data[`SlotsTotal ${19 + i}`] = String(total);
+    data[`SlotsRemaining ${19 + i}`] = String(used); // The sheet prints "Slots expended" here.
+  });
+  SPELL_LINES_ORIGINAL.forEach((lines, level) => {
+    const { shown, hidden } = fitRows(
+      spells.filter((s) => s.level === level),
+      lines.length,
+    );
+    shown.forEach(({ spell }, i) => (data[lines[i]] = cap(spell.name, 100)));
+    if (hidden > 0) data[lines[lines.length - 1]] = `+ ${hidden} more`;
+  });
 
   return data;
 }
 
 // ============================================
-// 2024 PDF FIELD MAPPING
+// 2024 sheet
 // ============================================
 
-// Mapping helper maps for 2024 PDF checkboxes - based on extracted field names
-// These match the actual checkbox field names in the 2024 PDF
-const skillCheckboxMap2024: Record<string, number> = {
-  acrobatics: 11,
-  animalHandling: 18,
-  arcana: 22,
-  athletics: 20,
-  deception: 21,
-  history: 23,
-  insight: 24,
-  intimidation: 25,
-  investigation: 26,
-  medicine: 27,
-  nature: 28,
-  perception: 29,
-  performance: 30,
-  persuasion: 31,
-  religion: 32,
-  sleightOfHand: 33,
-  stealth: 34,
-  survival: 35,
+export const SAVES_2024: Record<string, ValueAndCheckbox> = {
+  strength: ['STR SAVE', 'Check Box18'],
+  dexterity: ['DEX SAVE', 'Check Box11'],
+  constitution: ['CON SAVE', 'Check Box7'],
+  intelligence: ['INT SAVE', 'Check Box25'],
+  wisdom: ['Text Field71', 'Check Box17'],
+  charisma: ['CHA SAVE', 'Check Box6'],
 };
 
-const savingThrowCheckboxMap2024: Record<string, number> = {
-  strength: 12,
-  dexterity: 13,
-  constitution: 14,
-  intelligence: 15,
-  wisdom: 16,
-  charisma: 17,
+export const SKILLS_2024: Record<string, ValueAndCheckbox> = {
+  athletics: ['ATHLETICS', 'Check Box19'],
+  acrobatics: ['ACROBATICS', 'Check Box8'],
+  sleightOfHand: ['SLEIGHT OF HAND', 'Check Box9'],
+  stealth: ['STEALTH', 'Check Box10'],
+  arcana: ['ARCANA', 'Check Box24'],
+  history: ['HISTORY', 'Check Box20'],
+  investigation: ['INVESTIGATION', 'Check Box21'],
+  nature: ['NATURE', 'Check Box22'],
+  religion: ['RELIGION', 'Check Box23'],
+  animalHandling: ['ANIMAL HANDLING', 'Check Box15'],
+  insight: ['INSIGHT', 'Check Box13'],
+  medicine: ['MEDICINE', 'Check Box12'],
+  perception: ['PERCEPTION', 'Check Box14'],
+  survival: ['SURVIVAL', 'Check Box16'],
+  deception: ['DECEPTION', 'Check Box5'],
+  intimidation: ['INTIMIDATE', 'Check Box4'],
+  performance: ['PERFORMANCE', 'Check Box3'],
+  persuasion: ['PERSUASION', 'Check Box2'],
 };
 
-export function mapCharacterToPDF2024(character: CharacterData): CharacterSheetData {
-  const data: CharacterSheetData = {};
+/** The "expended" marks for spell levels 1-9, from left to right. */
+export const SLOT_MARKS_2024: string[][] = [
+  [52, 46, 40, 37],
+  [49, 38, 43],
+  [47, 44, 41],
+  [50, 53, 39],
+  [48, 45, 42],
+  [51, 54],
+  [55, 56],
+  [58],
+  [57],
+].map((level) => level.map((n) => `Check Box${n}`));
 
-  // Basic Information
-  data.Name = truncate(character.characterName, 255);
+/** One table row per spell, from top to bottom. */
+export const SPELL_ROWS_2024 = Array.from({ length: 30 }, (_, row) => {
+  // After the first two rows, each group of three is numbered from the bottom up.
+  const suffix = row === 0 ? '' : row <= 2 ? row - 1 : row + 1 - 2 * ((row - 3) % 3);
+  const firstMark = { 0: 0, 7: 85, 8: 82 }[row] ?? 61 + 3 * row;
+  return {
+    level: `SPELL LEVEL${suffix}`,
+    name: `SPELL NAME${suffix}`,
+    castingTime: `CASTING TIME${suffix}`,
+    range: `RANGE${suffix}`,
+    notes: `SPELL NOTES${row === 0 ? '' : row - 1}`,
+    concentration: `Check Box${firstMark}`,
+    ritual: `Check Box${{ 0: 59, 29: 26 }[row] ?? firstMark + 1}`,
+    material: `Check Box${row === 0 ? 60 : firstMark + 2}`,
+  };
+});
 
-  // Handle both multiclass and single-class format
-  if (character.classes && Array.isArray(character.classes) && character.classes.length > 0) {
-    const totalLevel = character.classes.reduce((sum, c) => sum + c.level, 0);
-    data.Class = truncate(character.classes.map((c) => c.name).join(' / '), 50);
-    data.Level = truncate(totalLevel.toString(), 3);
-    data.Subclass = truncate(
-      character.classes
-        .filter((c) => c.subclass)
-        .map((c) => c.subclass)
-        .join(' / '),
-      100,
-    );
-  } else {
-    data.Class = truncate(character.class || '', 50);
-    data.Level = truncate(character.level || '', 3);
-    data.Subclass = truncate(character.subclass || '', 100);
-  }
+const WEAPON_ROWS_2024 = 6;
 
-  data.Background = truncate(character.background, 100);
-  data.Species = truncate(character.race, 100);
-  data.Alignment = truncate(character.alignment, 50);
-  data['XP Points'] = truncate(character.experiencePoints, 100);
+const featureGroup = (feature: Feature): 'species' | 'feat' | 'class' => {
+  const category = (feature.category ?? '').toLowerCase();
+  if (/rac|species|ancestr|lineage/.test(category)) return 'species';
+  // Backgrounds have no box of their own; in the 2024 rules they give a feat.
+  if (/feat(?!ure)|background/.test(category)) return 'feat';
+  return 'class';
+};
 
-  // Ability Scores
-  data.STR = truncate(character.strength, 3);
-  data.DEX = truncate(character.dexterity, 3);
-  data.CON = truncate(character.constitution, 3);
-  data.INT = truncate(character.intelligence, 3);
-  data.WIS = truncate(character.wisdom, 3);
-  data.CHA = truncate(character.charisma, 3);
+export function mapCharacterToPDF2024(character: CharacterData): PdfFields {
+  const data: PdfFields = {};
+  const classes = classesOf(character);
 
-  // Ability Modifiers
-  data['STR MOD'] = truncate(character.strengthMod, 3);
-  data['DEX MOD'] = truncate(character.dexterityMod, 3);
-  data['CON MOD'] = truncate(character.constitutionMod, 3);
-  data['INT MOD'] = truncate(character.intelligenceMod, 3);
-  data['WIS MOD'] = truncate(character.wisdomMod, 3);
-  data['CHA MOD'] = truncate(character.charismaMod, 3);
-
-  // Combat Stats
-  data['Armor Class'] = truncate(character.armorClass, 3);
-  data['init'] = truncate(character.initiative, 3);
-  data.SPEED = truncate(character.speed, 50);
-  data['Max HP'] = truncate(character.hitPointMaximum, 3);
-  data['Current HP'] = truncate(character.currentHitPoints, 3);
-  data['Temp HP'] = truncate(character.temporaryHitPoints, 3);
-  data['Max HD'] = truncate(character.hitDice, 50);
-  data['PROF BONUS'] = truncate(character.proficiencyBonus, 3);
-
-  // Saving Throws (value fields)
-  data['STR SAVE'] = truncate(character.savingThrows.strength?.value || '', 3);
-  data['DEX SAVE'] = truncate(character.savingThrows.dexterity?.value || '', 3);
-  data['CON SAVE'] = truncate(character.savingThrows.constitution?.value || '', 3);
-  data['INT SAVE'] = truncate(character.savingThrows.intelligence?.value || '', 3);
-  data['WIS SAVE'] = truncate(character.savingThrows.wisdom?.value || '', 3);
-  data['CHA SAVE'] = truncate(character.savingThrows.charisma?.value || '', 3);
-
-  // Saving Throw Checkboxes (proficiency)
-  Object.entries(savingThrowCheckboxMap2024).forEach(([ability, checkboxNum]) => {
-    const proficient = character.savingThrows[ability]?.proficient || false;
-    data[`Check Box ${checkboxNum}`] = proficient;
-  });
-
-  // Skills
-  data.ACROBATICS = truncate(character.skills.acrobatics?.value || '', 3);
-  data['ANIMAL HANDLING'] = truncate(character.skills.animalHandling?.value || '', 3);
-  data.ARCANA = truncate(character.skills.arcana?.value || '', 3);
-  data.ATHLETICS = truncate(character.skills.athletics?.value || '', 3);
-  data.DECEPTION = truncate(character.skills.deception?.value || '', 3);
-  data.HISTORY = truncate(character.skills.history?.value || '', 3);
-  data.INSIGHT = truncate(character.skills.insight?.value || '', 3);
-  data.INTIMIDATE = truncate(character.skills.intimidation?.value || '', 3);
-  data.INVESTIGATION = truncate(character.skills.investigation?.value || '', 3);
-  data.MEDICINE = truncate(character.skills.medicine?.value || '', 3);
-  data.NATURE = truncate(character.skills.nature?.value || '', 3);
-  data.PERCEPTION = truncate(character.skills.perception?.value || '', 3);
-  data.PERFORMANCE = truncate(character.skills.performance?.value || '', 3);
-  data.PERSUASION = truncate(character.skills.persuasion?.value || '', 3);
-  data.RELIGION = truncate(character.skills.religion?.value || '', 3);
-  data['SLEIGHT OF HAND'] = truncate(character.skills.sleightOfHand?.value || '', 3);
-  data.STEALTH = truncate(character.skills.stealth?.value || '', 3);
-  data.SURVIVAL = truncate(character.skills.survival?.value || '', 3);
-
-  // Skill Checkboxes (proficiency) - map to actual checkbox names from 2024 PDF
-  Object.entries(skillCheckboxMap2024).forEach(([skill, checkboxNum]) => {
-    const proficient = character.skills[skill]?.proficient || false;
-    data[`Check Box ${checkboxNum}`] = proficient;
-  });
-
-  // Weapons/Attacks (up to 6 in 2024)
-  const weapons = character.attacks.slice(0, 6);
-  weapons.forEach((weapon, index) => {
-    const num = index + 1;
-    data[`NAME - WEAPON ${num}`] = truncate(weapon.name, 255);
-    data[`BONUS/DC - WEAPON ${num}`] = truncate(weapon.atkBonus, 10);
-    data[`DAMAGE/TYPE - WEAPON ${num}`] = truncate(weapon.damage, 50);
-    data[`NOTES - WEAPON ${num}`] = '';
-  });
-
-  // Personality & Traits
-  data.PERSONALITY = truncate(character.personalityTraits, 500);
-  data.IDEALS = truncate(character.ideals, 500);
-  data.BONDS = truncate(character.bonds, 500);
-  data.FLAWS = truncate(character.flaws, 500);
-
-  // Features & Equipment
-  // Combine all feature names and descriptions as plain text for CLASS FEATURES 1
-  const allFeaturesText = character.features.map((f) => `${f.name}: ${f.description}`).join('\n\n');
-  // Place all features in CLASS FEATURES 1 (plain text)
-  data['CLASS FEATURES 1'] = truncate(allFeaturesText, 1000);
-  // Optionally, still include class and subclass in CLASS FEATURES 2 for reference
-  data['CLASS FEATURES 2'] = truncate(
-    `${character.class}${character.subclass ? ' / ' + character.subclass : ''}`,
+  data.Name = cap(character.characterName, 255);
+  data.Class = cap(classes.map((c) => c.name).join(' / '), 100);
+  data.Level = classes.length > 0 ? String(classes.reduce((sum, c) => sum + c.level, 0)) : '';
+  data.Subclass = cap(
+    classes
+      .map((c) => c.subclass)
+      .filter(Boolean)
+      .join(' / '),
     100,
   );
-  data['SPECIES TRAITS'] = truncate(allFeaturesText.substring(0, 500), 500);
-  data['FEATS'] = truncate(character.featuresAndTraits, 500);
-  data.EQUIPMENT = truncate(character.equipment, 1000);
+  data.Background = cap(character.background, 100);
+  data.Species = cap(character.race, 100);
+  data['XP Points'] = cap(character.experiencePoints, 100);
 
-  // Passive Wisdom (Perception) = 10 + WIS mod + Perception skill modifier (if proficient)
-  const wisdomMod = parseInt(character.wisdomMod) || 0;
-  const perceptionBonus = character.skills.perception?.proficient
-    ? parseInt(character.skills.perception?.value || '0') || 0
-    : 0;
-  const passiveWisdom = 10 + wisdomMod + perceptionBonus;
-  data['PASSIVE PERCEPTION'] = String(passiveWisdom);
+  for (const ability of ABILITIES) {
+    data[`${ABILITY_ABBREVIATIONS[ability]} SCORE`] = cap(character[ability], 3);
+    data[`${ABILITY_ABBREVIATIONS[ability]} MOD`] = cap(character[`${ability}Mod`], 3);
+  }
+  fillProficiencies(data, character.savingThrows, SAVES_2024);
+  fillProficiencies(data, character.skills, SKILLS_2024);
+  data['PASSIVE PERCEPTION'] = passivePerception(character);
 
-  // Spellcasting Info
-  data['SPELLCASTING ABILITY'] = truncate(character.spellcastingAbility, 10);
-  data['SPELL SAVE DC'] = truncate(character.spellSaveDC, 3);
-  data['SPELL ATTACK BONUS'] = truncate(character.spellAttackBonus, 10);
-  data['SPELLCASTING MOD'] = truncate(character.class ?? '', 50);
+  data['Armor Class'] = cap(character.armorClass, 3);
+  data.init = cap(character.initiative, 3);
+  data.SPEED = cap(character.speed, 50);
+  data['Max HP'] = cap(character.hitPointMaximum, 3);
+  data['Current HP'] = cap(character.currentHitPoints, 3);
+  data['Temp HP'] = cap(character.temporaryHitPoints, 3);
+  data['Max HD'] = cap(character.hitDice, 50);
+  data['Spent HD'] = spentHitDice(character);
+  data['PROF BONUS'] = cap(character.proficiencyBonus, 3);
 
-  // Currency
-  data.CP = truncate(character.cp, 10);
-  data.SP = truncate(character.sp, 10);
-  data.EP = truncate(character.ep, 10);
-  data.GP = truncate(character.gp, 10);
-  data.PP = truncate(character.pp, 10);
+  [...weaponRows(character), ...damageCantripRows(character)]
+    .slice(0, WEAPON_ROWS_2024)
+    .forEach((attack, i) => {
+      data[`NAME - WEAPON ${i + 1}`] = cap(attack.name, 100);
+      data[`BONUS/DC - WEAPON ${i + 1}`] = cap(attack.bonus, 10);
+      data[`DAMAGE/TYPE - WEAPON ${i + 1}`] = cap(attack.damage, 50);
+      data[`NOTES - WEAPON ${i + 1}`] = cap(attack.notes, 50);
+    });
 
-  // Skills (proficiencies text)
-  data['WEAPON PROF'] = truncate(character.class ?? '', 100);
-  data['TOOL PROF'] = truncate(character.background, 100);
-  data.LANGUAGES = truncate(character.race, 100);
+  // This sheet has one box for all of these, and none for alignment.
+  data.PERSONALITY = [
+    ['Traits', character.personalityTraits],
+    ['Ideals', character.ideals],
+    ['Bonds', character.bonds],
+    ['Flaws', character.flaws],
+    ['Alignment', character.alignment],
+  ]
+    .filter(([, text]) => text?.trim())
+    .map(([label, text]) => `${label}: ${cap(text, 300)}`)
+    .join('\n');
 
-  // Spells (2024 format)
-  // The PDF has fields for spells numbered by level
-  const allSpells = [
-    ...character.cantrips,
-    ...character.spells.sort((a, b) => parseInt(a.level) - parseInt(b.level)),
-  ];
+  const features = character.features ?? [];
+  const inGroup = (group: ReturnType<typeof featureGroup>) =>
+    formatFeatures(features.filter((f) => featureGroup(f) === group));
+  data['CLASS FEATURES 1'] = cap(inGroup('class'), 4000);
+  data['SPECIES TRAITS'] = cap(inGroup('species'), 2000);
+  data.FEATS = cap(joinParagraphs(inGroup('feat'), character.featuresAndTraits), 2000);
+  data.EQUIPMENT = cap(character.equipment, 1000);
+  for (const coin of ['cp', 'sp', 'ep', 'gp', 'pp'] as const) {
+    data[coin.toUpperCase()] = cap(character[coin], 10);
+  }
 
-  const spellsByLevel: Record<string, string[]> = {
-    '0': [],
-    '1': [],
-    '2': [],
-    '3': [],
-    '4': [],
-    '5': [],
-    '6': [],
-    '7': [],
-    '8': [],
-    '9': [],
-  };
-
-  allSpells.forEach((spell) => {
-    const level = spell.level || '0';
-    if (spellsByLevel[level] && spellsByLevel[level].length < 10) {
-      spellsByLevel[level].push(spell.name);
-    }
+  data['SPELLCASTING ABILITY'] = cap(character.spellcastingAbility, 12);
+  data['SPELLCASTING MOD'] = spellcastingModifier(character);
+  data['SPELL SAVE DC'] = cap(character.spellSaveDC, 3);
+  data['SPELL ATTACK BONUS'] = cap(character.spellAttackBonus, 10);
+  spellSlots(character).forEach(({ total, used }, i) => {
+    if (total === 0) return;
+    data[`LVL${i + 1} TOTAL`] = String(total);
+    SLOT_MARKS_2024[i].slice(0, used).forEach((mark) => (data[mark] = true));
   });
 
-  // Spell name fields: SPELL NAME, SPELL NAME0, SPELL NAME1, etc.
-  // Organized by level with up to 10 spells per level
-  let spellIndex = 0;
-  for (let level = 0; level <= 9; level++) {
-    const levelSpells = spellsByLevel[level.toString()];
-
-    levelSpells.forEach((spellName, i) => {
-      const fieldName = i === 0 && level === 0 ? 'SPELL NAME' : `SPELL NAME${spellIndex}`;
-      data[fieldName] = truncate(spellName, 255);
-      spellIndex++;
-    });
-  }
-
-  // Spell level fields
-  let levelFieldIndex = 0;
-  for (let level = 0; level <= 9; level++) {
-    const levelSpells = spellsByLevel[level.toString()];
-    levelSpells.forEach(() => {
-      const fieldName = `SPELL LEVEL${levelFieldIndex}`;
-      data[fieldName] = String(level);
-      levelFieldIndex++;
-    });
-  }
+  const { shown, hidden } = fitRows(spellsInOrder(character), SPELL_ROWS_2024.length);
+  shown.forEach(({ spell, level }, i) => {
+    const row = SPELL_ROWS_2024[i];
+    data[row.level] = level === null ? '' : String(level);
+    data[row.name] = cap(spell.name, 100);
+    data[row.castingTime] = cap(shortCastingTime(spell.castingTime), 20);
+    data[row.range] = cap(shortRange(spell.range), 20);
+    data[row.notes] = cap(spellNotes(spell), 50);
+    data[row.concentration] = !!spell.concentration;
+    data[row.ritual] = !!spell.ritual;
+    data[row.material] = needsMaterial(spell);
+  });
+  if (hidden > 0) data[SPELL_ROWS_2024[29].name] = `+ ${hidden} more spells`;
 
   return data;
 }
