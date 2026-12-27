@@ -3,6 +3,8 @@ import { Eye, EyeOff } from 'lucide-react';
 interface ApiKeyInputProps {
   apiKey: string;
   showApiKey: boolean;
+  /** True when the server has its own key, so this field can be left blank. */
+  optional?: boolean;
   onApiKeyChange: (value: string) => void;
   onToggleVisibility: () => void;
 }
@@ -10,12 +12,15 @@ interface ApiKeyInputProps {
 export default function ApiKeyInput({
   apiKey,
   showApiKey,
+  optional = false,
   onApiKeyChange,
   onToggleVisibility,
 }: ApiKeyInputProps) {
   return (
     <div className="mb-6">
-      <label className="block text-sm font-medium text-orange-300 mb-2">OpenRouter API Key:</label>
+      <label className="block text-sm font-medium text-orange-300 mb-2">
+        OpenRouter API Key{optional ? ' (optional)' : ''}:
+      </label>
       <div className="relative">
         <input
           type={showApiKey ? 'text' : 'password'}
@@ -34,6 +39,7 @@ export default function ApiKeyInput({
         </button>
       </div>
       <p className="text-xs text-gray-400 mt-1">
+        {optional && 'Leave blank to use the shared key, or use your own. '}
         Get your API key from{' '}
         <a
           href="https://openrouter.ai/app/keys"

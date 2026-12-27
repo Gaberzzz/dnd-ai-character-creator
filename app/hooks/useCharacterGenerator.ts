@@ -76,7 +76,7 @@ function parseApiResponse(content: string): AiReply {
   }
 }
 
-export function useCharacterGenerator() {
+export function useCharacterGenerator(hasServerKey = false) {
   const [prompt, setPrompt] = useState('');
   const [characterData, setCharacterData] = useState<CharacterData | null>(null);
   const [loading, setLoading] = useState(false);
@@ -85,6 +85,7 @@ export function useCharacterGenerator() {
   const [showSheet, setShowSheet] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   // The key comes only from what the user types. Never put a key in source code.
+  // When blank, the server uses its own OPENROUTER_API_KEY, if one is set.
   const finalApiKey = apiKey;
 
   const [levelUpBaseCharacter, setLevelUpBaseCharacter] = useState<CharacterData | null>(null);
@@ -111,7 +112,7 @@ export function useCharacterGenerator() {
   };
 
   const generateCharacterData = async (userPrompt: string, clarificationAnswer?: string) => {
-    if (!finalApiKey.trim()) {
+    if (!finalApiKey.trim() && !hasServerKey) {
       alert('Please enter your OpenRouter API key first');
       return;
     }
@@ -139,7 +140,7 @@ export function useCharacterGenerator() {
         formData.append('prompt', buildCharacterGenerationPrompt(userPrompt));
       }
 
-      formData.append('apiKey', finalApiKey);
+      if (finalApiKey.trim()) formData.append('apiKey', finalApiKey.trim());
 
       const response = await fetch('/api/character', {
         method: 'POST',
