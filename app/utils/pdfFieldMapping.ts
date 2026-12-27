@@ -5,7 +5,7 @@ import {
   getHitDiceGroups,
   normalizeCharacterData,
 } from '~/utils/characterUtils';
-import type { PdfFields } from '~/utils/pdfLink';
+import { MAX_PLAY_STYLE_LENGTH, PLAY_STYLE_FIELD, type PdfFields } from '~/utils/pdfLink';
 import { getSpellAttackType } from '~/utils/spellAttackConfig';
 
 // The field names below are the PDFs' own, odd spaces, typos and jumbled numbers included. The
@@ -62,6 +62,11 @@ const formatFeatures = (features: Feature[]) =>
   features.map((f) => (f.description ? `${f.name}: ${f.description}` : f.name)).join('\n\n');
 
 const joinParagraphs = (...parts: string[]) => parts.filter((part) => part?.trim()).join('\n\n');
+
+const addPlayStyle = (data: PdfFields, character: CharacterData) => {
+  const playStyle = cap(character.playStyle?.trim(), MAX_PLAY_STYLE_LENGTH);
+  if (playStyle) data[PLAY_STYLE_FIELD] = playStyle;
+};
 
 // ============================================
 // Spells
@@ -337,6 +342,7 @@ export function mapCharacterToPDF(character: CharacterData): PdfFields {
   data.Ideals = cap(character.ideals, 500);
   data.Bonds = cap(character.bonds, 500);
   data.Flaws = cap(character.flaws, 500);
+  addPlayStyle(data, character);
   data['Features and Traits'] = cap(
     joinParagraphs(formatFeatures(character.features ?? []), character.featuresAndTraits),
     6000,
@@ -501,6 +507,7 @@ export function mapCharacterToPDF2024(character: CharacterData): PdfFields {
   const features = character.features ?? [];
   const inGroup = (group: ReturnType<typeof featureGroup>) =>
     formatFeatures(features.filter((f) => featureGroup(f) === group));
+  addPlayStyle(data, character);
   data['CLASS FEATURES 1'] = cap(inGroup('class'), 4000);
   data['SPECIES TRAITS'] = cap(inGroup('species'), 2000);
   data.FEATS = cap(joinParagraphs(inGroup('feat'), character.featuresAndTraits), 2000);

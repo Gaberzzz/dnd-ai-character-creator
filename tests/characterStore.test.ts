@@ -69,6 +69,27 @@ describe('parseCharacter', () => {
       },
     });
   });
+
+  it('keeps a play style exactly, and in its place', () => {
+    const input = { playStyle: ' Hide.\nShoot “é” 🏹 ', ...sampleCharacter };
+    const result = parseCharacter(input);
+    expect(result).toEqual({ ok: true, character: input });
+    expect(Object.keys(result.ok ? result.character : {})).toEqual(Object.keys(input));
+  });
+
+  it.each([[''], ['  \n'], [null], [42], [['x']], [{ role: 'x' }], [undefined]])(
+    'drops a play style of %j and keeps the rest',
+    (playStyle) => {
+      const input = { ...sampleCharacter, playStyle };
+      const result = parseCharacter(input);
+      expect(result).toStrictEqual({ ok: true, character: sampleCharacter });
+      expect(input).toHaveProperty('playStyle', playStyle);
+
+      const old = parseCharacter({ ...withoutClasses(), class: 'Rogue', level: '4', playStyle });
+      expect(old.ok && old.character).not.toHaveProperty('playStyle');
+      expect(old.ok && old.character.classes).toMatchObject([{ name: 'Rogue', level: 4 }]);
+    },
+  );
 });
 
 describe('the stored character', () => {
@@ -105,5 +126,16 @@ describe('the stored character', () => {
     expect(writeLastCharacter(blocked, sampleCharacter)).toBe(false);
     expect(writeLastCharacter(full, sampleCharacter)).toBe(false);
     expect(writeLastView(full, 'sheet')).toBe(false);
+  });
+
+  it('opens without its play style when that is damaged', () => {
+    const { items, get } = fakeStorage();
+    writeLastCharacter(get, sampleCharacter);
+    const record = JSON.parse(items.get(KEY)!);
+    record.character.playStyle = 42;
+    items.set(KEY, JSON.stringify(record));
+
+    const stored = readLastCharacter(get);
+    expect(stored.status === 'found' && stored.character).toStrictEqual(sampleCharacter);
   });
 });

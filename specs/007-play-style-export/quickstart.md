@@ -14,7 +14,8 @@ pnpm check
 | Test file | Checks |
 |---|---|
 | `tests/pdfFieldMapping.test.ts` | `Play Style` is sent, trimmed, capped, or left out |
-| `tests/pdfTemplates.test.ts` | Placement in both editions, nothing lost, unchanged without a play style, long words, many lines, time limit, `wrapText` against pdf-lib |
+| `tests/pdfTemplates.test.ts` | PDFs without a play style are unchanged |
+| `tests/pdfPlayStyle.test.ts` | Placement in both editions, nothing lost, long words, many lines, time limit, `wrapText` against pdf-lib |
 | `tests/api.pdf.test.ts` | Full path through the link, and the retry when the link is too long |
 | `tests/characterStore.test.ts` | Every row of the import table |
 | `tests/e2e/edit-export.spec.ts` | Export button to both import buttons; a damaged file opens |

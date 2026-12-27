@@ -38,7 +38,7 @@ The PDF approach was prototyped and measured first. Decisions and numbers are in
 - PDFs without a play style stay the same.
 - The PDF link stays within 13,000 characters.
 
-**Scale/Scope**: 5 app files changed, none added; 5 test files extended; README updated.
+**Scale/Scope**: 5 app files changed, none added; 5 test files extended, 1 test file and 1 fixture added; README updated.
 
 There are no NEEDS CLARIFICATION items.
 
@@ -80,7 +80,9 @@ app/
 
 tests/
 ├── pdfFieldMapping.test.ts       # EXTEND
-├── pdfTemplates.test.ts          # EXTEND
+├── pdfTemplates.test.ts          # EXTEND: today's PDFs without a play style
+├── pdfPlayStyle.test.ts          # NEW: wrapText, placement, extra page (runs beside pdfTemplates)
+├── fixtures/pdfForms.ts          # NEW: characters and helpers both PDF tests use
 ├── __snapshots__/pdfTemplates.test.ts.snap  # NEW: today's PDFs without a play style
 ├── api.pdf.test.ts               # EXTEND
 ├── characterStore.test.ts        # EXTEND
