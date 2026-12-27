@@ -15,7 +15,7 @@ Measured on 2026-12-27 with a level 3 ranger, on an emulated 390-pixel-wide phon
 - The character sheet is about 1,094 pixels wide on both. On the phone, its four side-by-side columns overlap and can't be read.
 - Hit points, armor class and initiative sit wholly or partly off the right edge of the phone screen, as do the Inventory, Features and Background tabs.
 - All 26 dice buttons on that sheet are invisible on touch screens, because they appear only when a mouse hovers over them. The six ability-check buttons stay invisible on desktop too.
-- 54 of the sheet's 64 controls are smaller than a comfortable touch size, and 36 are smaller than half that size.
+- 37 of the sheet's 47 usable controls are smaller than a comfortable touch size (44 pixels), and 19 are smaller than 24 pixels. Read-only checkboxes aren't counted.
 - Some information, such as when a bonus damage feature applies, is shown only by hovering.
 - Reloading the page loses the character, including changes to hit points and spell slots.
 - The generator page fits the phone screen, but its two main buttons are cramped side by side.
@@ -181,7 +181,7 @@ A player edits any part of the sheet and exports it from a phone. Occasional act
 
 - **SC-001**: At widths of 320, 360, 390, 768 and 1,024 pixels, every section, in both view and edit mode, has no sideways page scrolling and no clipped or overlapping content.
 - **SC-002**: All roll controls (26 of 26 on the measured sheet) are visible on a touch screen, up from 0.
-- **SC-003**: On touch screens, no control has a touch area smaller than 44 by 44 pixels, down from 54 of 64 on the measured phone sheet.
+- **SC-003**: On touch screens, no control has a touch area smaller than 44 by 44 pixels, down from 37 of 47 on the measured phone sheet. Read-only controls aren't counted.
 - **SC-004**: From any section on a phone, a player can roll any skill, save or attack in at most 3 taps, plus scrolling.
 - **SC-005**: From any section on a phone, a player can apply damage in at most 3 taps, plus typing the amount.
 - **SC-006**: In a trial with 5 players using their own phones, at least 4 find their armor class, roll an attack and apply damage without help.
