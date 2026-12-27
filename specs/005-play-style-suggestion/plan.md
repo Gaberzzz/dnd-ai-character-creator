@@ -39,7 +39,7 @@ Research decisions are in [research.md](./research.md).
 - A missing or malformed play style must never fail a request.
 - Characters saved without the field must keep working.
 
-**Scale/Scope**: 9 app files changed, 1 component added, 3 test files extended, 2 test files added, and the README updated.
+**Scale/Scope**: 10 app files changed, 1 component added, 3 test files extended, 2 test files added, and the README updated.
 
 There are no NEEDS CLARIFICATION items.
 
@@ -86,6 +86,7 @@ app/
 │   └── character-generator.tsx              # hand that character to startLevelUp; pass loading to the indicator
 └── components/
     ├── LevelUpIndicator.tsx                 # disable Cancel while loading
+    ├── PromptInput.tsx                      # disable Import while loading
     └── character-sheet/
         ├── PlayStyleSection.tsx             # NEW: view, edit and hidden states
         ├── ActionsTab.tsx                   # render PlayStyleSection first
@@ -127,6 +128,8 @@ The level-up flow exists, but nothing in the app calls it: `CharacterSheetHeader
 | Cancel leaves the player on the generator page with no way back to the sheet | Cancel shows the sheet again |
 | Cancel works while a request is running, so the reply could still replace the character | Cancel is disabled while loading |
 | Importing a file on the generator page doesn't end a pending level-up | Import clears the level-up |
+| A file can be imported while a request is running, and the reply then replaces it | Import is disabled while loading |
+| After a failed follow-up answer, trying again adds to the old conversation | A new submit starts a new conversation |
 | The level-up request text stays in the prompt box afterwards | It is cleared when the level-up ends |
 
 Behavior is specified in [contracts/level-up-ui.md](./contracts/level-up-ui.md).

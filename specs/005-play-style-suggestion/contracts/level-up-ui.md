@@ -23,4 +23,6 @@
 | Submit, fails | The error shows, the page stays in level-up mode, and the character is unchanged |
 | Cancel | The sheet reopens with the character as it was when Level Up was pressed, and the request text and level-up state are cleared |
 | Cancel while a request is running | Disabled |
+| Try again after a failure | Sends the request as a new conversation, without earlier questions or answers |
 | Import a file | The level-up ends and the imported character opens |
+| Import while a request is running | Disabled, for new characters too |
