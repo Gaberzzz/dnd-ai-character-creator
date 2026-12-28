@@ -245,6 +245,29 @@ describe('mapCharacterToPDF2024 (2024 sheet)', () => {
     expect(mapCharacterToPDF2024(wizard)['Check Box40']).toBeUndefined();
   });
 
+  it('moves a note in brackets from the damage to the Notes column', () => {
+    const fields = mapCharacterToPDF2024({
+      ...sampleCharacter,
+      attacks: [
+        { name: 'Longsword', atkBonus: '+5', damage: '1d8 + 3 slashing (+2 while raging)' },
+        { name: 'Dagger', atkBonus: '+5', damage: '1d4 + 3 piercing' },
+      ],
+    });
+    expect(fields).toMatchObject({
+      'DAMAGE/TYPE - WEAPON 1': '1d8 + 3 slashing',
+      'NOTES - WEAPON 1': '+2 while raging',
+      'DAMAGE/TYPE - WEAPON 2': '1d4 + 3 piercing',
+      'NOTES - WEAPON 2': '',
+    });
+    // The original sheet has no Notes column, so the note stays with the damage there.
+    expect(
+      mapCharacterToPDF({
+        ...sampleCharacter,
+        attacks: [{ name: 'Longsword', atkBonus: '+5', damage: '1d8 + 3 slashing (+2 raging)' }],
+      })['Wpn1 Damage'],
+    ).toBe('1d8 + 3 slashing (+2 raging)');
+  });
+
   it('says how many spells did not fit', () => {
     // 3 cantrips and 45 spells in 30 rows; the bottom row is numbered 26.
     expect(mapCharacterToPDF2024(sampleCaster)['SPELL NAME26']).toBe('+ 19 more spells');

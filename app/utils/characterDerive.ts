@@ -3,6 +3,7 @@ import {
   calculateModifier,
   calculateProficiencyBonusFromLevel,
   calculateTotalLevel,
+  normalizeCharacterData,
   skillToAbility,
 } from '~/utils/characterUtils';
 
@@ -42,6 +43,14 @@ const abilityMod = (character: CharacterData, ability: Ability): number =>
 export const proficiencyBonusFor = (character: CharacterData): number =>
   calculateProficiencyBonusFromLevel(String(calculateTotalLevel(character)));
 
+/** Jack of All Trades: a Bard of level 2+ adds half their proficiency bonus to skills they lack. */
+const jackOfAllTradesBonus = (character: CharacterData, pb: number): number => {
+  const bard = (normalizeCharacterData(character).classes ?? []).find(
+    (cls) => cls.name.toLowerCase().trim() === 'bard',
+  );
+  return bard && bard.level >= 2 ? Math.floor(pb / 2) : 0;
+};
+
 /** The ability a skill uses, e.g. stealth → dexterity. */
 const skillAbility = (skill: string): Ability =>
   ABBREVIATION_TO_ABILITY[skillToAbility[skill] ?? ''] ?? 'strength';
@@ -53,6 +62,7 @@ const skillAbility = (skill: string): Ability =>
  */
 export function deriveStats<T extends DerivableCharacter>(character: T): T {
   const pb = proficiencyBonusFor(character);
+  const jack = jackOfAllTradesBonus(character, pb);
   const mods = Object.fromEntries(ABILITIES.map((a) => [a, abilityMod(character, a)])) as Record<
     Ability,
     number
@@ -63,7 +73,7 @@ export function deriveStats<T extends DerivableCharacter>(character: T): T {
     const current = character.skills?.[skill];
     const proficient = !!current?.proficient;
     const bonus = current?.bonus;
-    const total = mods[skillAbility(skill)] + (proficient ? pb : 0) + (bonus ?? 0);
+    const total = mods[skillAbility(skill)] + (proficient ? pb : jack) + (bonus ?? 0);
     skills[skill] = {
       proficient,
       value: formatSigned(total),
@@ -110,30 +120,33 @@ export function deriveStats<T extends DerivableCharacter>(character: T): T {
 }
 
 /**
- * Keeps bonuses already baked into a character's skill and save values (Expertise, Jack of
- * All Trades, items), so a recalculation at a new level doesn't lose them. For each entry
+ * Keeps bonuses already baked into a character's skill and save values (Expertise, items),
+ * so a recalculation at a new level doesn't lose them. For each entry
  * with no recorded bonus, the part of its value that ability and proficiency don't explain
  * is stored as `bonus` when it is positive.
  */
 export function preserveImpliedBonuses<T extends CharacterData>(character: T): T {
   const pb = proficiencyBonusFor(character);
+  // deriveStats adds Jack of All Trades itself, so it isn't kept as a bonus of its own.
+  const jack = jackOfAllTradesBonus(character, pb);
   const implied = (
     entry: { proficient: boolean; value: string; bonus?: number } | undefined,
     ability: Ability,
+    isSkill: boolean,
   ) => {
     if (!entry || entry.bonus !== undefined || !String(entry.value ?? '').trim()) return entry;
-    const extra =
-      parseSigned(entry.value) - (abilityMod(character, ability) + (entry.proficient ? pb : 0));
+    const base = entry.proficient ? pb : isSkill ? jack : 0;
+    const extra = parseSigned(entry.value) - (abilityMod(character, ability) + base);
     return extra > 0 ? { ...entry, bonus: extra } : entry;
   };
 
   const skills = Object.fromEntries(
-    Object.entries(character.skills ?? {}).map(([k, v]) => [k, implied(v, skillAbility(k))!]),
+    Object.entries(character.skills ?? {}).map(([k, v]) => [k, implied(v, skillAbility(k), true)!]),
   );
   const savingThrows = Object.fromEntries(
     Object.entries(character.savingThrows ?? {}).map(([k, v]) => [
       k,
-      (ABILITIES as readonly string[]).includes(k) ? implied(v, k as Ability)! : v,
+      (ABILITIES as readonly string[]).includes(k) ? implied(v, k as Ability, false)! : v,
     ]),
   );
   return { ...character, skills, savingThrows };

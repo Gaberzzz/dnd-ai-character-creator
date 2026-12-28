@@ -66,6 +66,19 @@ describe('deriveStats', () => {
     expect(none.spellAttackBonus).toBe('+9');
   });
 
+  it('adds Jack of All Trades to the skills a Bard of level 2+ lacks', () => {
+    const bard = (level: number) =>
+      deriveStats<CharacterData>({
+        ...ranger(),
+        classes: [{ name: 'Bard', subclass: '', level }],
+        skills: { stealth: { proficient: true, value: '' } },
+      });
+    expect(bard(3).skills.perception.value).toBe('+3'); // WIS +2, half of PB +2
+    expect(bard(3).skills.stealth.value).toBe('+5'); // proficient: no extra
+    expect(bard(3).savingThrows.wisdom.value).toBe('+2'); // saves aren't ability checks
+    expect(bard(1).skills.perception.value).toBe('+2');
+  });
+
   it('does not mutate its input', () => {
     const input = ranger();
     const before = structuredClone(input);
@@ -95,5 +108,16 @@ describe('preserveImpliedBonuses', () => {
     const kept = preserveImpliedBonuses(ranger());
     expect(kept.skills.stealth.bonus).toBeUndefined();
     expect(kept.savingThrows.dexterity.bonus).toBeUndefined();
+  });
+
+  it('does not keep Jack of All Trades as a bonus, so it is not added twice', () => {
+    const bard: CharacterData = {
+      ...ranger(),
+      classes: [{ name: 'Bard', subclass: '', level: 3 }],
+      skills: { perception: { proficient: false, value: '+3' } },
+    };
+    const kept = preserveImpliedBonuses(bard);
+    expect(kept.skills.perception.bonus).toBeUndefined();
+    expect(deriveStats(kept).skills.perception.value).toBe('+3');
   });
 });
