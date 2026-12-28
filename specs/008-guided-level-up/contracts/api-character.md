@@ -27,6 +27,7 @@ A 400 is sent before any AI call. Every other request makes exactly one.
 
 **Question rules**:
 - An unknown or missing `kind` becomes `spells` if the question mentions spells or cantrips, otherwise `other`.
+- A `subclass` or `feat` question about something already settled becomes `other`.
 - `options` is always a list of text, and may be empty.
 - If the AI finishes with a subclass or feat still open, the server returns that question with `options: []`, and discards the reply.
 

@@ -1,5 +1,9 @@
 // The only instructions sent to the model. Each shape is stated once.
 // Shapes: specs/004-faster-character-generation/contracts/ai-replies.md
+// Level-ups: specs/008-guided-level-up/contracts/api-character.md
+
+import type { CharacterData, RulesEdition } from '~/types/character';
+import type { Answer } from '~/utils/levelUpRules';
 
 const SPELL_RULES = `Spells:
 - "cantrips" and "spells" hold NAMES ONLY, as {"name": string, "level": number}. Never write spell descriptions, ranges or other details: the app fills them in.
@@ -68,23 +72,36 @@ ${NEVER_SEND}
 Include 4-6 important class and racial features, each with a clear description. Match the personality, background and story to the request.`;
 }
 
-export function buildLevelUpSystemPrompt(): string {
-  return `You are an expert D&D 5e assistant applying a level-up to an existing character. The user message holds the character as JSON and the level-up request.
+/** The limits go by class level: a Fighter 4 / Wizard 1 learns 1st-level spells. */
+const LEVEL_UP_SPELL_RULES = `Spells:
+- "cantrips" and "spells" hold NAMES ONLY, as {"name": string, "level": number}. Never write spell descriptions, ranges or other details: the app fills them in.
+- Use official D&D 5e spell names from the leveled class's spell list.
+- Highest spell level by level IN THAT CLASS, never by total level:
+  - Bard, Cleric, Druid, Sorcerer, Wizard: half the class level, rounded up, to at most 9th.
+  - Warlock: the same, to at most 5th. Mystic Arcanum gives one 6th-level spell at 11, 7th at 13, 8th at 15 and 9th at 17.
+  - Paladin, Ranger, Artificer: 1st at first, 2nd at 5, 3rd at 9, 4th at 13, 5th at 17.
+  - Eldritch Knight, Arcane Trickster: 1st at 3, 2nd at 7, 3rd at 13, 4th at 19.`;
+
+export function buildLevelUpSystemPrompt(edition: RulesEdition): string {
+  return `You are an expert D&D 5e assistant finishing a level-up. The user message holds the character as JSON, with the new level already applied by the app, and what is left to do. Follow the ${edition} rules for class features, subclass levels, feats and spells, and use nothing that belongs only to the other edition.
 
 Reply with ONE JSON object and nothing else, in one of two shapes.
 
-1. If the level-up needs a player choice that the request doesn't give, ask for it:
-{"type": "clarification", "question": string, "options": [string, ...], "context": string}
-- Subclass: when the new class level grants one and none was chosen, list the official subclasses for that class (Player's Handbook and other official books).
-- Ability Score Improvement or feat: offer common choices.
-- New spells known or prepared: offer suitable spell names, or use "options": [] to ask for a comma-separated list.
+1. If something still needs the player's choice, ask about ONE thing:
+{"type": "clarification", "kind": "subclass" | "feat" | "spells" | "other", "question": string, "options": [string, ...], "context": string}
+- "options" are short names only. Put explanations in "context". The player can also type an answer.
+- "subclass": list the official subclasses for that class.
+- "feat": suggest 4 to 8 feats that suit the character and whose prerequisites they meet.
+- "spells": say in "question" how many cantrips and spells to choose, and offer about twice as many suitable names the character doesn't have. Ask for them all in one question.
+- "other": any other choice the new class level gives, such as a fighting style or expertise.
+- Ask in this order: subclass, feat, spells, other. Never ask again about something the message says is settled or answered.
 
-2. Otherwise, return ONLY what changes:
+2. Otherwise, return ONLY what else changes:
 {
   "type": "levelUp",
-  "set": { fields whose value changes, e.g. "classes", "hitPointMaximum", "hitDice", "strength", "armorClass", "speed", "spellcastingAbility", "initiativeBonus" },
+  "set": { fields whose value changes, e.g. "armorClass", "speed", "spellcastingAbility", "initiativeBonus" },
   "add": {
-    "features": [{"name": string, "description": string, "category": string}],
+    "features": [{"name": string, "description": string, "category": "class" | "feat"}],
     "cantrips": [{"name": string, "level": 0}],
     "spells": [{"name": string, "level": number}],
     "attacks": [{"name": string, "atkBonus": string, "damage": string}],
@@ -93,23 +110,63 @@ Reply with ONE JSON object and nothing else, in one of two shapes.
   "remove": { "features": [names], "cantrips": [names], "spells": [names], "attacks": [names], "skillProficiencies": [skill keys], "expertise": [skill keys] },
   "playStyle": string
 }
-- "classes" in "set" is the COMPLETE updated array, e.g. [{"name": "Rogue", "subclass": "Thief", "level": 3}].
+- The app has already applied the class level, subclass, hit points, hit dice and ability scores. Do NOT send "classes", "hitPointMaximum", "hitDice" or ability scores, and do not raise them again for a feat or feature.
+- Add every feature the new class level gives, including those of the subclass, each with a clear description. Do not add "Ability Score Improvement" as a feature.
+- Add each chosen feat as a feature under exactly the name given, with "category": "feat".
+- Add every spell and cantrip the player chose, including names they typed.
+- For a class the character has just added, give only its multiclass proficiencies, and no saving throws.
+- If an ability score or the proficiency bonus changed, send each affected attack again in "add", and "armorClass" in "set" if it changed. If the proficiency bonus changed, list the character's expertise skills again in "add.expertise".
 - Leave out every field that doesn't change. Leave out empty "add" or "remove" lists.
 - ALWAYS include "playStyle", rewritten for the character as they are after this level-up.
-- Apply ONLY the requested level-up. "hitPointMaximum" is the new total.
 
 ${PLAY_STYLE_RULES}
-- Keep the approach of the existing play style (e.g. avoiding killing) unless the level-up request changes it.
+- Keep the approach of the existing play style (e.g. avoiding killing) unless the player's notes change it.
 - A clarification does not include "playStyle".
 
-${SPELL_RULES}
+${LEVEL_UP_SPELL_RULES}
 
-${NEVER_SEND}
-
-After the player answers a clarification, apply their choice and reply with the "levelUp" object.`;
+${NEVER_SEND}`;
 }
 
-/** The first user message of a level-up conversation. The browser repeats it in its history. */
-export function buildLevelUpUserMessage(existingCharacter: unknown, request: string): string {
-  return `Existing character:\n${JSON.stringify(existingCharacter)}\n\nLevel-up request: ${request}`;
+/** What the AI is told about one level-up. */
+export interface LevelUpBrief {
+  /** The character with the player's choices applied. */
+  character: CharacterData;
+  className: string;
+  classLevel: number;
+  /** Feats to describe. */
+  feats: string[];
+  subclassOpen: boolean;
+  /** How many feats the player wants suggestions for, and whether the next is an Epic Boon. */
+  openFeats: number;
+  nextIsEpicBoon: boolean;
+  answers: Answer[];
+  notes: string;
+}
+
+export function buildLevelUpUserMessage(brief: LevelUpBrief): string {
+  const { className, classLevel, feats, openFeats, nextIsEpicBoon, answers, notes } = brief;
+  const open = [
+    ...(brief.subclassOpen ? [`"subclass": the ${className} subclass.`] : []),
+    ...(openFeats > 0
+      ? [
+          `"feat": the player wants suggestions for ${openFeats === 1 ? 'a feat' : `${openFeats} feats, one question each`}${nextIsEpicBoon ? ', starting with an Epic Boon' : ''}.`,
+        ]
+      : []),
+    `"spells": only if ${className} ${classLevel} gives new cantrips or spells to choose and they are not answered below.`,
+  ];
+  const sections = [
+    `Character, with the level-up applied:\n${JSON.stringify(brief.character)}`,
+    `New class level: ${className} ${classLevel}`,
+    'Settled, and applied by the app: the class level, hit points, hit dice, ability scores, and whether to take an ability score improvement or a feat.',
+    ...(feats.length > 0 ? [`Chosen feats to describe: ${feats.join(', ')}`] : []),
+    `Still to ask, in this order:\n${open.map((line) => `- ${line}`).join('\n')}`,
+    ...(answers.length > 0
+      ? [
+          `Answered by the player:\n${answers.map((a) => `- (${a.kind}) ${a.question}\n  Answer: ${a.answer.join(', ')}`).join('\n')}`,
+        ]
+      : []),
+    ...(notes.trim() ? [`The player's notes:\n${notes.trim()}`] : []),
+  ];
+  return sections.join('\n\n');
 }

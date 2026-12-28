@@ -1,7 +1,7 @@
 // Turns the model's compact replies into full characters.
 // Shapes and rules: specs/004-faster-character-generation/data-model.md
 import type { CharacterClass, CharacterData, Feature } from '~/types/character';
-import { skillToAbility } from '~/utils/characterUtils';
+import { skillToAbility, syncSingleClassFields } from '~/utils/characterUtils';
 import { ABILITIES, proficiencyBonusFor, type DerivableCharacter } from '~/utils/characterDerive';
 
 /** A spell the model picked: a name, and its level when it gives one. */
@@ -118,21 +118,6 @@ const toClasses = (v: unknown): CharacterClass[] =>
       level: Math.max(1, parseInt(str(c.level)) || 1),
     }));
 
-/** Copies single-class fields from `classes`, so older parts of the app keep working. */
-function syncSingleClassFields(character: CharacterData): CharacterData {
-  const classes = character.classes ?? [];
-  if (classes.length === 0) return character;
-  if (classes.length === 1) {
-    return {
-      ...character,
-      class: classes[0].name,
-      subclass: classes[0].subclass,
-      level: String(classes[0].level),
-    };
-  }
-  return { ...character, class: '', subclass: '', level: '' };
-}
-
 const emptyProficiencies = (keys: readonly string[]): Record<string, Proficiency> =>
   Object.fromEntries(keys.map((k) => [k, { proficient: false, value: '' }]));
 
@@ -224,8 +209,15 @@ export function completeDraft(draft: Reply): DerivableCharacter {
   return syncSingleClassFields(character) as DerivableCharacter;
 }
 
-/** Fields a level-up's `set` may replace. */
-const SETTABLE = new Set<string>([...STRING_FIELDS, 'classes', 'initiativeBonus']);
+/**
+ * Fields a level-up's `set` may replace. The app owns class levels, hit points, hit dice and
+ * ability scores: it applies the player's choices itself (levelUpRules.ts), whatever the AI says.
+ */
+const APP_OWNED = new Set<string>([...ABILITIES, 'hitPointMaximum', 'hitDice']);
+const SETTABLE = new Set<string>([
+  ...STRING_FIELDS.filter((field) => !APP_OWNED.has(field)),
+  'initiativeBonus',
+]);
 
 /** Appends items, replacing any existing item with the same name. */
 function upsertByName<T extends { name: string }>(list: T[], added: T[]): T[] {
@@ -242,7 +234,7 @@ const removeByName = <T extends { name: string }>(list: T[], names: unknown[]): 
   list.filter((item) => !names.some((n) => sameName(str(n), item.name)));
 
 /**
- * Merges a level-up change set into an existing character. Fields the change set doesn't
+ * Merges a level-up change set into a character that already has the player's choices. Fields the change set doesn't
  * name keep their exact value. Returns the merged character (derived numbers not yet
  * recalculated) and the names of spells it added, so only those need looking up.
  */
@@ -258,10 +250,7 @@ export function applyLevelUp(
 
   for (const [key, value] of Object.entries(set)) {
     if (!SETTABLE.has(key)) continue;
-    if (key === 'classes') {
-      const classes = toClasses(value);
-      if (classes.length > 0) merged.classes = classes;
-    } else if (key === 'initiativeBonus') {
+    if (key === 'initiativeBonus') {
       merged.initiativeBonus = Number(value) || 0;
     } else {
       writable[key] = str(value);
@@ -271,15 +260,6 @@ export function applyLevelUp(
   // Without a usable new play style, the character keeps the one it had.
   const playStyle = toPlayStyle(change.playStyle) || toPlayStyle(set.playStyle);
   if (playStyle) merged.playStyle = playStyle;
-
-  // Raise current HP by as much as the maximum went up.
-  if ('hitPointMaximum' in set) {
-    const gained =
-      (parseInt(merged.hitPointMaximum) || 0) - (parseInt(existing.hitPointMaximum) || 0);
-    if (gained > 0) {
-      merged.currentHitPoints = String((parseInt(existing.currentHitPoints) || 0) + gained);
-    }
-  }
 
   const addedCantrips = arr(add.cantrips)
     .map(toSpell)
@@ -342,7 +322,7 @@ export function applyLevelUp(
   );
 
   return {
-    character: syncSingleClassFields(merged) as DerivableCharacter,
+    character: merged,
     addedSpellNames,
   };
 }

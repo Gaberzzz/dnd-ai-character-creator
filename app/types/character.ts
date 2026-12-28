@@ -4,11 +4,16 @@ export interface Feature {
   category?: string;
 }
 
+/** Which rules a character follows. */
+export type RulesEdition = '2024' | '2014';
+
 export interface CharacterClass {
   name: string;
   subclass: string;
   level: number;
   description?: string;
+  /** Sides of the hit die. Only for classes the app doesn't know. */
+  hitDie?: number;
 }
 
 export interface CharacterData {
@@ -50,6 +55,8 @@ export interface CharacterData {
   ideals: string;
   bonds: string;
   flaws: string;
+  /** Missing means 2024. */
+  rulesEdition?: RulesEdition;
   /** Advice on playing the current build. Absent on older characters. */
   playStyle?: string;
   features: Feature[];

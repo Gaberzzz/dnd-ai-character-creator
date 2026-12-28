@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { action } from '~/routes/api.character';
+import type { CharacterData } from '~/types/character';
+import type { LevelUpChoices } from '~/utils/levelUpRules';
+import { levelUpStart } from '~/utils/levelUpStart';
 import { __resetSpellCache } from '~/utils/spellLookup.server';
 import { findModelOption } from '~/utils/models';
 import { sampleCharacter, withoutClasses } from './fixtures/sampleCharacter';
@@ -226,21 +229,40 @@ describe('POST /api/character: level-up', () => {
     quietLogs();
   });
 
-  const levelUpForm = () => {
+  const withClass = (name: string, level: number, subclass = 'Chosen'): CharacterData => ({
+    ...sampleCharacter,
+    classes: [{ name, subclass, level }],
+  });
+
+  /** A level-up request. Without `choices`, the sample Ranger 3 takes a level of Rogue. */
+  const levelUpForm = (
+    choices: Partial<LevelUpChoices> = { target: { newClass: 'Rogue' } },
+    character: CharacterData = sampleCharacter,
+    answers?: unknown,
+  ) => {
     const form = new FormData();
-    form.set('prompt', 'Level up 1 level of Rogue');
-    form.set('existingCharacter', JSON.stringify(sampleCharacter));
+    form.set('existingCharacter', JSON.stringify(character));
+    form.set('choices', JSON.stringify({ ...levelUpStart(character).choices, ...choices }));
+    if (answers) form.set('answers', JSON.stringify(answers));
     return form;
   };
+  const feat = (name: string | null) => ({
+    kind: 'feat' as const,
+    feat: { name, increase: null, epicBoon: false },
+  });
+  const nothing = { type: 'levelUp', set: {} };
 
-  it('merges a change set into the existing character', async () => {
+  it('applies the choices and merges the rest of the reply', async () => {
     const spy = stubServices(levelUpChange);
 
     const { content } = await postAndRead(levelUpForm());
 
     expect(openRouterCalls(spy)).toHaveLength(1);
     expect(sentBody(spy)).not.toHaveProperty('tools');
-    expect(content.classes).toEqual(levelUpChange.set.classes);
+    expect(content.classes).toEqual([
+      { name: 'Ranger', subclass: 'Hunter', level: 3, description: '' },
+      { name: 'Rogue', subclass: '', level: 1 },
+    ]);
     expect(content.features.map((f: { name: string }) => f.name)).toEqual([
       'Favored Enemy',
       'Sneak Attack',
@@ -248,7 +270,11 @@ describe('POST /api/character: level-up', () => {
     expect(content.characterName).toBe(sampleCharacter.characterName);
     expect(content.equipment).toBe(sampleCharacter.equipment);
     expect(content.personalityTraits).toBe(sampleCharacter.personalityTraits);
-    expect(content.hitPointMaximum).toBe('36');
+    expect(content.hitPointMaximum).toBe('35'); // 28 + 5 + CON 2, not the reply's 99
+    expect(content.currentHitPoints).toBe('35');
+    expect(content.hitDice).toBe('3d10 + 1d8');
+    expect(content.dexterity).toBe('16');
+    expect(content.rulesEdition).toBe('2024');
     expect(content.proficiencyBonus).toBe('+2');
     expect(content.skills.stealth.value).toBe('+7'); // DEX +3, PB +2, expertise +2
   });
@@ -262,40 +288,138 @@ describe('POST /api/character: level-up', () => {
 
   it('levels up a character saved in the old single-class format', async () => {
     stubServices(levelUpChange);
-    const form = levelUpForm();
     const old = { ...withoutClasses(), class: 'Ranger', subclass: 'Hunter', level: '3' };
-    form.set('existingCharacter', JSON.stringify(old));
-
-    const { response, content } = await postAndRead(form);
+    const { response, content } = await postAndRead(
+      levelUpForm({ target: { newClass: 'Rogue' } }, old),
+    );
 
     expect(response.status).toBe(200);
-    expect(content.classes).toEqual(levelUpChange.set.classes);
+    expect(content.classes).toMatchObject([
+      { name: 'Ranger', level: 3 },
+      { name: 'Rogue', level: 1 },
+    ]);
     expect(content.characterName).toBe(sampleCharacter.characterName);
-    expect(content.playStyle).toBe(levelUpChange.playStyle);
   });
 
-  it('passes a clarification through unchanged', async () => {
+  it('tells the AI the edition, the applied character, the answers and the notes', async () => {
+    const spy = stubServices(nothing);
+    const question = { kind: 'spells', question: 'Which spells?', answer: ['Shield', 'My Spell'] };
+    const choices = {
+      edition: '2014' as const,
+      notes: 'She fears fire.',
+      advancement: feat('Alert'),
+    };
+    await postAndRead(levelUpForm(choices, sampleCharacter, [question]));
+
+    const [system, user] = sentBody(spy).messages;
+    expect(sentBody(spy).messages).toHaveLength(2);
+    expect(system.content).toContain('Follow the 2014 rules');
+    expect(user.content).toContain('New class level: Ranger 4');
+    expect(user.content).toContain('"hitPointMaximum":"36"');
+    expect(user.content).toContain('Chosen feats to describe: Alert');
+    expect(user.content).toContain('Answer: Shield, My Spell');
+    expect(user.content).toContain('She fears fire.');
+    expect(user.content).not.toContain('"subclass": the');
+  });
+
+  it('limits spells by class level, not total level', async () => {
+    const spy = stubServices(nothing);
+    const target = { newClass: 'Wizard' };
+    await postAndRead(levelUpForm({ target, requirementsWaived: true }, withClass('Fighter', 4)));
+    const system = sentBody(spy).messages[0].content;
+    expect(system).toContain('never by total level');
+    expect(system).not.toContain('TOTAL character level');
+  });
+
+  it.each([
+    ['missing', undefined, 'out of date'],
+    ['not JSON', '{', 'out of date'],
+    ['incomplete', '{}', 'Choose which class'],
+    [
+      'not allowed',
+      JSON.stringify({ target: { newClass: 'Wizard' }, hp: { method: 'average' } }),
+      'DM has to allow',
+    ],
+  ])('answers 400 without calling the AI when the choices are %s', async (_case, value, text) => {
+    const spy = stubServices(nothing);
+    const form = levelUpForm();
+    form.delete('choices');
+    if (value) form.set('choices', value);
+    const response = await postForm(form);
+    expect(response.status).toBe(400);
+    expect((await response.json()).details).toContain(text);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('passes a clarification through', async () => {
     stubServices(clarification);
     const { content } = await postAndRead(levelUpForm());
     expect(content).toEqual(clarification);
   });
 
-  it('sends the posted history after the system prompt', async () => {
-    const spy = stubServices(levelUpChange);
-    const history = [
-      { role: 'user', content: 'Existing character: {...}' },
-      { role: 'assistant', content: JSON.stringify(clarification) },
-      { role: 'user', content: 'User chose: Thief' },
-    ];
-    const form = levelUpForm();
-    form.set('messages', JSON.stringify(history));
+  it.each([
+    [{ question: 'Pick two cantrips', options: ['Light', 7, 'Light', ' '] }, 'spells', ['Light']],
+    [{ question: 'Pick a style', kind: 'style' }, 'other', []],
+    [{ kind: 'feat' }, 'other', []], // No feat was requested.
+  ])('tidies the question %j', async (reply, kind, options) => {
+    stubServices({ type: 'clarification', ...reply });
+    const { content } = await postAndRead(levelUpForm());
+    expect(content).toMatchObject({ kind, options });
+    expect(content.question).toBeTruthy();
+  });
 
-    await postAndRead(form);
-
-    const body = sentBody(spy);
-    expect(body.messages[0].role).toBe('system');
-    expect(body.messages.slice(1)).toEqual(history);
+  it('asks for the subclass itself when the AI does not', async () => {
+    const fighter = withClass('Fighter', 2, '');
+    const spy = stubServices(nothing);
+    const { content } = await postAndRead(levelUpForm({}, fighter));
+    expect(content).toMatchObject({ type: 'clarification', kind: 'subclass', options: [] });
     expect(openRouterCalls(spy)).toHaveLength(1);
+
+    const answers = [{ kind: 'subclass', question: 'Which?', answer: ['Champion'] }];
+    const { content: done } = await postAndRead(levelUpForm({}, fighter, answers));
+    expect(done.classes).toEqual([{ name: 'Fighter', subclass: 'Champion', level: 3 }]);
+  });
+
+  it('asks for each requested feat itself, then applies its increase', async () => {
+    stubServices(nothing);
+    const choices = { advancement: feat(null), houseRules: true, dmBonus: feat(null) };
+    const first = {
+      kind: 'feat',
+      question: 'Which?',
+      answer: ['Resilient'],
+      increase: { ability: 'constitution', amount: 1 },
+    };
+    const second = { kind: 'feat', question: 'Which?', answer: ['Lucky'] };
+    const ask = (answers: unknown[]) => postAndRead(levelUpForm(choices, sampleCharacter, answers));
+
+    expect((await ask([])).content.kind).toBe('feat');
+    expect((await ask([first])).content.kind).toBe('feat');
+    const { content } = await ask([first, second]);
+    expect(content.constitution).toBe('15');
+    expect(content.features.map((f: { name: string }) => f.name)).toEqual([
+      'Favored Enemy',
+      'Resilient',
+      'Lucky',
+    ]);
+  });
+
+  it('rejects an answer whose increase breaks the rules', async () => {
+    const spy = stubServices(nothing);
+    const answers = [
+      { kind: 'feat', answer: ['X'], increase: { ability: 'dexterity', amount: 9 } },
+    ];
+    const response = await postForm(
+      levelUpForm({ advancement: feat(null) }, sampleCharacter, answers),
+    );
+    expect(response.status).toBe(400);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('adds hit points for Draconic Resilience that the AI adds', async () => {
+    stubServices({ add: { features: [{ name: 'Draconic Resilience', description: 'Scales.' }] } });
+    const answers = [{ kind: 'subclass', answer: ['Draconic Sorcery'] }];
+    const { content } = await postAndRead(levelUpForm({}, withClass('Sorcerer', 2, ''), answers));
+    expect(content.hitPointMaximum).toBe(String(28 + 4 + 2 + 3));
   });
 
   it('answers 500 when a level-up reply is a full character instead of a change set', async () => {

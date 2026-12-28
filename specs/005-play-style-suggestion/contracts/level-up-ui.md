@@ -1,5 +1,7 @@
 # Contract: Level Up button and flow
 
+> **Level-ups changed in [feature 008](../../008-guided-level-up/contracts/level-up-ui.md).** It replaces the flow after the button is pressed. The button itself is the same.
+
 ## Button
 
 **Location**: the sheet header's action buttons, directly after Edit.

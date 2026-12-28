@@ -92,6 +92,35 @@ describe('parseCharacter', () => {
   );
 });
 
+describe('parseCharacter: rules edition and hit dice', () => {
+  it('keeps valid values', () => {
+    const input = {
+      ...sampleCharacter,
+      rulesEdition: '2014',
+      classes: [{ name: 'Blood Hunter', subclass: '', level: 3, hitDie: 10 }],
+    };
+    expect(parseCharacter(input)).toStrictEqual({ ok: true, character: input });
+  });
+
+  it.each([['2020'], [2014], [null]])('drops an edition of %j', (rulesEdition) => {
+    expect(parseCharacter({ ...sampleCharacter, rulesEdition })).toStrictEqual({
+      ok: true,
+      character: sampleCharacter,
+    });
+  });
+
+  it.each([[7], ['10'], [null], [20]])('drops a hit die of %j', (hitDie) => {
+    const cls = { name: 'Blood Hunter', subclass: '', level: 3 };
+    const result = parseCharacter({ ...sampleCharacter, classes: [{ ...cls, hitDie }] });
+    expect(result.ok && result.character.classes).toStrictEqual([cls]);
+  });
+
+  it('adds neither to a file without them', () => {
+    const result = parseCharacter(sampleCharacter);
+    expect(result).toStrictEqual({ ok: true, character: sampleCharacter });
+  });
+});
+
 describe('the stored character', () => {
   it('comes back as written, with the last view', () => {
     const { items, get } = fakeStorage();

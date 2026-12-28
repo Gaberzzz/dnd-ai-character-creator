@@ -252,6 +252,15 @@ describe('mapCharacterToPDF2024 (2024 sheet)', () => {
 });
 
 describe('both sheets', () => {
+  it("print a Ranger 5's four 1st-level and two 2nd-level slots", () => {
+    const ranger = {
+      ...sampleCharacter,
+      classes: [{ name: 'Ranger', subclass: 'Hunter', level: 5 }],
+    };
+    expect(mapCharacterToPDF(ranger)).toMatchObject({ 'SlotsTotal 19': '4', 'SlotsTotal 20': '2' });
+    expect(mapCharacterToPDF2024(ranger)).toMatchObject({ 'LVL1 TOTAL': '4', 'LVL2 TOTAL': '2' });
+  });
+
   it('adds the Perception bonus to passive Perception once, proficient or not', () => {
     expect(mapCharacterToPDF(wizard).Passive).toBe('15');
     expect(mapCharacterToPDF2024(wizard)['PASSIVE PERCEPTION']).toBe('15');

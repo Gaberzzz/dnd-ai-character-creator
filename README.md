@@ -119,7 +119,13 @@ Set once by hand, after the `ci` check has run at least once: GitHub → **Setti
 6. **View the Character Sheet** - Automatically opens the interactive character sheet
 7. **Edit as needed** - Click the "Edit" button to modify any character stats
 8. **Save your changes** - Click the "Save" button to persist edits
-9. **Level up** - Click the "Level Up" button on the sheet. Level-ups start on the free models; you can pick another model before submitting
+9. **Level up** - Click the "Level Up" button on the sheet, then:
+   - Choose the class that gains the level (or add a new one), average or rolled hit points, and an ability score improvement or a feat when the class level gives one. The app applies these itself.
+   - Rules are 2024 by default. Choose 2014 if your table uses it; the choice is saved with the character.
+   - "Use DM house rules" allows both an ability score improvement and a feat, and a bonus from your DM at any level.
+   - Answer the AI's questions about subclass, feats or spells, by picking or typing.
+   - Review every change. Nothing is saved until you press "Apply level-up".
+   - Level-ups start on the free models; you can pick another model before continuing.
 
 ### Your last character
 
@@ -201,7 +207,7 @@ OpenRouter (Settings → Keys) so a busy day can't drain it.
 The app uses `/api/character` endpoint (via `app/routes/api.character.tsx`) to:
 
 1. Receive the character prompt and the player's OpenRouter API key (or use the server's `OPENROUTER_API_KEY`)
-2. Make **one** call to the chosen model: the free models (GLM 5.3, with free fallbacks) or Claude Sonnet 5.6. Only models listed in `app/utils/models.ts` can be called. The model returns a compact draft: ability scores, proficiency lists and spell names, with no calculated numbers. For a level-up, it returns only what changes.
+2. Make **one** call to the chosen model: the free models (GLM 5.3, with free fallbacks) or Claude Sonnet 5.6. Only models listed in `app/utils/models.ts` can be called. The model returns a compact draft: ability scores, proficiency lists and spell names, with no calculated numbers. For a level-up, the app first applies the player's choices (class level, hit points and ability scores), and the model returns a question or only what else changes, such as features and spells.
 3. Complete the character on the server: calculate the modifiers, skills, saves, initiative, proficiency bonus and spell DC, and fill in each spell's details from the [D&D 5e SRD API](https://www.dnd5eapi.co) (looked up in parallel and cached)
 4. Return the finished character JSON
 

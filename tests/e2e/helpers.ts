@@ -22,6 +22,15 @@ export async function mockNetwork(page: Page, sharedRolls: unknown[] = []) {
   await page.route('**/api/rolls*', (route) => route.fulfill({ json: { rolls: sharedRolls } }));
 }
 
+/** An answer from /api/character. */
+export const reply = (content: unknown) => ({
+  json: { choices: [{ message: { content: JSON.stringify(content) } }], modelCalls: 1 },
+});
+
+export async function fillKey(page: Page) {
+  await page.getByLabel(/OpenRouter API Key/).fill('test-key');
+}
+
 export const jsonFile = (character: unknown) => ({
   name: 'character.json',
   mimeType: 'application/json',

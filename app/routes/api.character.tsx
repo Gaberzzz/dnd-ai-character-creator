@@ -1,6 +1,7 @@
 // app/routes/api.character.tsx
 // One model call per request. The model returns a compact draft (new character) or a change
-// set (level-up); the server completes it. See specs/004-faster-character-generation/.
+// set (level-up); the server completes it. See specs/004-faster-character-generation/ and, for
+// level-ups, specs/008-guided-level-up/contracts/api-character.md.
 import type { ActionFunction } from 'react-router';
 import type { CharacterData } from '~/types/character';
 import { migrateCharacterData } from '~/utils/characterMigration';
@@ -11,6 +12,18 @@ import {
   buildLevelUpUserMessage,
   buildNewCharacterSystemPrompt,
 } from '~/utils/characterPrompt';
+import {
+  applyChoices,
+  chosenFeats,
+  finishLevelUp,
+  parseAnswers,
+  parseChoices,
+  QUESTION_KINDS,
+  resolveChoices,
+  resolveTarget,
+  validateChoices,
+  type QuestionKind,
+} from '~/utils/levelUpRules';
 import { enrichSpells } from '~/utils/spellLookup.server';
 import { DEFAULT_MODEL_ID, findModelOption, type ModelOption } from '~/utils/models';
 
@@ -166,6 +179,124 @@ const characterResponse = (character: CharacterData) =>
     modelCalls: 1,
   });
 
+/** A level-up question as the browser gets it. */
+interface Clarification {
+  kind: QuestionKind;
+  question: string;
+  options: string[];
+  context?: string;
+}
+
+const clarificationResponse = (clarification: Clarification) =>
+  Response.json({
+    choices: [
+      { message: { content: JSON.stringify({ type: 'clarification', ...clarification }) } },
+    ],
+    modelCalls: 1,
+  });
+
+/** Tidies the AI's question. Free models sometimes leave out the kind. */
+function toClarification(reply: ModelReply): Clarification {
+  const question =
+    typeof reply.question === 'string' && reply.question.trim()
+      ? reply.question
+      : 'Choose an option:';
+  const kind =
+    QUESTION_KINDS.find((k) => k === reply.kind) ??
+    (/\b(spells?|cantrips?)\b/i.test(question) ? 'spells' : 'other');
+  const options = (Array.isArray(reply.options) ? reply.options : []).filter(
+    (o): o is string => typeof o === 'string' && !!o.trim(),
+  );
+  return {
+    kind,
+    question,
+    options: [...new Set(options)],
+    ...(typeof reply.context === 'string' ? { context: reply.context } : {}),
+  };
+}
+
+/** Parses posted JSON, or undefined when it is missing or damaged. */
+function parseJson(value: FormDataEntryValue | null): unknown {
+  if (typeof value !== 'string') return undefined;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Applies the player's choices, then lets the AI ask a question or fill in the rest. */
+async function levelUp(
+  ctx: CallContext,
+  character: CharacterData,
+  formData: FormData,
+): Promise<Response> {
+  const choices = parseChoices(parseJson(formData.get('choices')));
+  if (!choices) {
+    return Response.json(
+      { error: 'Page out of date', details: 'This page is out of date. Reload it and try again.' },
+      { status: 400 },
+    );
+  }
+  const answers = parseAnswers(parseJson(formData.get('answers')));
+  const existing = preserveImpliedBonuses(character);
+  const resolved = resolveChoices(existing, choices, answers);
+  const [problem] = validateChoices(existing, resolved.choices);
+  const target = resolveTarget(existing, resolved.choices);
+  if (problem || !target) {
+    return Response.json(
+      { error: 'Invalid level-up', details: problem?.message ?? 'Choose a class.' },
+      { status: 400 },
+    );
+  }
+
+  const applied = applyChoices(existing, resolved);
+  const { openFeats, subclassOpen } = resolved;
+  const content = await callModel(ctx, [
+    { role: 'system', content: buildLevelUpSystemPrompt(choices.edition) },
+    {
+      role: 'user',
+      content: buildLevelUpUserMessage({
+        character: deriveStats(applied),
+        className: target.name,
+        classLevel: target.level,
+        feats: chosenFeats(resolved.choices).flatMap((f) => (f.name ? [f.name] : [])),
+        subclassOpen,
+        openFeats: openFeats.length,
+        nextIsEpicBoon: !!openFeats[0]?.epicBoon,
+        answers,
+        notes: choices.notes,
+      }),
+    },
+  ]);
+  const reply = parseModelReply(content);
+
+  if (reply.type === 'clarification') {
+    const asked = toClarification(reply);
+    // A subclass or feat that is settled already can't be answered again.
+    const settled =
+      (asked.kind === 'subclass' && !!(target.subclass.trim() || resolved.subclass)) ||
+      (asked.kind === 'feat' && openFeats.length === 0);
+    return clarificationResponse(settled ? { ...asked, kind: 'other' } : asked);
+  }
+  if (reply.type !== 'levelUp' && !('set' in reply) && !('add' in reply)) {
+    throw new Error('Failed to parse character data: the reply is not a level-up');
+  }
+  // The AI finished without asking something it had to, so ask it here.
+  if (subclassOpen) {
+    const question = `Which ${target.name} subclass do you choose?`;
+    return clarificationResponse({ kind: 'subclass', question, options: [] });
+  }
+  if (openFeats.length > 0) {
+    const question = `Which ${openFeats[0].epicBoon ? 'Epic Boon' : 'feat'} do you choose?`;
+    return clarificationResponse({ kind: 'feat', question, options: [] });
+  }
+
+  const { character: merged, addedSpellNames } = applyLevelUp(applied, reply);
+  const finished = finishLevelUp(existing, resolved, merged);
+  return characterResponse(await enrichSpells(deriveStats(finished), addedSpellNames));
+}
+
 export const action: ActionFunction = async ({ request }) => {
   const formData = await request.formData();
   const prompt = String(formData.get('prompt') ?? '');
@@ -180,7 +311,6 @@ export const action: ActionFunction = async ({ request }) => {
   const modelId =
     typeof modelRaw === 'string' && modelRaw.trim() ? modelRaw.trim() : DEFAULT_MODEL_ID;
   const existingCharacterRaw = formData.get('existingCharacter');
-  const messagesRaw = formData.get('messages');
 
   if (!apiKey) {
     return Response.json(
@@ -210,27 +340,12 @@ export const action: ActionFunction = async ({ request }) => {
           : existingCharacterRaw,
       )
     : null;
-  let history: ChatMessage[] | null = null;
-  if (messagesRaw && typeof messagesRaw === 'string') {
-    try {
-      const parsed = JSON.parse(messagesRaw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        history = parsed.map((m) => ({
-          role: m.role === 'assistant' ? 'assistant' : 'user',
-          content: String(m.content ?? ''),
-        }));
-      }
-    } catch {
-      // Ignore malformed history and start a new conversation.
-    }
-  }
 
   console.log('📝 Received Form Data:', {
     promptLength: prompt.length,
     apiKey: usingPlayerKey ? '(player key)' : '(server key)',
     model: modelOption.id,
     levelUp: !!existingCharacter,
-    conversationTurns: history?.length ?? 0,
   });
 
   try {
@@ -245,30 +360,7 @@ export const action: ActionFunction = async ({ request }) => {
       return characterResponse(character);
     }
 
-    const content = await callModel(ctx, [
-      { role: 'system', content: buildLevelUpSystemPrompt() },
-      ...(history ?? [
-        { role: 'user', content: buildLevelUpUserMessage(existingCharacter, prompt) },
-      ]),
-    ]);
-    const reply = parseModelReply(content);
-
-    if (reply.type === 'clarification') {
-      return Response.json({
-        choices: [{ message: { content: JSON.stringify(reply) } }],
-        modelCalls: 1,
-      });
-    }
-    if (reply.type !== 'levelUp' && !('set' in reply)) {
-      throw new Error('Failed to parse character data: the reply is not a level-up');
-    }
-
-    const { character, addedSpellNames } = applyLevelUp(
-      preserveImpliedBonuses(existingCharacter),
-      reply,
-    );
-    const updated = await enrichSpells(deriveStats(character), addedSpellNames);
-    return characterResponse(updated);
+    return await levelUp(ctx, existingCharacter, formData);
   } catch (error) {
     if (error instanceof PlayerFacingError) return error.response;
     console.error('❌ API Error:', error);

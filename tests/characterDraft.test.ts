@@ -90,18 +90,19 @@ describe('completeDraft', () => {
 describe('applyLevelUp', () => {
   const ranger = () => structuredClone(sampleCharacter);
 
-  it('replaces classes and re-syncs single-class fields', () => {
+  it('ignores class levels, hit points, hit dice and scores', () => {
     const { character } = applyLevelUp(ranger(), {
-      set: { classes: [{ name: 'Ranger', subclass: 'Hunter', level: 4 }] },
+      set: {
+        classes: [{ name: 'Ranger', subclass: 'Hunter', level: 9 }],
+        hitPointMaximum: '99',
+        hitDice: '9d12',
+        strength: '30',
+        constitution: '30',
+        rulesEdition: '2014',
+        armorClass: '16',
+      },
     });
-    expect(character.classes).toEqual([{ name: 'Ranger', subclass: 'Hunter', level: 4 }]);
-    expect(character.level).toBe('4');
-  });
-
-  it('raises current HP by the gain in maximum HP', () => {
-    const { character } = applyLevelUp(ranger(), { set: { hitPointMaximum: '36' } });
-    expect(character.hitPointMaximum).toBe('36');
-    expect(character.currentHitPoints).toBe('36'); // 28 + 8
+    expect(character).toEqual({ ...sampleCharacter, armorClass: '16' });
   });
 
   it('adds, replaces and removes features by name', () => {
@@ -169,15 +170,8 @@ describe('applyLevelUp', () => {
     const before = ranger();
     const { character } = applyLevelUp(before, levelUpChange);
     const touched = new Set([
-      'classes',
-      'hitPointMaximum',
-      'currentHitPoints',
-      'hitDice',
       'features',
       'skills',
-      'class',
-      'level',
-      'subclass',
       'attacks',
       'cantrips',
       'spells',
