@@ -38,6 +38,8 @@ Repeat at 320px wide. Nothing should overflow.
 1. Import a character exported before this feature. The form starts on 2024.
 2. Level it under 2014, export it, and import the file. The form starts on 2014.
 
+3. Open a Ranger 5. The Spells tab shows four 1st-level and two 2nd-level slots, and so do both PDFs.
+
 ## 4. With the AI
 
 Use Free models, then repeat one case on the paid model.

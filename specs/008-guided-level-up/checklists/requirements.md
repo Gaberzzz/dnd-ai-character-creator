@@ -35,3 +35,4 @@
 - The AI step is named because players see and use it in the app, not as a design choice.
 - Settled by assumption: the review comes after the AI step, the house rules switch resets every level-up, and existing characters start on 2024. Revisit them in `/speckit-clarify` if needed.
 - 2026-12-28: `/speckit-plan` added FR-027 (level 20 increases) and an edge case for skipped questions, and clarified the review and importing. All items still pass.
+- 2026-12-28: `/speckit-tasks` added Story 7, FR-028, FR-029 and SC-007 for the spell slot fix, as requested. All items still pass.

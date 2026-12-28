@@ -13,6 +13,7 @@ Level Up opens a form for the decisions the app can work out: class, hit points,
 - **Server:** `/api/character` receives the character, the choices and any answers so far. It applies the choices first, then asks the AI for everything else. The AI can no longer change class levels, hit points, hit dice or ability scores.
 - **Questions:** each AI question has a kind (subclass, feat, spells or other). Subclass and feat answers are applied by the app, not the AI. If the AI skips one, the server asks it.
 - **Review:** the browser compares the old and new character and lists the differences. Nothing is saved until the player applies them.
+- **Spell slots:** `calculateSpellSlots` rounds correctly for one class, and by edition for several.
 - **Edition:** a new optional `rulesEdition` field on the character. A missing one means 2024.
 
 Decisions and sources are in [research.md](./research.md).
@@ -57,7 +58,7 @@ There are no NEEDS CLARIFICATION items.
 ```text
 specs/008-guided-level-up/
 ├── plan.md                  # This file
-├── research.md              # Phase 0: decisions R1–R11
+├── research.md              # Phase 0: decisions R1–R12
 ├── data-model.md            # Phase 1: choices, answers, rules and calculations
 ├── quickstart.md            # Phase 1: validation guide
 ├── contracts/
@@ -75,7 +76,7 @@ app/
 ├── utils/
 │   ├── levelUpRules.ts                # NEW: tables, validateChoices, resolveChoices, applyChoices
 │   ├── characterDiff.ts               # NEW: what differs between two characters
-│   ├── characterUtils.ts              # hit dice functions read a class's own hitDie
+│   ├── characterUtils.ts              # hit dice functions read a class's own hitDie; spell slot fix
 │   ├── characterDraft.ts              # applyLevelUp ignores the values the app owns
 │   ├── characterPrompt.ts             # level-up prompt and message rewritten
 │   ├── characterStore.ts              # drop an invalid rulesEdition or hitDie
@@ -93,7 +94,7 @@ app/
     └── character-generator.tsx        # shows the form, question or review
 
 tests/
-├── levelUpRules.test.ts, characterDiff.test.ts, levelUpForm.test.ts   # NEW
+├── levelUpRules, characterDiff, levelUpForm, spellSlots, hitDice      # NEW
 ├── characterDraft, api.character, characterStore, levelUpStart        # EXTEND
 └── e2e/level-up.spec.ts               # NEW; replaces the level-up test in generator.spec.ts
 
@@ -110,7 +111,8 @@ README.md                              # describe the new steps
 4. **Story 5:** the question panel. It comes before the review because suggested feats need it.
 5. **Story 3:** the diff and review.
 6. **Stories 4 and 6:** the house rules and edition controls. Their rules are already in place from step 1.
-7. README, `pnpm check`, then [quickstart.md](./quickstart.md).
+7. **Story 7** (spell slots) needs only the edition field from step 1. It can be done and released at any point after that.
+8. README, `pnpm check`, then [quickstart.md](./quickstart.md).
 
 Release steps 2 to 5 together. The new server path doesn't accept the old browser request, and the form needs somewhere to send its result.
 

@@ -122,6 +122,23 @@ A player at a 2014 table sets their character to the 2014 rules. The choice stay
 
 ---
 
+### User Story 7 - Correct spell slots (Priority: P1)
+
+A player opens a Paladin, Ranger, Eldritch Knight or Arcane Trickster and sees the spell slots the rules give them, on the sheet and in the PDF.
+
+**Why this priority**: The sheet shows too few slots at many levels today, whether or not the character levels up. It can be released on its own.
+
+**Independent Test**: Compare the slots of every spellcasting class at every level, in both editions, with the published class tables.
+
+**Acceptance Scenarios**:
+
+1. **Given** a Ranger 5, **When** the sheet opens, **Then** it shows four 1st-level and two 2nd-level slots. Today it shows three 1st-level slots.
+2. **Given** an Eldritch Knight Fighter 7, **When** the sheet opens, **Then** it shows four 1st-level and two 2nd-level slots.
+3. **Given** a Paladin 1, **When** the sheet opens, **Then** it shows two 1st-level slots under 2024 and none under 2014.
+4. **Given** a Ranger 3 / Wizard 1, **When** the sheet opens, **Then** it has the slots of a 3rd-level caster under 2024 and a 2nd-level caster under 2014.
+
+---
+
 ### Edge Cases
 
 - **Total level 20:** Level Up stays unavailable, as today.
@@ -191,6 +208,11 @@ A player at a 2014 table sets their character to the 2014 rules. The choice stay
 - **FR-025**: The player MUST be able to apply the changes, go back with their form choices kept, or cancel. The character MUST NOT change until they apply.
 - **FR-026**: If the AI step fails, the form choices MUST be kept and the character MUST stay unchanged.
 
+**Spell slots**
+
+- **FR-028**: A character with one spellcasting class MUST have the slots in that class's own table for their edition, for all classes including Eldritch Knight and Arcane Trickster.
+- **FR-029**: A character with several spellcasting classes MUST have the slots the multiclass rules of their edition give: Paladin and Ranger levels are halved, rounding up under 2024 and down under 2014; Artificer levels are halved, rounding up; and Eldritch Knight and Arcane Trickster levels are divided by three, rounding down. Warlock slots stay separate.
+
 ### Key Entities
 
 - **Level-up choices**: the player's decisions for one level: class, hit points, ASI or feat, house-rule extras, requirement override and notes. They are discarded when the level-up is applied or cancelled.
@@ -207,11 +229,12 @@ A player at a 2014 table sets their character to the 2014 rules. The choice stay
 - **SC-004**: Cancelling at any step, or a failed AI step, leaves the character unchanged in 100% of tests.
 - **SC-005**: A player taking average hit points at a level with no ASI or feat can complete the form in 30 seconds or less.
 - **SC-006**: All characters that load today still load and can be levelled up.
+- **SC-007**: Spell slots match the published tables for 100% of spellcasting classes and levels, in both editions.
 
 ## Assumptions
 
 - "2024 by default" also applies to existing characters, because they don't record an edition.
-- The edition affects level-ups only. Changing it doesn't rewrite what the character already has, and it is separate from the PDF edition choice.
+- The edition affects level-ups and spell slots only. Changing it doesn't rewrite what the character already has, and it is separate from the PDF edition choice.
 - Choosing an edition when generating a new character is out of scope.
 - The app trusts the player on DM permission. There are no DM accounts or approvals.
 - Feat prerequisites are not checked by the app. The player and DM decide.

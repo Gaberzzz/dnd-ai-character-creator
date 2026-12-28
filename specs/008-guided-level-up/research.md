@@ -99,6 +99,20 @@ A subclass is due at level 3 of every class under 2024. Under 2014 it is level 1
 
 **Rationale**: without it, the sheet leaves a homebrew class out of the hit dice it shows and spends. The form asks for the die of every unrecognized class the character has.
 
-## Found along the way, not in scope
+## R12. Spell slots
 
-`calculateSpellSlots` rounds half and third casters down even when they have one class. A Ranger 5 gets three 1st-level slots, but the rules give four 1st-level and two 2nd-level. This affects sheets today, whether or not they level up, and deserves its own fix.
+**Decision**: `calculateSpellSlots` first counts the classes that give slots, leaving out Warlock.
+
+| Class | Caster level when it is the only one | When there are several |
+|---|---|---|
+| Bard, Cleric, Druid, Sorcerer, Wizard | level | level |
+| Paladin, Ranger (2024) | half, rounded up | half, rounded up |
+| Paladin, Ranger (2014) | half, rounded up, but none at level 1 | half, rounded down |
+| Artificer | half, rounded up | half, rounded up |
+| Eldritch Knight, Arcane Trickster | a third, rounded up, but none below level 3 | a third, rounded down |
+
+**Rationale**: today every case uses the multiclass rounding, which is wrong for a single class. The SRD API gives a 2014 Ranger 5 four 1st-level and two 2nd-level slots, a Paladin 9 `4/3/2`, and a Paladin 1 none. SRD 5.2.1 says to add "Half your levels (round up) in the Paladin and Ranger classes", and its Ranger 4 / Sorcerer 3 example counts as level 5. The SRD has no Eldritch Knight, Arcane Trickster or Artificer, so those rows follow the published books from memory. Check them against a book when writing the tests.
+
+**Effect on existing characters**: they have no saved edition, so they get the 2024 slots. A 2014 Paladin 1 shows two slots until the edition is set in a level-up.
+
+**Alternatives considered**: a full table per class (more data to get wrong, for the same result).
