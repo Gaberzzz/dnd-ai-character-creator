@@ -1,62 +1,128 @@
-import type { ClarificationState } from '~/hooks/useCharacterGenerator';
+import { useEffect, useRef, useState } from 'react';
+import { FeatIncreaseFields } from '~/components/AdvancementFields';
+import type { LevelUpQuestion } from '~/hooks/useLevelUp';
+import type { FeatIncrease, Scores } from '~/utils/levelUpRules';
+import { btnSecondary } from '~/utils/theme';
 
 interface ClarificationPanelProps {
-  clarification: ClarificationState;
-  clarificationText: string;
+  question: LevelUpQuestion;
   loading: boolean;
-  onOptionSelect: (option: string) => void;
-  onTextChange: (value: string) => void;
-  onSubmit: () => void;
+  /** The scores a feat would raise, and whether it is an Epic Boon. */
+  scores: Scores;
+  epicBoon: boolean;
+  onAnswer: (answer: string[], increase?: FeatIncrease | null) => void;
+  onBack: () => void;
 }
 
+const PLACEHOLDERS: Record<LevelUpQuestion['kind'], string> = {
+  subclass: 'Another subclass',
+  feat: 'Another feat',
+  spells: 'Other spells, separated by commas',
+  other: 'Your answer',
+};
+
+/** One question from the AI. Give it a new `key` for each question, so that it starts empty. */
 export default function ClarificationPanel({
-  clarification,
-  clarificationText,
+  question: { kind, question, options, context },
   loading,
-  onOptionSelect,
-  onTextChange,
-  onSubmit,
+  scores,
+  epicBoon,
+  onAnswer,
+  onBack,
 }: ClarificationPanelProps) {
+  const [picked, setPicked] = useState<string[]>([]);
+  const [typed, setTyped] = useState('');
+  const [increase, setIncrease] = useState<FeatIncrease | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  // The question replaces the form, so take the player to it.
+  useEffect(() => headingRef.current?.focus(), []);
+
+  // A subclass or a plain choice is answered by pressing it. The others are collected first.
+  const collects = kind === 'spells' || kind === 'feat';
+  const typedAnswers = (kind === 'spells' ? typed.split(',') : [typed])
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const names = kind === 'spells' ? [...picked, ...typedAnswers] : [...typedAnswers, ...picked];
+  const answer = kind === 'spells' ? [...new Set(names)] : names.slice(0, 1);
+
+  const press = (option: string) => {
+    if (!collects) return onAnswer([option]);
+    if (picked.includes(option)) return setPicked(picked.filter((p) => p !== option));
+    setPicked(kind === 'spells' ? [...picked, option] : [option]);
+    if (kind === 'feat') setTyped('');
+  };
+
   return (
-    <div className="mb-6 p-4 bg-gray-800 border border-orange-500 rounded-md">
-      <p className="text-orange-300 font-medium mb-2">{clarification.question}</p>
-      {clarification.context && (
-        <p className="text-gray-400 text-sm mb-3 whitespace-pre-wrap">{clarification.context}</p>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (answer.length > 0 && !loading) onAnswer(answer, increase);
+      }}
+      className="space-y-3 rounded-md border border-orange-500 bg-gray-800 p-4"
+    >
+      <h2
+        ref={headingRef}
+        tabIndex={-1}
+        className="font-medium break-words text-orange-300 outline-none"
+      >
+        {question}
+      </h2>
+      {context && (
+        <p className="text-sm break-words whitespace-pre-wrap text-gray-400">{context}</p>
       )}
-      {clarification.options.length > 0 ? (
-        <div className="flex flex-wrap gap-2">
-          {clarification.options.map((opt) => (
-            <button
-              key={opt}
-              type="button"
-              onClick={() => onOptionSelect(opt)}
-              disabled={loading}
-              className="min-h-11 px-4 py-2 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white rounded-md text-sm font-medium"
-            >
-              {opt}
-            </button>
-          ))}
-        </div>
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          <input
-            type="text"
-            value={clarificationText}
-            onChange={(e) => onTextChange(e.target.value)}
-            placeholder="Your answer (e.g. feat name or +2 DEX)"
-            aria-label="Your answer"
-            className="flex-1 min-w-40 min-h-11 p-2 border border-orange-500 rounded-md bg-gray-800 text-orange-300 placeholder-gray-500"
+      <fieldset disabled={loading} className="min-w-0 space-y-3">
+        {options.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {options.map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={collects ? picked.includes(option) : undefined}
+                onClick={() => press(option)}
+                className={`min-h-11 max-w-full rounded-md border px-4 py-2 text-sm font-medium break-words text-white disabled:opacity-50 ${
+                  !collects || picked.includes(option)
+                    ? 'border-orange-500 bg-orange-600 hover:bg-orange-700'
+                    : 'border-gray-600 bg-gray-700 hover:bg-gray-600'
+                }`}
+              >
+                {option}
+              </button>
+            ))}
+          </div>
+        )}
+        <input
+          type="text"
+          value={typed}
+          onChange={(e) => {
+            setTyped(e.target.value);
+            if (kind === 'feat') setPicked([]);
+          }}
+          placeholder={PLACEHOLDERS[kind]}
+          aria-label="Your answer"
+          className="min-h-11 w-full rounded-md border border-orange-500 bg-gray-800 p-2 text-orange-300 placeholder-gray-500"
+        />
+        {kind === 'feat' && (
+          <FeatIncreaseFields
+            increase={increase}
+            scores={scores}
+            epicBoon={epicBoon}
+            onChange={setIncrease}
           />
-          <button
-            type="button"
-            onClick={onSubmit}
-            disabled={loading || !clarificationText.trim()}
-            className="min-h-11 px-4 py-2 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white rounded-md font-medium"
-          >
-            Submit
-          </button>
-        </div>
-      )}
-    </div>
+        )}
+      </fieldset>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="submit"
+          disabled={loading || answer.length === 0}
+          className="min-h-11 rounded-md bg-orange-600 px-4 py-2 font-medium text-white hover:bg-orange-700 disabled:opacity-50"
+        >
+          {loading ? 'Working on it...' : 'Submit'}
+        </button>
+        <button type="button" onClick={onBack} className={btnSecondary}>
+          Back to choices
+        </button>
+      </div>
+    </form>
   );
 }

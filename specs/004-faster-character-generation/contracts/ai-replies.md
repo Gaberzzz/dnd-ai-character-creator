@@ -1,5 +1,7 @@
 # Contract: what the model must return
 
+> **Level-ups changed in [feature 008](../../008-guided-level-up/contracts/api-character.md).** It changes the level-up replies described here.
+
 The system prompts in `app/utils/characterPrompt.ts` state these shapes once (FR-008). The server accepts exactly one JSON object per reply. Field rules and merge semantics are in [data-model.md](../data-model.md).
 
 ## New character: CharacterDraft

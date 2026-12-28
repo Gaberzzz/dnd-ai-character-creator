@@ -1,4 +1,4 @@
-import type { CharacterData } from '~/types/character';
+import type { CharacterClass, CharacterData, RulesEdition } from '~/types/character';
 
 export const CLASS_HIT_DICE: Record<string, number> = {
   barbarian: 12,
@@ -16,6 +16,16 @@ export const CLASS_HIT_DICE: Record<string, number> = {
   wizard: 6,
 };
 
+export const HIT_DIE_SIZES = [4, 6, 8, 10, 12] as const;
+
+/** The sides of a class's hit die, or undefined when neither the app nor the class says. */
+export const hitDieOf = (cls: Pick<CharacterClass, 'name' | 'hitDie'>): number | undefined =>
+  CLASS_HIT_DICE[cls.name.toLowerCase().trim()] ?? cls.hitDie;
+
+/** The rules a character follows. Characters that don't say follow 2024. */
+export const editionOf = (character: Pick<CharacterData, 'rulesEdition'>): RulesEdition =>
+  character.rulesEdition === '2014' ? '2014' : '2024';
+
 export const getHitDiceByClass = (character: CharacterData): string => {
   const classes =
     character.classes && character.classes.length > 0
@@ -28,7 +38,7 @@ export const getHitDiceByClass = (character: CharacterData): string => {
 
   const parts = classes
     .map((cls) => {
-      const dieSides = CLASS_HIT_DICE[cls.name.toLowerCase().trim()];
+      const dieSides = hitDieOf(cls);
       if (!dieSides) return null;
       return `${cls.level}d${dieSides}`;
     })
@@ -54,7 +64,7 @@ export const getHitDiceGroups = (character: CharacterData): HitDieGroup[] => {
 
   const totals: Record<number, number> = {};
   for (const cls of classes) {
-    const sides = CLASS_HIT_DICE[cls.name.toLowerCase().trim()];
+    const sides = hitDieOf(cls);
     if (!sides) continue;
     totals[sides] = (totals[sides] || 0) + cls.level;
   }
@@ -107,6 +117,21 @@ export const normalizeCharacterData = (character: CharacterData): CharacterData 
   }
   return character;
 };
+
+/** Copies single-class fields from `classes`, so older parts of the app keep working. */
+export function syncSingleClassFields(character: CharacterData): CharacterData {
+  const classes = character.classes ?? [];
+  if (classes.length === 0) return character;
+  if (classes.length === 1) {
+    return {
+      ...character,
+      class: classes[0].name,
+      subclass: classes[0].subclass,
+      level: String(classes[0].level),
+    };
+  }
+  return { ...character, class: '', subclass: '', level: '' };
+}
 
 export const getClassDisplayText = (character: CharacterData): string => {
   if (character.classes && character.classes.length > 0) {
@@ -238,56 +263,54 @@ const HALF_CASTERS = new Set(['paladin', 'ranger']);
 const ARTIFICER = 'artificer';
 const THIRD_CASTER_SUBCLASSES = new Set(['eldritch knight', 'arcane trickster']);
 
-/**
- * A class's levels on the multiclass spellcaster table. Multiclassing rounds half and third
- * casters down, but a single-class one has its own table, which matches rounding up once
- * the class has spell slots: a level 3 Ranger has three 1st-level slots, not two.
- */
-function getCasterLevel(
-  className: string,
-  subclass: string,
-  classLevel: number,
-  onlyCaster: boolean,
-): number {
-  const name = className.toLowerCase().trim();
-  const sub = (subclass || '').toLowerCase().trim();
-  const round = onlyCaster ? Math.ceil : Math.floor;
-  if (FULL_CASTERS.has(name)) return classLevel;
-  if (HALF_CASTERS.has(name)) return classLevel < 2 ? 0 : round(classLevel / 2);
-  if (name === ARTIFICER) return Math.ceil(classLevel / 2);
-  if (name === 'fighter' || name === 'rogue') {
-    if (THIRD_CASTER_SUBCLASSES.has(sub)) return classLevel < 3 ? 0 : round(classLevel / 3);
+/** How a class gains spell slots, or null when it has none. Warlock slots are separate. */
+function casterKind(cls: CharacterClass): 'full' | 'half' | 'artificer' | 'third' | null {
+  const name = cls.name.toLowerCase().trim();
+  const subclass = (cls.subclass || '').toLowerCase().trim();
+  if (FULL_CASTERS.has(name)) return 'full';
+  if (HALF_CASTERS.has(name)) return 'half';
+  if (name === ARTIFICER) return 'artificer';
+  if ((name === 'fighter' || name === 'rogue') && THIRD_CASTER_SUBCLASSES.has(subclass)) {
+    return 'third';
   }
-  return 0;
+  return null;
 }
 
-const givesSpellSlots = (cls: { name: string; subclass: string }): boolean => {
-  const name = cls.name.toLowerCase().trim();
-  return (
-    FULL_CASTERS.has(name) ||
-    HALF_CASTERS.has(name) ||
-    name === ARTIFICER ||
-    THIRD_CASTER_SUBCLASSES.has((cls.subclass || '').toLowerCase().trim())
-  );
-};
+/** The caster level of a class's own spell slot table, 0 before it gains spellcasting. */
+function ownCasterLevel(cls: CharacterClass, edition: RulesEdition): number {
+  switch (casterKind(cls)) {
+    case 'full':
+      return cls.level;
+    case 'half':
+      return edition === '2014' && cls.level < 2 ? 0 : Math.ceil(cls.level / 2);
+    case 'artificer':
+      return Math.ceil(cls.level / 2);
+    case 'third':
+      return cls.level < 3 ? 0 : Math.ceil(cls.level / 3);
+    default:
+      return 0;
+  }
+}
+
+/** What a class adds to the caster level when several classes give spell slots. */
+function multiclassCasterLevel(cls: CharacterClass, edition: RulesEdition): number {
+  const kind = casterKind(cls);
+  if (kind === 'half' && edition === '2014') return Math.floor(cls.level / 2);
+  if (kind === 'third') return Math.floor(cls.level / 3);
+  return ownCasterLevel(cls, edition);
+}
 
 export const calculateSpellSlots = (character: CharacterData): SpellSlotInfo => {
-  const normalized = normalizeCharacterData(character);
-  const classes = normalized.classes || [];
+  const classes = normalizeCharacterData(character).classes || [];
+  const edition = editionOf(character);
 
-  let combinedCasterLevel = 0;
-  let warlockLevel = 0;
-  // Pact Magic is separate, so a Warlock doesn't change how the other class rounds.
-  const onlyCaster = classes.filter(givesSpellSlots).length === 1;
-
-  for (const cls of classes) {
-    const name = cls.name.toLowerCase().trim();
-    if (name === 'warlock') {
-      warlockLevel += cls.level;
-    } else {
-      combinedCasterLevel += getCasterLevel(cls.name, cls.subclass, cls.level, onlyCaster);
-    }
-  }
+  const warlockLevel = classes
+    .filter((cls) => cls.name.toLowerCase().trim() === 'warlock')
+    .reduce((sum, cls) => sum + cls.level, 0);
+  // One casting class uses its own table. Several share one, which rounds differently.
+  const casters = classes.filter((cls) => ownCasterLevel(cls, edition) > 0);
+  const casterLevel = casters.length === 1 ? ownCasterLevel : multiclassCasterLevel;
+  const combinedCasterLevel = casters.reduce((sum, cls) => sum + casterLevel(cls, edition), 0);
 
   const slots =
     combinedCasterLevel >= 1

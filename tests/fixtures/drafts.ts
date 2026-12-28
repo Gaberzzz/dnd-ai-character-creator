@@ -64,16 +64,17 @@ export const wizardDraft = {
     'You are a blaster who stays behind the front line. Open with Fireball when enemies are grouped, then use Fire Bolt each turn. Outside combat, use your knowledge of arcana and history.',
 };
 
-/** Rogue 2 → 3 on the sample character (a Ranger 3), as a change set. */
+/**
+ * The AI's reply for the sample character (a Ranger 3) taking a level of Rogue. The app owns
+ * everything in `set`, and every value there is wrong, so none of it may reach the character.
+ */
 export const levelUpChange = {
   type: 'levelUp',
   set: {
-    classes: [
-      { name: 'Ranger', subclass: 'Hunter', level: 3 },
-      { name: 'Rogue', subclass: '', level: 1 },
-    ],
-    hitPointMaximum: '36',
-    hitDice: '3d10 + 1d8',
+    classes: [{ name: 'Rogue', subclass: 'Thief', level: 9 }],
+    hitPointMaximum: '99',
+    hitDice: '9d12',
+    dexterity: '30',
   },
   add: {
     features: [{ name: 'Sneak Attack', description: '1d6 extra damage.', category: 'class' }],
@@ -87,6 +88,7 @@ export const levelUpChange = {
 
 export const clarification = {
   type: 'clarification',
+  kind: 'subclass',
   question: 'Choose your Roguish Archetype',
   options: ['Thief', 'Assassin', 'Arcane Trickster', 'Swashbuckler'],
   context: 'Rogue 3 grants a subclass.',

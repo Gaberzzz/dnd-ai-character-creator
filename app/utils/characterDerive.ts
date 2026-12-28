@@ -44,7 +44,7 @@ export const proficiencyBonusFor = (character: CharacterData): number =>
   calculateProficiencyBonusFromLevel(String(calculateTotalLevel(character)));
 
 /** Jack of All Trades: a Bard of level 2+ adds half their proficiency bonus to skills they lack. */
-const jackOfAllTradesBonus = (character: CharacterData, pb: number): number => {
+export const jackOfAllTradesBonus = (character: CharacterData, pb: number): number => {
   const bard = (normalizeCharacterData(character).classes ?? []).find(
     (cls) => cls.name.toLowerCase().trim() === 'bard',
   );
@@ -117,6 +117,31 @@ export function deriveStats<T extends DerivableCharacter>(character: T): T {
   }
 
   return derived;
+}
+
+/**
+ * Earlier versions saved a Bard's Jack of All Trades as a skill's own `bonus` at a level-up. Now
+ * that it is worked out, that would count it twice, so this removes it. The total tells the two
+ * apart: an old one has the bonus but not Jack of All Trades, and a bonus for an item has both.
+ */
+export function dropSavedJackOfAllTrades(character: CharacterData): CharacterData {
+  const jack = jackOfAllTradesBonus(character, proficiencyBonusFor(character));
+  if (!jack) return character;
+  const skills = Object.fromEntries(
+    Object.entries(character.skills).map(([skill, entry]) => {
+      const { bonus, ...rest } = entry ?? {};
+      const mod = abilityMod(character, skillAbility(skill));
+      // It can be lower than today's, because it stayed as it was when the proficiency bonus rose.
+      const isSaved =
+        !!bonus &&
+        bonus > 0 &&
+        bonus <= jack &&
+        !entry.proficient &&
+        parseSigned(entry.value) === mod + bonus;
+      return [skill, isSaved ? { ...rest, value: formatSigned(mod + jack) } : entry];
+    }),
+  );
+  return { ...character, skills };
 }
 
 /**

@@ -1,5 +1,7 @@
 import type { CharacterData } from '~/types/character';
+import { dropSavedJackOfAllTrades } from '~/utils/characterDerive';
 import { migrateCharacterData } from '~/utils/characterMigration';
+import { HIT_DIE_SIZES } from '~/utils/characterUtils';
 
 /**
  * Keeps the last open character in the browser, so that a reload doesn't lose it. Nothing here
@@ -29,6 +31,14 @@ const namedList = (v: unknown) =>
     ? v.filter(isObject).map((x) => (typeof x.name === 'string' ? x : { ...x, name: '' }))
     : [];
 
+/** Drops a class's hit die unless it is a real one. */
+const withValidHitDie = (cls: Record<string, unknown>) => {
+  if (!('hitDie' in cls) || HIT_DIE_SIZES.some((d) => d === cls.hitDie)) return cls;
+  const rest = { ...cls };
+  delete rest.hitDie;
+  return rest;
+};
+
 /** Checks a character from storage or a file, and fills in the lists the sheet relies on. */
 export function parseCharacter(input: unknown): ParseResult {
   if (!isObject(input)) return { ok: false, reason: 'Invalid character data' };
@@ -44,11 +54,13 @@ export function parseCharacter(input: unknown): ParseResult {
     cantrips: namedList(input.cantrips),
     spells: namedList(input.spells),
     features: namedList(input.features),
-    ...('classes' in input && { classes: namedList(input.classes) }),
+    ...('classes' in input && { classes: namedList(input.classes).map(withValidHitDie) }),
   };
   // Left as it is when it is good: a file must come back exactly as it was exported.
   if (typeof filled.playStyle !== 'string' || !filled.playStyle.trim()) delete filled.playStyle;
-  return { ok: true, character: migrateCharacterData(filled) };
+  // Missing means 2024, so anything unknown is dropped.
+  if (filled.rulesEdition !== '2024' && filled.rulesEdition !== '2014') delete filled.rulesEdition;
+  return { ok: true, character: dropSavedJackOfAllTrades(migrateCharacterData(filled)) };
 }
 
 export function readLastCharacter(getStorage: GetStorage): StoredCharacter {

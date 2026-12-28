@@ -1,5 +1,7 @@
 # Contract: `POST /api/character`
 
+> **Level-ups changed in [feature 008](../../008-guided-level-up/contracts/api-character.md).** It replaces the level-up request and questions described here.
+
 The browser-facing contract is **unchanged in shape**, so `useCharacterGenerator` keeps working. The two differences are that the `prompt` is now the player's raw text, and the reply is always a complete character.
 
 ## Request (multipart form)

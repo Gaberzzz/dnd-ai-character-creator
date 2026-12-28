@@ -3,7 +3,7 @@ import { useCharacterGenerator } from '~/hooks/useCharacterGenerator';
 import ApiKeyInput from '~/components/ApiKeyInput';
 import ModelSelect from '~/components/ModelSelect';
 import LevelUpIndicator from '~/components/LevelUpIndicator';
-import ClarificationPanel from '~/components/ClarificationPanel';
+import LevelUpPanel from '~/components/LevelUpPanel';
 import PromptInput from '~/components/PromptInput';
 import StorageNotice from '~/components/StorageNotice';
 import { btnSecondary } from '~/utils/theme';
@@ -35,14 +35,12 @@ export default function CharacterGenerator() {
     setApiKey,
     modelId,
     setModelId,
-    levelUpBaseCharacter,
-    clarification,
-    clarificationText,
-    setClarificationText,
+    levelUp,
     generateCharacterData,
     importFromJSON,
-    handleCancelLevelUp,
     startLevelUp,
+    cancelLevelUp,
+    applyLevelUp,
   } = useCharacterGenerator(hasServerKey);
 
   const notice = <StorageNotice problem={storageProblem} onDismiss={dismissStorageProblem} />;
@@ -74,7 +72,7 @@ export default function CharacterGenerator() {
           Beyond-style sheet.
         </p>
 
-        {characterData && !levelUpBaseCharacter && (
+        {characterData && !levelUp.character && (
           <button
             onClick={() => setShowSheet(true)}
             className={`${btnSecondary} mb-6 max-w-full break-words text-left`}
@@ -84,7 +82,11 @@ export default function CharacterGenerator() {
         )}
 
         <div className="mb-6 flex flex-wrap items-start gap-4">
-          <ModelSelect value={modelId} onChange={setModelId} disabled={loading} />
+          <ModelSelect
+            value={modelId}
+            onChange={setModelId}
+            disabled={loading || levelUp.loading}
+          />
           <ApiKeyInput
             apiKey={finalApiKey}
             showApiKey={showApiKey}
@@ -94,40 +96,24 @@ export default function CharacterGenerator() {
           />
         </div>
 
-        {levelUpBaseCharacter && (
-          <LevelUpIndicator
-            characterName={levelUpBaseCharacter.characterName}
-            onCancel={handleCancelLevelUp}
-          />
-        )}
-
-        {clarification && (
-          <ClarificationPanel
-            clarification={clarification}
-            clarificationText={clarificationText}
+        {levelUp.character ? (
+          <>
+            <LevelUpIndicator
+              characterName={levelUp.character.characterName}
+              onCancel={cancelLevelUp}
+            />
+            <LevelUpPanel levelUp={levelUp} onApply={applyLevelUp} onCancel={cancelLevelUp} />
+          </>
+        ) : (
+          <PromptInput
+            prompt={prompt}
             loading={loading}
-            onOptionSelect={(opt) => generateCharacterData(prompt, opt)}
-            onTextChange={setClarificationText}
-            onSubmit={() => {
-              const answer = clarificationText.trim();
-              if (answer) {
-                generateCharacterData(prompt, answer);
-                setClarificationText('');
-              }
-            }}
+            fileInputRef={fileInputRef}
+            onPromptChange={setPrompt}
+            onGenerate={() => generateCharacterData(prompt)}
+            onImport={importFromJSON}
           />
         )}
-
-        <PromptInput
-          prompt={prompt}
-          isLevelUp={!!levelUpBaseCharacter}
-          loading={loading}
-          hasClarification={!!clarification}
-          fileInputRef={fileInputRef}
-          onPromptChange={setPrompt}
-          onGenerate={() => generateCharacterData(prompt)}
-          onImport={importFromJSON}
-        />
       </div>
     </div>
   );
