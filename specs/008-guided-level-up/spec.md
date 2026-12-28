@@ -134,7 +134,8 @@ A player at a 2014 table sets their character to the 2014 rules. The choice stay
 - **Player changes class or edition after making later choices:** choices that no longer apply are dropped, and the rest are kept.
 - **AI reply disagrees with the form:** the player's choices win.
 - **AI asks again about something settled in the form:** the form's choice stands, whatever the answer.
-- **AI request fails:** the error shows, the form keeps its choices, and the player can retry. The character is unchanged.
+- **AI skips a required question:** if the subclass or a requested feat is still open, the app asks for it itself, with a text box.
+- **AI request fails:** the error shows, the form keeps its choices and any answers already given, and the player can retry. The character is unchanged.
 - **Notes that contradict a form choice:** the form choice wins for class level, hit points and ability scores.
 
 ## Requirements *(mandatory)*
@@ -162,6 +163,8 @@ A player at a 2014 table sets their character to the 2014 rules. The choice stay
 - **FR-011**: For a feat, the player MUST be able to type a name or ask the AI for suggestions, and record an ability score increase that the feat gives. For a suggested feat, the app MUST ask for this before the review.
 - **FR-012**: Under the 2024 rules, level 19 MUST also offer an Epic Boon feat, whose ability score increase can reach 30.
 
+- **FR-027**: The app MUST apply the ability score increases that a class gives at level 20: Barbarian (+4 Strength and Constitution, up to 24 under 2014 or 25 under 2024) and, under 2024, Monk (+4 Dexterity and Wisdom, up to 25). The form MUST show them.
+
 **DM house rules**
 
 - **FR-013**: The form MUST have a "DM house rules" switch that is off at the start of every level-up.
@@ -184,7 +187,7 @@ A player at a 2014 table sets their character to the 2014 rules. The choice stay
 
 **Review**
 
-- **FR-024**: Before the character changes, a review MUST list every change, with old and new values where a value is replaced.
+- **FR-024**: Before the character changes, a review MUST list every change the player can see on the sheet, with old and new values where a value is replaced.
 - **FR-025**: The player MUST be able to apply the changes, go back with their form choices kept, or cancel. The character MUST NOT change until they apply.
 - **FR-026**: If the AI step fails, the form choices MUST be kept and the character MUST stay unchanged.
 
@@ -200,7 +203,7 @@ A player at a 2014 table sets their character to the 2014 rules. The choice stay
 
 - **SC-001**: The ASI or feat choice appears at 100% of the class levels that grant one, and at none that don't, for the 12 core classes and Artificer in both editions.
 - **SC-002**: In a test set covering single-class, multiclass and Constitution-increase level-ups, 100% of final class levels, hit points, hit dice and ability scores match the player's choices, even when the AI's reply contains different values.
-- **SC-003**: 100% of differences between the old and new character appear in the review.
+- **SC-003**: 100% of the values that differ between the old and new sheet appear in the review.
 - **SC-004**: Cancelling at any step, or a failed AI step, leaves the character unchanged in 100% of tests.
 - **SC-005**: A player taking average hit points at a level with no ASI or feat can complete the form in 30 seconds or less.
 - **SC-006**: All characters that load today still load and can be levelled up.
@@ -216,4 +219,5 @@ A player at a 2014 table sets their character to the 2014 rules. The choice stay
 - The app doesn't roll hit points for the player in this feature.
 - A player who gains several levels repeats the form for each one.
 - Moving subclass and spell choices into the form is left for a later feature.
+- Importing a file is no longer offered during a level-up. The player cancels first, then imports as usual.
 - Choosing the AI model, and starting on the free one, works as it does today.
