@@ -1,4 +1,5 @@
 import type { CharacterData } from '~/types/character';
+import { dropSavedJackOfAllTrades } from '~/utils/characterDerive';
 import { migrateCharacterData } from '~/utils/characterMigration';
 import { HIT_DIE_SIZES } from '~/utils/characterUtils';
 
@@ -59,7 +60,7 @@ export function parseCharacter(input: unknown): ParseResult {
   if (typeof filled.playStyle !== 'string' || !filled.playStyle.trim()) delete filled.playStyle;
   // Missing means 2024, so anything unknown is dropped.
   if (filled.rulesEdition !== '2024' && filled.rulesEdition !== '2014') delete filled.rulesEdition;
-  return { ok: true, character: migrateCharacterData(filled) };
+  return { ok: true, character: dropSavedJackOfAllTrades(migrateCharacterData(filled)) };
 }
 
 export function readLastCharacter(getStorage: GetStorage): StoredCharacter {

@@ -226,3 +226,27 @@ test('a damaged or missing play style is not shown, and one can be written', asy
   await editPlayStyle(page, 'Written by hand.');
   await expectPlayStyle(page, 'Written by hand.');
 });
+
+test("editing a Bard's skills keeps Jack of All Trades, and an item bonus outlasts a reload", async ({
+  page,
+}) => {
+  const perception = { proficient: false, value: '+3', bonus: 1 };
+  await openSheet(page, {
+    ...sampleCharacter,
+    wisdom: '15',
+    classes: [{ name: 'Bard', subclass: '', level: 3 }],
+    skills: { perception },
+  });
+  await menu(page, 'Edit');
+  const bonus = page.getByLabel('Perception bonus or penalty');
+  await expect(bonus).toHaveValue('0');
+  await bonus.fill('1');
+  await page.getByRole('button', { name: 'Save', exact: true }).filter({ visible: true }).click();
+  await page.reload();
+  const saved = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('dnd-creator:last-character')!).character.skills,
+  );
+  expect(saved.perception).toEqual({ proficient: false, value: '+4', bonus: 1 });
+  await menu(page, 'Edit');
+  await expect(page.getByLabel('Perception bonus or penalty')).toHaveValue('1');
+});

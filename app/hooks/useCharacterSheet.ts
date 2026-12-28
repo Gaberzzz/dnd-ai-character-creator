@@ -21,6 +21,7 @@ import {
 import type { RollResult } from '~/utils/diceRoller';
 import { getBonusDamageFeatures } from '~/utils/bonusDamageFeatures';
 import { useSharedRolls } from '~/hooks/useSharedRolls';
+import { jackOfAllTradesBonus } from '~/utils/characterDerive';
 import { parseCharacter } from '~/utils/characterStore';
 import {
   applyDamage,
@@ -189,11 +190,12 @@ export function useCharacterSheet(
         const pb = calculateProficiencyBonus(calculateTotalLevel(prev));
         const newMod = calculateModifier(parseInt(String(value)) || 0);
 
+        const jack = jackOfAllTradesBonus(prev, pb);
         const newSkills = { ...prev.skills };
         for (const skillName of abilityToSkills[abilityName] ?? []) {
           if (newSkills[skillName]) {
             const sk = newSkills[skillName];
-            const total = newMod + (sk.proficient ? pb : 0) + (sk.bonus || 0);
+            const total = newMod + (sk.proficient ? pb : jack) + (sk.bonus || 0);
             newSkills[skillName] = { ...sk, value: formatMod(total) };
           }
         }
@@ -220,7 +222,7 @@ export function useCharacterSheet(
       const mod = abilityKey ? calculateModifier(parseInt(prev[abilityKey] as string) || 0) : 0;
       const pb = calculateProficiencyBonus(calculateTotalLevel(prev));
       const bonus = prev.skills[skillName]?.bonus || 0;
-      const total = mod + (proficient ? pb : 0) + bonus;
+      const total = mod + (proficient ? pb : jackOfAllTradesBonus(prev, pb)) + bonus;
       return {
         ...prev,
         skills: {
@@ -269,7 +271,7 @@ export function useCharacterSheet(
       const abilityKey = abilityAbbrevToKey[skillToAbility[skillName]] as keyof CharacterData;
       const mod = abilityKey ? calculateModifier(parseInt(prev[abilityKey] as string) || 0) : 0;
       const pb = calculateProficiencyBonus(calculateTotalLevel(prev));
-      const total = mod + (sk.proficient ? pb : 0) + bonus;
+      const total = mod + (sk.proficient ? pb : jackOfAllTradesBonus(prev, pb)) + bonus;
       return {
         ...prev,
         skills: { ...prev.skills, [skillName]: { ...sk, bonus, value: formatMod(total) } },

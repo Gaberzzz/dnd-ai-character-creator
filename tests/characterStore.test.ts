@@ -6,6 +6,7 @@ import {
   writeLastView,
   type GetStorage,
 } from '~/utils/characterStore';
+import { deriveStats, preserveImpliedBonuses } from '~/utils/characterDerive';
 import { sampleCharacter, withoutClasses } from './fixtures/sampleCharacter';
 
 const KEY = 'dnd-creator:last-character';
@@ -27,6 +28,42 @@ const full: GetStorage = () => ({
   setItem: () => {
     throw new Error('QuotaExceededError');
   },
+});
+
+describe('a Bard with Jack of All Trades saved as a bonus', () => {
+  // WIS +2. Jack of All Trades is +1 at level 3 and +2 at level 9.
+  const load = (level: number, perception: object, name = 'Bard') => {
+    const result = parseCharacter({
+      ...sampleCharacter,
+      wisdom: '15',
+      classes: [{ name, subclass: '', level }],
+      skills: { perception },
+    });
+    if (!result.ok) throw new Error(result.reason);
+    return result.character;
+  };
+
+  it('loses the bonus on load, so a level-up counts it once', () => {
+    const bard = load(3, { proficient: false, value: '+3', bonus: 1 });
+    expect(bard.skills.perception).toEqual({ proficient: false, value: '+3' });
+    expect(deriveStats(preserveImpliedBonuses(bard)).skills.perception.value).toBe('+3');
+  });
+
+  it('loses one saved at a lower level, and gets the right total', () => {
+    const bard = load(9, { proficient: false, value: '+3', bonus: 1 });
+    expect(bard.skills.perception).toEqual({ proficient: false, value: '+4' });
+  });
+
+  it.each([
+    ['an item bonus on top', 3, { proficient: false, value: '+4', bonus: 1 }, 'Bard'],
+    ['a larger bonus', 3, { proficient: false, value: '+4', bonus: 2 }, 'Bard'],
+    ['a penalty', 3, { proficient: false, value: '+1', bonus: -1 }, 'Bard'],
+    ['a proficient skill', 3, { proficient: true, value: '+5', bonus: 1 }, 'Bard'],
+    ['a Bard 1', 1, { proficient: false, value: '+3', bonus: 1 }, 'Bard'],
+    ['another class', 3, { proficient: false, value: '+3', bonus: 1 }, 'Rogue'],
+  ])('keeps %s', (_case, level, perception, name) => {
+    expect(load(level, perception, name).skills.perception).toEqual(perception);
+  });
 });
 
 describe('parseCharacter', () => {
