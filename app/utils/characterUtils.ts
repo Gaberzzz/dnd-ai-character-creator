@@ -238,17 +238,38 @@ const HALF_CASTERS = new Set(['paladin', 'ranger']);
 const ARTIFICER = 'artificer';
 const THIRD_CASTER_SUBCLASSES = new Set(['eldritch knight', 'arcane trickster']);
 
-function getCasterLevel(className: string, subclass: string, classLevel: number): number {
+/**
+ * A class's levels on the multiclass spellcaster table. Multiclassing rounds half and third
+ * casters down, but a single-class one has its own table, which matches rounding up once
+ * the class has spell slots: a level 3 Ranger has three 1st-level slots, not two.
+ */
+function getCasterLevel(
+  className: string,
+  subclass: string,
+  classLevel: number,
+  onlyCaster: boolean,
+): number {
   const name = className.toLowerCase().trim();
   const sub = (subclass || '').toLowerCase().trim();
+  const round = onlyCaster ? Math.ceil : Math.floor;
   if (FULL_CASTERS.has(name)) return classLevel;
-  if (HALF_CASTERS.has(name)) return Math.floor(classLevel / 2);
+  if (HALF_CASTERS.has(name)) return classLevel < 2 ? 0 : round(classLevel / 2);
   if (name === ARTIFICER) return Math.ceil(classLevel / 2);
   if (name === 'fighter' || name === 'rogue') {
-    if (THIRD_CASTER_SUBCLASSES.has(sub)) return Math.floor(classLevel / 3);
+    if (THIRD_CASTER_SUBCLASSES.has(sub)) return classLevel < 3 ? 0 : round(classLevel / 3);
   }
   return 0;
 }
+
+const givesSpellSlots = (cls: { name: string; subclass: string }): boolean => {
+  const name = cls.name.toLowerCase().trim();
+  return (
+    FULL_CASTERS.has(name) ||
+    HALF_CASTERS.has(name) ||
+    name === ARTIFICER ||
+    THIRD_CASTER_SUBCLASSES.has((cls.subclass || '').toLowerCase().trim())
+  );
+};
 
 export const calculateSpellSlots = (character: CharacterData): SpellSlotInfo => {
   const normalized = normalizeCharacterData(character);
@@ -256,13 +277,15 @@ export const calculateSpellSlots = (character: CharacterData): SpellSlotInfo => 
 
   let combinedCasterLevel = 0;
   let warlockLevel = 0;
+  // Pact Magic is separate, so a Warlock doesn't change how the other class rounds.
+  const onlyCaster = classes.filter(givesSpellSlots).length === 1;
 
   for (const cls of classes) {
     const name = cls.name.toLowerCase().trim();
     if (name === 'warlock') {
       warlockLevel += cls.level;
     } else {
-      combinedCasterLevel += getCasterLevel(cls.name, cls.subclass, cls.level);
+      combinedCasterLevel += getCasterLevel(cls.name, cls.subclass, cls.level, onlyCaster);
     }
   }
 

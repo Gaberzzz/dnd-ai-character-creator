@@ -12,6 +12,11 @@ const PLAY_STYLE_RULES = `Play style:
 - Name only features, spells, cantrips and attacks this character has.
 - For a character with more than one class, explain how to use the classes together.`;
 
+const FEATURE_RULES = `Features and attacks:
+- Each feature description states the numbers the player needs at the character's CURRENT level: uses, range or area, save DC (8 + proficiency bonus + ability modifier) and damage dice, following the official rules for that level.
+- Also add to "attacks" every feature the character uses in combat to deal damage outside a weapon attack (e.g. Storm Aura, Breath Weapon), with "atkBonus" as the save, e.g. "DC 12 DEX", and "damage" as the dice and type, e.g. "2d6 lightning".
+- Refer to the character only by "characterName", never by another name.`;
+
 const NEVER_SEND = `Do NOT include ability modifiers, "skills", "savingThrows", "initiative", "proficiencyBonus", "spellSaveDC" or "spellAttackBonus": the app calculates them.`;
 
 export function buildNewCharacterSystemPrompt(): string {
@@ -63,6 +68,8 @@ ${SPELL_RULES}
 ${PLAY_STYLE_RULES}
 - If the request describes a way of playing (e.g. avoiding killing), follow it.
 
+${FEATURE_RULES}
+
 ${NEVER_SEND}
 
 Include 4-6 important class and racial features, each with a clear description. Match the personality, background and story to the request.`;
@@ -103,6 +110,9 @@ ${PLAY_STYLE_RULES}
 - A clarification does not include "playStyle".
 
 ${SPELL_RULES}
+
+${FEATURE_RULES}
+- When the level-up changes a number in an existing feature or attack (e.g. damage dice), remove it and add it again with the new numbers.
 
 ${NEVER_SEND}
 
