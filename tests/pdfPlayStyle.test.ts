@@ -199,3 +199,17 @@ describe('layoutExtraPages', () => {
     }
   });
 });
+
+describe('fillCharacterPdf', () => {
+  it('prints each text field once, even where the template stacks two widgets', async () => {
+    const filled = await PDFDocument.load(
+      await fillCharacterPdf('2024', { 'CHA SAVE': '+2', 'SPELL NAME0': 'Prestidigitation' }),
+    );
+    const form = filled.getForm();
+    for (const name of ['CHA SAVE', 'SPELL NAME0', 'SPELL NAME6', 'SPELL NOTES17']) {
+      expect(form.getTextField(name).acroField.getWidgets()).toHaveLength(1);
+    }
+    const annotations = filled.getPages().flatMap((page) => page.node.Annots()?.asArray() ?? []);
+    expect(new Set(annotations.map(String)).size).toBe(annotations.length);
+  });
+});

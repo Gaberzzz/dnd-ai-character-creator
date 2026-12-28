@@ -16,6 +16,11 @@ const PLAY_STYLE_RULES = `Play style:
 - Name only features, spells, cantrips and attacks this character has.
 - For a character with more than one class, explain how to use the classes together.`;
 
+const FEATURE_RULES = `Features and attacks:
+- Each feature description states the numbers the player needs at the character's CURRENT level: uses, range or area, save DC (8 + proficiency bonus + ability modifier) and damage dice, following the official rules for that level.
+- Also add to "attacks" every feature the character uses in combat to deal damage outside a weapon attack (e.g. Storm Aura, Breath Weapon), with "atkBonus" as the save, e.g. "DC 12 DEX", and "damage" as the dice and type, e.g. "2d6 lightning".
+- Refer to the character only by "characterName", never by another name.`;
+
 const NEVER_SEND = `Do NOT include ability modifiers, "skills", "savingThrows", "initiative", "proficiencyBonus", "spellSaveDC" or "spellAttackBonus": the app calculates them.`;
 
 export function buildNewCharacterSystemPrompt(): string {
@@ -67,6 +72,8 @@ ${SPELL_RULES}
 ${PLAY_STYLE_RULES}
 - If the request describes a way of playing (e.g. avoiding killing), follow it.
 
+${FEATURE_RULES}
+
 ${NEVER_SEND}
 
 Include 4-6 important class and racial features, each with a clear description. Match the personality, background and story to the request.`;
@@ -114,6 +121,7 @@ Reply with ONE JSON object and nothing else, in one of two shapes.
 - Add every feature the new class level gives, including those of the subclass, each with a clear description. Do not add "Ability Score Improvement" as a feature.
 - Add each chosen feat as a feature under exactly the name given, with "category": "feat".
 - Add every spell and cantrip the player chose, including names they typed.
+- Apply every other answer the player gave, such as a fighting style.
 - For a class the character has just added, give only its multiclass proficiencies, and no saving throws.
 - If an ability score or the proficiency bonus changed, send each affected attack again in "add", and "armorClass" in "set" if it changed. If the proficiency bonus changed, list the character's expertise skills again in "add.expertise".
 - Leave out every field that doesn't change. Leave out empty "add" or "remove" lists.
@@ -124,6 +132,9 @@ ${PLAY_STYLE_RULES}
 - A clarification does not include "playStyle".
 
 ${LEVEL_UP_SPELL_RULES}
+
+${FEATURE_RULES}
+- When the level-up changes a number in an existing feature or attack (e.g. damage dice), remove it and add it again with the new numbers.
 
 ${NEVER_SEND}`;
 }

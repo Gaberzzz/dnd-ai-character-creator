@@ -128,6 +128,26 @@ function splitText(text: string, isShortEnough: (text: string) => boolean): [str
   return ['', text];
 }
 
+/**
+ * Some 2024 template fields (CHA SAVE, two spell names and a few other spell cells) have two
+ * widgets stacked in the same place. Each gets the text drawn, so it prints twice and looks bold.
+ */
+function removeStackedWidgets(pdf: PDFDocument, field: PDFTextField) {
+  const widgets = field.acroField.getWidgets();
+  const seen = new Set<string>();
+  for (let i = widgets.length - 1; i >= 0; i--) {
+    const { x, y, width, height } = widgets[i].getRectangle();
+    const key = [x, y, width, height].map(Math.round).join(',');
+    if (!seen.has(key)) {
+      seen.add(key);
+      continue;
+    }
+    const ref = pdf.context.getObjectRef(widgets[i].dict);
+    if (ref) pdf.getPages().forEach((page) => page.node.removeAnnot(ref));
+    field.acroField.removeWidget(i);
+  }
+}
+
 /** The template's own font settings can't be read by pdf-lib. Size 0 means "fit the field". */
 function setText(field: PDFTextField, text: string, fontSize: number) {
   const appearance = `/Helv ${fontSize} Tf 0 g`;
@@ -265,6 +285,9 @@ export async function fillCharacterPdf(
   const form = pdf.getForm();
   const font = form.getDefaultFont();
   const supported = new Set(font.getCharacterSet());
+  for (const field of form.getFields()) {
+    if (field instanceof PDFTextField) removeStackedWidgets(pdf, field);
+  }
 
   const printable = (name: string, maxLength?: number) => {
     const value = Object.hasOwn(values, name) ? values[name] : '';

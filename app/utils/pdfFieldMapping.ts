@@ -169,6 +169,20 @@ const weaponRows = (character: CharacterData): AttackRow[] =>
     notes: '',
   }));
 
+/**
+ * Moves a note in brackets at the end of the damage, as in "1d8 + 3 slashing (+2 while raging)",
+ * to the Notes column of the 2024 sheet, so the damage keeps a readable size.
+ */
+const withDamageNote = (row: AttackRow): AttackRow => {
+  const match = row.damage?.match(/^(.*\S)\s*\(([^()]+)\)\s*$/s);
+  if (!match) return row;
+  return {
+    ...row,
+    damage: match[1],
+    notes: [match[2].trim(), row.notes].filter(Boolean).join(', '),
+  };
+};
+
 /** Cantrips that deal damage, unless they are already listed as an attack. */
 const damageCantripRows = (character: CharacterData): AttackRow[] =>
   (character.cantrips ?? [])
@@ -483,7 +497,7 @@ export function mapCharacterToPDF2024(character: CharacterData): PdfFields {
   data['Spent HD'] = spentHitDice(character);
   data['PROF BONUS'] = cap(character.proficiencyBonus, 3);
 
-  [...weaponRows(character), ...damageCantripRows(character)]
+  [...weaponRows(character).map(withDamageNote), ...damageCantripRows(character)]
     .slice(0, WEAPON_ROWS_2024)
     .forEach((attack, i) => {
       data[`NAME - WEAPON ${i + 1}`] = cap(attack.name, 100);
