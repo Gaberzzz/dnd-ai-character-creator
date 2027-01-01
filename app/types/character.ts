@@ -46,6 +46,17 @@ export interface CharacterData {
   hitPointMaximum: string;
   currentHitPoints: string;
   temporaryHitPoints: string;
+  /**
+   * Present only at 0 hit points, with at least one mark. `outright` means a hit killed them
+   * whatever the marks. Read it with `lifeState`.
+   */
+  deathSaves?: { successes: number; failures: number; outright?: true };
+  /** Keys from `CONDITIONS`, in the order switched on. Absent when there are none. */
+  conditions?: string[];
+  /** 1 to 6. Absent when there is none. */
+  exhaustion?: number;
+  /** Absent when the character doesn't have it. */
+  inspiration?: true;
   hitDice: string;
   spentHitDice?: { [dieSides: string]: number };
   proficiencyBonus: string;

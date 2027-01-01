@@ -152,6 +152,9 @@ visit), so export characters you care about as JSON.
     - Attacks with a save, such as `DC 13 DEX`, show the save and roll only their damage
     - Divine Smite and Eldritch Smite spend the spell slot you choose
     - Tap anywhere on a skill, save, ability, attack or initiative to roll it
+    - At 0 hit points the sheet says so and offers **Death save**. Tap the state to set marks by hand. Damage, crits and healing count as the rules say
+    - **Undo** takes back the last changes to hit points, death saves, spell slots, sorcery points, hit dice and long rests, up to 10
+    - Switch on conditions, exhaustion and Inspiration under your hit points. Each condition has a short reminder (2024 rules). They don't change your rolls
     - Choose Advantage or Disadvantage at the top before a d20 roll. It goes back to Normal after one roll
     - Natural 20s and 1s are marked. A natural 20 on an attack turns on its **Crit** switch, which doubles the dice of its damage, Sneak Attack and smites until your next attack roll. You can also turn it on or off yourself
   - **Spells**: Placeholder for spell list (expandable feature)

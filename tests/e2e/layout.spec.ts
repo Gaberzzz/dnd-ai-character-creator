@@ -206,6 +206,80 @@ test('desktop keeps its four columns in order', async ({ page }) => {
   await expect(bar(page)).toBeHidden();
 });
 
+const downed: CharacterData = {
+  ...sampleCaster,
+  currentHitPoints: '0',
+  temporaryHitPoints: '0',
+  deathSaves: { successes: 2, failures: 1 },
+  exhaustion: 2,
+  conditions: ['incapacitated', 'unconscious', 'poisoned'],
+  inspiration: true,
+};
+
+test.describe('status', () => {
+  test.use({ hasTouch: true });
+
+  for (const width of [320, 360, 390, 768, 1024, 1440]) {
+    test(`dying with conditions fits ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 667 });
+      await openSheet(page, downed);
+      const check = async () => {
+        expect(await smallControls(page)).toEqual([]);
+        await expectNoOverflow(page);
+      };
+      // Something to undo, and the crit switch.
+      if (width < 1280) await page.getByRole('button', { name: /^Hit points/ }).click();
+      await page.getByRole('switch', { name: 'Damage is a crit' }).click();
+      await page.getByRole('spinbutton', { name: /^Amount/ }).fill('5');
+      await check();
+      await page.getByRole('button', { name: 'Damage', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Undo 5 crit damage' })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Dead/ })).toBeVisible();
+      await check();
+      for (const [opener, panel] of [
+        [/^Dead/, 'Death saves'],
+        [/^Conditions: /, 'Conditions'],
+      ] as const) {
+        await page.getByRole('button', { name: opener }).click();
+        await expect(page.getByRole('group', { name: panel, exact: true })).toBeInViewport();
+        await check();
+        await page.keyboard.press('Escape');
+      }
+      await page.getByRole('button', { name: 'Undo 5 crit damage' }).click();
+      await page.getByRole('button', { name: /^Unconscious, dying/ }).click();
+      await check();
+    });
+  }
+
+  test('the outright death reason fits the narrowest phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await openSheet(page, {
+      ...downed,
+      deathSaves: { successes: 0, failures: 0, outright: true },
+    });
+    await expect(page.getByText('the damage left over reached the HP maximum')).toBeVisible();
+    await expectNoOverflow(page);
+  });
+
+  test('a spell level clears the pinned area while dying', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await openSheet(page, downed);
+    // Some fonts wrap more, which makes the pinned area taller.
+    await page.addStyleTag({ content: '[aria-label="Status"] { padding-bottom: 40px }' });
+    await goTo(page, 'Spells');
+    await page.getByLabel('Jump to spell level').getByRole('button', { name: '7th' }).click();
+    const pinned = page.locator('[data-pinned]');
+    const heading = page.getByText('7th Level', { exact: true });
+    // Just below, so that this can't pass before the page has scrolled.
+    await expect(async () => {
+      const bar = (await pinned.boundingBox())!;
+      const gap = (await heading.boundingBox())!.y - (bar.y + bar.height);
+      expect(gap).toBeGreaterThanOrEqual(0);
+      expect(gap).toBeLessThan(40);
+    }).toPass({ timeout: 3000 });
+  });
+});
+
 const SAVES = ['Strength', 'Dexterity', 'Constitution', 'Intelligence', 'Wisdom', 'Charisma'];
 const withSaves = (names: string[]): CharacterData => ({
   ...sampleCharacter,
@@ -241,6 +315,24 @@ test.describe('saving throws', () => {
     for (const i of [0, 1, 2, 3, 4, 5]) await saves(page).nth(i).click({ timeout: 1000 });
     await expect(page.getByRole('status').getByRole('button')).toBeInViewport({ ratio: 1 });
     expect(await saves(page).nth(4).boundingBox()).toEqual(wisdom);
+  });
+
+  test('all six still show while dying with conditions', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await openSheet(page, {
+      ...withSaves(SAVES),
+      currentHitPoints: '0',
+      deathSaves: { successes: 1, failures: 2 },
+      exhaustion: 2,
+      conditions: ['incapacitated', 'unconscious', 'poisoned'],
+    });
+    await goTo(page, 'Stats');
+    await expect(saves(page)).toHaveCount(6);
+    const nav = (await bar(page).boundingBox())!;
+    for (const save of await saves(page).all()) {
+      const box = (await save.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(nav.y);
+    }
   });
 
   test('stay with their ability on wider screens and while editing', async ({ page }) => {

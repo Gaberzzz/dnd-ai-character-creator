@@ -337,3 +337,17 @@ describe('initiative', () => {
     expect(mapCharacterToPDF2024(character).init).toBe(expected);
   });
 });
+
+describe('status during play', () => {
+  it.each([mapCharacterToPDF, mapCharacterToPDF2024])('is in neither PDF', (map) => {
+    const plain = { ...sampleCharacter, currentHitPoints: '0' };
+    const status: CharacterData = {
+      ...plain,
+      deathSaves: { successes: 1, failures: 2 },
+      conditions: ['prone'],
+      exhaustion: 2,
+      inspiration: true,
+    };
+    expect(map({ ...status, class: '' })).toEqual(map({ ...plain, class: '' }));
+  });
+});

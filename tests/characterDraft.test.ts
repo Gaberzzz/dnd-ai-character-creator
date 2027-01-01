@@ -223,6 +223,32 @@ describe('applyLevelUp', () => {
     expect(before).toEqual(copy);
   });
 
+  it('keeps the status, which the AI cannot set', () => {
+    const status = {
+      currentHitPoints: '0',
+      deathSaves: { successes: 1, failures: 2 },
+      conditions: ['prone'],
+      exhaustion: 2,
+      inspiration: true as const,
+    };
+    const set = { deathSaves: 'x', conditions: 'x', exhaustion: 0, inspiration: '' };
+    const { character } = applyLevelUp({ ...ranger(), ...status }, { set });
+    expect(character).toMatchObject(status);
+  });
+
+  it('clears death saves when the level raises hit points above 0', () => {
+    const dying = {
+      ...ranger(),
+      currentHitPoints: '0',
+      deathSaves: { successes: 1, failures: 2 },
+      conditions: ['prone'],
+    };
+    const { character } = applyLevelUp(dying, { set: { hitPointMaximum: '36' } });
+    expect(character.currentHitPoints).toBe('8');
+    expect(character).not.toHaveProperty('deathSaves');
+    expect(character.conditions).toEqual(['prone']);
+  });
+
   it('ignores fields a change set may not set', () => {
     const { character } = applyLevelUp(ranger(), { set: { skills: {}, nonsense: 'x' } });
     expect(character.skills).toEqual(sampleCharacter.skills);

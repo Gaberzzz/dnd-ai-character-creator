@@ -1,5 +1,6 @@
 import { Heart, Shield, Sword } from 'lucide-react';
 import type { CharacterData, CharacterChangeHandler } from '~/types/character';
+import DamageCritSwitch from './DamageCritSwitch';
 import RollRow from './RollRow';
 import {
   cardBgAlt,
@@ -22,6 +23,10 @@ interface CombatStatsBarProps {
   handleApplyHealing: () => void;
   handleApplyDamage: () => void;
   handleSetTempHp: (value: string) => void;
+  /** Called before typing temporary hit points, which then is one change to undo. */
+  onStartTempHp: () => void;
+  /** Absent above 0 hit points, where a crit changes nothing here. */
+  damageCrit?: { on: boolean; toggle: () => void };
   onRollInitiative: () => void;
 }
 
@@ -37,6 +42,8 @@ export default function CombatStatsBar({
   handleApplyHealing,
   handleApplyDamage,
   handleSetTempHp,
+  onStartTempHp,
+  damageCrit,
   onRollInitiative,
 }: CombatStatsBarProps) {
   return (
@@ -110,6 +117,11 @@ export default function CombatStatsBar({
                 Damage
               </button>
             </div>
+            {damageCrit && (
+              <div className="self-end">
+                <DamageCritSwitch on={damageCrit.on} onToggle={damageCrit.toggle} />
+              </div>
+            )}
 
             {/* HP display */}
             <div className="flex-1 text-center">
@@ -148,6 +160,7 @@ export default function CombatStatsBar({
                   inputMode="numeric"
                   aria-label="Temporary hit points"
                   value={parseInt(character.temporaryHitPoints) || ''}
+                  onFocus={onStartTempHp}
                   onChange={(e) => handleSetTempHp(e.target.value)}
                   onBlur={() => setEditingTempHp(false)}
                   onKeyDown={(e) => {

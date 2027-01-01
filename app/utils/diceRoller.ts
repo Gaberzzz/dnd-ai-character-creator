@@ -147,6 +147,11 @@ export function rollSavingThrow(throwName: string, modifier: number, mode?: Roll
   return rollD20('saving-throw', throwName, modifier, mode);
 }
 
+/** A death save adds nothing to the d20. What the number means is in `applyDeathSave`. */
+export function rollDeathSave(mode?: RollMode): RollResult {
+  return rollD20('saving-throw', 'Death Save', 0, mode);
+}
+
 /** Roll for a skill check (d20 + modifier) */
 export function rollSkillCheck(skillName: string, modifier: number, mode?: RollMode): RollResult {
   return rollD20('skill-check', skillName, modifier, mode);

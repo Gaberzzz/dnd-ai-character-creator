@@ -3,6 +3,7 @@
 import type { CharacterClass, CharacterData, Feature } from '~/types/character';
 import { skillToAbility } from '~/utils/characterUtils';
 import { ABILITIES, proficiencyBonusFor } from '~/utils/characterDerive';
+import { settleLifeState } from '~/utils/lifeState';
 
 /** A spell the model picked: a name, and its level when it gives one. */
 export interface SpellPick {
@@ -342,7 +343,7 @@ export function applyLevelUp(
   );
 
   return {
-    character: syncSingleClassFields(merged),
+    character: settleLifeState(syncSingleClassFields(merged)),
     addedSpellNames,
   };
 }

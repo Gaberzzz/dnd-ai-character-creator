@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Heart, Shield, Sword } from 'lucide-react';
+import DamageCritSwitch from '~/components/character-sheet/DamageCritSwitch';
 import RollRow from '~/components/character-sheet/RollRow';
 import { useDismiss } from '~/hooks/useDismiss';
 import type { CharacterData } from '~/types/character';
@@ -23,6 +24,10 @@ interface VitalsStripProps {
   handleApplyHealing: () => void;
   handleApplyDamage: () => void;
   handleSetTempHp: (value: string) => void;
+  /** Called before typing temporary hit points, which then is one change to undo. */
+  onStartTempHp: () => void;
+  /** Absent above 0 hit points, where a crit changes nothing here. */
+  damageCrit?: { on: boolean; toggle: () => void };
   onRollInitiative: () => void;
   saveEditing: () => void;
   cancelEditing: () => void;
@@ -41,6 +46,8 @@ export default function VitalsStrip({
   handleApplyHealing,
   handleApplyDamage,
   handleSetTempHp,
+  onStartTempHp,
+  damageCrit,
   onRollInitiative,
   saveEditing,
   cancelEditing,
@@ -103,7 +110,7 @@ export default function VitalsStrip({
         <div
           role="group"
           aria-label="Change hit points"
-          className={`absolute inset-x-0 top-full ${cardBg} border-b-2 border-orange-500 shadow-lg px-4 sm:px-6 py-3 space-y-3`}
+          className={`absolute z-20 inset-x-0 top-full ${cardBg} border-b-2 border-orange-500 shadow-lg px-4 sm:px-6 py-3 space-y-3`}
         >
           <div className="flex flex-wrap items-end gap-2">
             <label className="flex-1 min-w-20">
@@ -118,6 +125,7 @@ export default function VitalsStrip({
                 className={`w-full text-center ${inputBase}`}
               />
             </label>
+            {damageCrit && <DamageCritSwitch on={damageCrit.on} onToggle={damageCrit.toggle} />}
             <button
               onClick={() => apply(handleApplyDamage)}
               disabled={noAmount}
@@ -142,6 +150,7 @@ export default function VitalsStrip({
                 min="0"
                 value={tempHp || ''}
                 placeholder="0"
+                onFocus={onStartTempHp}
                 onChange={(e) => handleSetTempHp(e.target.value)}
                 className={`w-full text-center ${inputBase}`}
               />
