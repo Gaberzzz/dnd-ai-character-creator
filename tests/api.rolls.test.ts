@@ -51,6 +51,12 @@ describe('POST /api/rolls', () => {
     expect(await getRolls()).toEqual([{ ...validRoll, characterName: 'Smoke Test' }]);
   });
 
+  it('passes on that a roll was a natural 20', async () => {
+    await post(JSON.stringify({ ...validRoll, natural: 20 }));
+
+    expect(await getRolls()).toEqual([{ ...validRoll, natural: 20, characterName: 'Unknown' }]);
+  });
+
   it.each([
     ['id', { timestamp: validRoll.timestamp, total: 9 }],
     ['timestamp', { id: 'roll-1', total: 9 }],

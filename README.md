@@ -151,6 +151,9 @@ visit), so export characters you care about as JSON.
     - Write damage as `1d8 + 3 slashing + 1d6 fire`. Every part is rolled, except notes in (brackets). If the text can't be read, the sheet says so and rolls nothing
     - Attacks with a save, such as `DC 13 DEX`, show the save and roll only their damage
     - Divine Smite and Eldritch Smite spend the spell slot you choose
+    - Tap anywhere on a skill, save, ability, attack or initiative to roll it
+    - Choose Advantage or Disadvantage at the top before a d20 roll. It goes back to Normal after one roll
+    - Natural 20s and 1s are marked. A natural 20 on an attack turns on its **Crit** switch, which doubles the dice of its damage, Sneak Attack and smites until your next attack roll. You can also turn it on or off yourself
   - **Spells**: Placeholder for spell list (expandable feature)
   - **Inventory**: Currency (CP, SP, EP, GP, PP) and equipment list
   - **Features**: Class features, racial traits, and other special abilities

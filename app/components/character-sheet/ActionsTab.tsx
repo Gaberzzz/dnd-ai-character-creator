@@ -1,8 +1,11 @@
 import { ChevronDown, X, Dice5 } from 'lucide-react';
 import SpellEntry from '~/components/SpellEntry';
+import CritSwitch from '~/components/character-sheet/CritSwitch';
+import RollRow from '~/components/character-sheet/RollRow';
 import SpellEditForm from '~/components/character-sheet/SpellEditForm';
 import PlayStyleSection from '~/components/character-sheet/PlayStyleSection';
 import type { CharacterData, CharacterChangeHandler } from '~/types/character';
+import { attackKey, spellKey, type CritSwitches } from '~/utils/critSwitches';
 import { attackLabel, readAttackBonus } from '~/utils/attacks';
 import {
   getBonusDamageFeatures,
@@ -26,7 +29,6 @@ import {
   inputBase,
   inputAccent,
   btnSmall,
-  btnDice,
   touchTarget,
   divider,
 } from '~/utils/theme';
@@ -42,17 +44,24 @@ interface ActionsTabProps {
   handleDeleteAttack: (index: number) => void;
   handleAddCantrip: () => void;
   handleDeleteCantrip: (index: number) => void;
-  handleRollAttack: (weaponName: string, bonus: string) => void;
-  handleRollDamage: (weaponName: string, damageFormula: string, diceSides?: number) => void;
+  handleRollAttack: (weaponName: string, bonus: string, key?: string) => void;
+  handleRollDamage: (
+    weaponName: string,
+    damageFormula: string,
+    diceSides?: number,
+    key?: string,
+  ) => void;
   handleRollHealing: (spellName: string, healingFormula: string, applyModifier: boolean) => void;
-  handleRollBonusDamage: (feature: BonusDamageFeature, weaponDamage: string) => void;
-  handleRollSmite: (featureName: string, option: SmiteOption) => void;
+  handleRollBonusDamage: (feature: BonusDamageFeature, weaponDamage: string, key: string) => void;
+  handleRollSmite: (featureName: string, option: SmiteOption, key: string) => void;
+  critSwitches: CritSwitches;
+  onToggleCrit: (key: string) => void;
 }
 
 /** "+7 to hit" or "DEX save, DC 13". Screen readers get the ability's full name. */
 function AttackBonusText({ text }: { text: string }) {
   const { shown, spoken } = attackLabel(text);
-  const className = `text-sm font-medium group-hover:text-orange-200 transition-colors ${subHeadingText}`;
+  const className = `text-sm font-medium ${subHeadingText}`;
   if (shown === spoken) return <span className={className}>{shown}</span>;
   return (
     <>
@@ -60,6 +69,53 @@ function AttackBonusText({ text }: { text: string }) {
         {shown}
       </span>
       <span className="sr-only">{spoken}</span>
+    </>
+  );
+}
+
+interface AttackRowsProps {
+  attack: CharacterData['attacks'][number];
+  crit: boolean;
+  onRollAttack: () => void;
+  onRollDamage: () => void;
+  onToggleCrit: () => void;
+}
+
+/** An attack's to-hit row, its damage row and its Crit switch. */
+function AttackRows({ attack, crit, onRollAttack, onRollDamage, onToggleCrit }: AttackRowsProps) {
+  const { name, atkBonus, damage } = attack;
+  const { kind } = readAttackBonus(atkBonus);
+  const title = (
+    <span className="flex-1 min-w-0 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+      <span className={`min-w-0 break-words font-bold ${subHeadingText}`}>{name}</span>
+      <AttackBonusText text={atkBonus} />
+    </span>
+  );
+  return (
+    <>
+      {kind === 'hit' ? (
+        <RollRow
+          label={`Roll ${name} Attack, ${attackLabel(atkBonus).spoken}`}
+          onRoll={onRollAttack}
+          className="w-full mb-2"
+        >
+          {title}
+        </RollRow>
+      ) : (
+        <div className="flex mb-2">{title}</div>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        {damage?.trim() && (
+          <RollRow
+            label={`Roll ${name} Damage, ${damage}`}
+            onRoll={onRollDamage}
+            className="flex-1 basis-40"
+          >
+            <span className={`text-sm flex-1 min-w-0 break-words ${bodyText}`}>{damage}</span>
+          </RollRow>
+        )}
+        {kind !== 'save' && <CritSwitch name={name} on={crit} onToggle={onToggleCrit} />}
+      </div>
     </>
   );
 }
@@ -80,9 +136,11 @@ export default function ActionsTab({
   handleRollHealing,
   handleRollBonusDamage,
   handleRollSmite,
+  critSwitches,
+  onToggleCrit,
 }: ActionsTabProps) {
-  const bonusDamage = character.attacks.map((attack) =>
-    isEditing ? [] : getBonusDamageFeatures(character, attack),
+  const bonusDamage = character.attacks.map((attack, idx) =>
+    isEditing ? [] : getBonusDamageFeatures(character, attack, critSwitches.has(attackKey(idx))),
   );
   // Each feature once, however many attacks offer it
   const conditions = [
@@ -111,22 +169,16 @@ export default function ActionsTab({
           <div className="space-y-3">
             {character.attacks.map((attack, idx) => (
               <div key={idx} className={`${cardBgAlt} ${cardBorder} rounded-lg p-3 sm:p-4`}>
-                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-2">
-                  {isEditing ? (
-                    <input
-                      type="text"
-                      aria-label={`Name of weapon ${idx + 1}`}
-                      value={attack.name}
-                      onChange={(e) => handleAttackChange(idx, 'name', e.target.value)}
-                      className={`flex-1 min-w-40 font-bold ${inputAccent}`}
-                    />
-                  ) : (
-                    <span className={`min-w-0 break-words font-bold ${subHeadingText}`}>
-                      {attack.name}
-                    </span>
-                  )}
-                  {isEditing ? (
-                    <>
+                {isEditing ? (
+                  <>
+                    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-2">
+                      <input
+                        type="text"
+                        aria-label={`Name of weapon ${idx + 1}`}
+                        value={attack.name}
+                        onChange={(e) => handleAttackChange(idx, 'name', e.target.value)}
+                        className={`flex-1 min-w-40 font-bold ${inputAccent}`}
+                      />
                       <input
                         type="text"
                         aria-label={`${attack.name} attack bonus`}
@@ -142,47 +194,27 @@ export default function ActionsTab({
                       >
                         <X size={16} />
                       </button>
-                    </>
-                  ) : (
-                    <div className="flex items-center gap-1 group">
-                      <AttackBonusText text={attack.atkBonus} />
-                      {readAttackBonus(attack.atkBonus).kind === 'hit' && (
-                        <button
-                          onClick={() => handleRollAttack(attack.name, attack.atkBonus)}
-                          className={btnDice}
-                          title={`Roll ${attack.name} Attack`}
-                          aria-label={`Roll ${attack.name} Attack`}
-                        >
-                          <Dice5 className="w-4 h-4" />
-                        </button>
-                      )}
                     </div>
-                  )}
-                </div>
-                {isEditing ? (
-                  <input
-                    type="text"
-                    aria-label={`${attack.name} damage`}
-                    value={attack.damage}
-                    onChange={(e) => handleAttackChange(idx, 'damage', e.target.value)}
-                    className={`w-full text-sm ${inputBase}`}
-                  />
+                    <input
+                      type="text"
+                      aria-label={`${attack.name} damage`}
+                      value={attack.damage}
+                      onChange={(e) => handleAttackChange(idx, 'damage', e.target.value)}
+                      className={`w-full text-sm ${inputBase}`}
+                    />
+                  </>
                 ) : (
-                  <div className="flex items-center gap-1 group">
-                    <div className={`text-sm flex-1 min-w-0 break-words ${bodyText}`}>
-                      {attack.damage}
-                    </div>
-                    {attack.damage?.trim() && (
-                      <button
-                        onClick={() => handleRollDamage(attack.name, attack.damage)}
-                        className={btnDice}
-                        title={`Roll ${attack.name} Damage`}
-                        aria-label={`Roll ${attack.name} Damage`}
-                      >
-                        <Dice5 className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
+                  <AttackRows
+                    attack={attack}
+                    crit={critSwitches.has(attackKey(idx))}
+                    onRollAttack={() =>
+                      handleRollAttack(attack.name, attack.atkBonus, attackKey(idx))
+                    }
+                    onRollDamage={() =>
+                      handleRollDamage(attack.name, attack.damage, undefined, attackKey(idx))
+                    }
+                    onToggleCrit={() => onToggleCrit(attackKey(idx))}
+                  />
                 )}
                 {/* Bonus Damage Feature Buttons */}
                 {bonusDamage[idx].length > 0 && (
@@ -224,7 +256,9 @@ export default function ActionsTab({
                                   <button
                                     key={oIdx}
                                     disabled={opt.left === 0}
-                                    onClick={() => handleRollSmite(feature.name, opt)}
+                                    onClick={() =>
+                                      handleRollSmite(feature.name, opt, attackKey(idx))
+                                    }
                                     className={`w-full text-left px-3 py-1.5 text-xs enabled:hover:bg-gray-600 ${bodyText} enabled:hover:text-orange-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors first:rounded-t-lg last:rounded-b-lg any-pointer-coarse:min-h-11 flex items-center justify-between gap-2`}
                                   >
                                     <span>
@@ -241,7 +275,9 @@ export default function ActionsTab({
                       return (
                         <button
                           key={fIdx}
-                          onClick={() => handleRollBonusDamage(feature, attack.damage)}
+                          onClick={() =>
+                            handleRollBonusDamage(feature, attack.damage, attackKey(idx))
+                          }
                           className={`px-2 py-1 text-xs text-white rounded transition-colors flex items-center gap-1 ${touchTarget} ${feature.critOnly ? 'bg-red-800 hover:bg-red-700' : 'bg-orange-700 hover:bg-orange-600'}`}
                           title={feature.condition}
                         >
@@ -332,6 +368,8 @@ export default function ActionsTab({
                     spellSaveDC={cantrip.saveDC || character.spellSaveDC}
                     onRollAttack={handleRollAttack}
                     onRollDamage={handleRollDamage}
+                    critOn={critSwitches.has(spellKey(cantrip.name))}
+                    onToggleCrit={() => onToggleCrit(spellKey(cantrip.name))}
                     isHealing={healingInfo.isHealing}
                     healingFormula={healingFormula}
                     appliesModifier={healingInfo.appliesModifier}

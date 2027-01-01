@@ -24,6 +24,8 @@ const render = (character: CharacterData, props: Partial<ComponentProps<typeof A
       handleRollHealing: noop,
       handleRollBonusDamage: noop,
       handleRollSmite: noop,
+      critSwitches: new Set<string>(),
+      onToggleCrit: noop,
       ...props,
     }),
   );
@@ -43,8 +45,11 @@ describe('attack card', () => {
   ])('bonus %j', (atkBonus, shown, rolls) => {
     const html = render(withAttack(atkBonus));
     expect(text(html)).toContain(shown);
-    expect(html.includes('aria-label="Roll Test Attack"')).toBe(rolls);
-    expect(html).toContain('aria-label="Roll Test Damage"');
+    expect(html.includes('aria-label="Roll Test Attack, +7 to hit"')).toBe(rolls);
+    expect(html.includes('Roll Test Attack')).toBe(rolls);
+    expect(html).toContain('aria-label="Roll Test Damage, 2d6 fire"');
+    // A row is one button, with the Crit switch beside it.
+    expect(html).not.toMatch(/<button(?:(?!<\/button>).)*<button/);
     if (!rolls) expect(text(html)).not.toContain('to hit');
   });
 
@@ -91,5 +96,37 @@ describe('bonus damage', () => {
       attacks: [samplePaladin.attacks[0], samplePaladin.attacks[2], samplePaladin.attacks[1]],
     });
     expect(both.match(/expend a spell slot[^<]*<\/li>/g)).toHaveLength(1);
+  });
+});
+
+describe('Crit switch', () => {
+  const switches = (html: string) =>
+    [...html.matchAll(/<button[^>]*role="switch"[^>]*>/g)].map(([tag]) => [
+      tag.match(/aria-label="([^"]*)"/)![1],
+      tag.match(/aria-checked="([^"]*)"/)![1],
+    ]);
+
+  it.each([
+    ['+7', [['Test crit', 'false']]],
+    ['special', [['Test crit', 'false']]],
+    ['DC 13 DEX', []],
+  ])('bonus %j', (atkBonus, expected) => {
+    expect(switches(render(withAttack(atkBonus)))).toEqual(expected);
+  });
+
+  it('is on for one of two attacks with the same name', () => {
+    const twin = withAttack('+7').attacks[0];
+    const html = render(
+      { ...samplePaladin, attacks: [twin, twin] },
+      { critSwitches: new Set(['attack:1']) },
+    );
+    expect(switches(html)).toEqual([
+      ['Test crit', 'false'],
+      ['Test crit', 'true'],
+    ]);
+  });
+
+  it('is hidden in edit mode', () => {
+    expect(switches(render(withAttack('+7'), { isEditing: true }))).toEqual([]);
   });
 });

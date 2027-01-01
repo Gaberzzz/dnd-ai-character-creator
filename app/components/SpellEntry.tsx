@@ -1,5 +1,6 @@
 import { readAttackBonus } from '~/utils/attacks';
 import { useState } from 'react';
+import CritSwitch from '~/components/character-sheet/CritSwitch';
 import { Dice5, ChevronDown, ChevronRight } from 'lucide-react';
 import {
   cardBg,
@@ -45,6 +46,8 @@ interface SpellProps {
   onDelete?: () => void;
   onRollAttack?: (spellName: string, attackBonus: string) => void;
   onRollDamage?: (spellName: string, damageFormula: string, diceSides?: number) => void;
+  critOn?: boolean;
+  onToggleCrit?: () => void;
   isHealing?: boolean;
   healingFormula?: string;
   appliesModifier?: boolean;
@@ -219,6 +222,8 @@ export default function SpellEntry({
   onDelete,
   onRollAttack,
   onRollDamage,
+  critOn = false,
+  onToggleCrit,
   isHealing = false,
   healingFormula,
   appliesModifier = false,
@@ -570,6 +575,9 @@ export default function SpellEntry({
                     <span>Damage {damage}</span>
                   </button>
                 ))}
+              {attackType === 'attack' && onToggleCrit && (
+                <CritSwitch name={name} on={critOn} onToggle={onToggleCrit} />
+              )}
               {isHealing && healingFormula && healingFormula !== '0' && onRollHealing && (
                 <button
                   onClick={() => onRollHealing(name, healingFormula, appliesModifier)}

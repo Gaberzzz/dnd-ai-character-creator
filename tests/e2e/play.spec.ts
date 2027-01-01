@@ -97,11 +97,13 @@ test.describe('on a phone', () => {
   });
 });
 
-test('desktop shows the ability check dice', async ({ page }) => {
+test('desktop shows which rows roll, without hovering', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openSheet(page, sampleCharacter);
-  const die = page.getByRole('button', { name: 'Roll Dexterity Check' });
-  await expect(die).toHaveCSS('opacity', '0.6');
-  await die.click();
+  const row = page.getByRole('button', { name: 'Roll Dexterity Check' });
+  await expect(row).toHaveCSS('opacity', '1');
+  await expect(row).toHaveCSS('border-style', 'solid');
+  await expect(row.locator('svg').last()).toBeVisible();
+  await row.click();
   await expect(page.getByText('(1)')).toBeVisible();
 });

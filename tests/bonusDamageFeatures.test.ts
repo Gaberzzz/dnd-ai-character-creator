@@ -145,4 +145,29 @@ describe('critical hits', () => {
     expect([8, 9, 13, 17].map(dice)).toEqual([undefined, '1d12', '2d12', '3d12']);
     expect(names(hero('Barbarian 9'), weapon('Longbow'))).toEqual([]);
   });
+
+  it('show doubled dice, and leave the doubling to the roll', () => {
+    const crit = (character: CharacterData, name: string, attack = LONGSWORD) =>
+      getBonusDamageFeatures(character, attack, true).find((f) => f.name === name)!;
+    const sneak = crit(hero('Rogue 3'), 'Sneak Attack', weapon('Rapier'));
+    expect(sneak).toMatchObject({ label: 'Sneak Attack (4d6)', dice: '2d6' });
+    expect(crit(hero('Paladin 11'), 'Improved Divine Smite')).toMatchObject({
+      label: 'Imp. Smite (2d8)',
+      dice: '1d8',
+    });
+    const smite = crit(hero('Paladin 5'), 'Divine Smite').options!;
+    expect(smite.map((o) => [o.label, o.dice])).toEqual([
+      ['1st level (4d8)', '2d8'],
+      ['2nd level (6d8)', '3d8'],
+    ]);
+  });
+
+  it('never double what only applies to them', () => {
+    const attack = weapon('Greataxe', '1d12');
+    const orc = { ...hero('Barbarian 9'), race: 'Half-Orc' };
+    const critOnly = (crit: boolean) =>
+      getBonusDamageFeatures(orc, attack, crit).filter((f) => f.critOnly);
+    expect(critOnly(true)).toHaveLength(2);
+    expect(critOnly(true)).toEqual(critOnly(false));
+  });
 });

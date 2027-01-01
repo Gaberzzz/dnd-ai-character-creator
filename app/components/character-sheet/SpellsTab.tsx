@@ -22,6 +22,7 @@ import {
   touchTarget,
   divider,
 } from '~/utils/theme';
+import { spellKey, type CritSwitches } from '~/utils/critSwitches';
 
 interface SpellsTabProps {
   character: CharacterData;
@@ -34,6 +35,8 @@ interface SpellsTabProps {
   handleRollHealing: (spellName: string, healingFormula: string, applyModifier: boolean) => void;
   handleSpellSlotChange: (key: string, delta: number) => void;
   handleSorceryPointChange: (delta: number) => void;
+  critSwitches: CritSwitches;
+  onToggleCrit: (key: string) => void;
 }
 
 // Too small to tap accurately, so on touch screens they only show the count. The − and + buttons
@@ -118,6 +121,8 @@ export default function SpellsTab({
   handleRollHealing,
   handleSpellSlotChange,
   handleSorceryPointChange,
+  critSwitches,
+  onToggleCrit,
 }: SpellsTabProps) {
   const { slots, warlockSlots } = calculateSpellSlots(character);
   const usedSlots = character.usedSpellSlots || {};
@@ -304,7 +309,7 @@ export default function SpellsTab({
         ) : (
           // Display mode: grouped by level
           sortedLevels.map((lvl) => (
-            <div key={lvl} id={`spells-${lvl}`} className="scroll-mt-20">
+            <div key={lvl} id={`spells-${lvl}`} className="scroll-mt-32">
               <div className={`flex items-center gap-2 mb-2`}>
                 <div className={`flex-1 h-px bg-gray-600`} />
                 <span className={`text-xs font-semibold uppercase tracking-wide ${labelText}`}>
@@ -347,6 +352,8 @@ export default function SpellsTab({
                     spellSaveDC={spell.saveDC || character.spellSaveDC}
                     onRollAttack={handleRollAttack}
                     onRollDamage={handleRollDamage}
+                    critOn={critSwitches.has(spellKey(spell.name))}
+                    onToggleCrit={() => onToggleCrit(spellKey(spell.name))}
                     isHealing={healingInfo.isHealing}
                     healingFormula={healingFormula}
                     appliesModifier={healingInfo.appliesModifier}

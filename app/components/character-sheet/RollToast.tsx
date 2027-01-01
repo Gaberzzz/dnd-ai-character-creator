@@ -1,18 +1,30 @@
 import { useEffect } from 'react';
+import NaturalBadge from '~/components/character-sheet/NaturalBadge';
 import type { RollResult } from '~/utils/diceRoller';
 import { headingText, subHeadingText } from '~/utils/theme';
 
 interface RollToastProps {
   roll: RollResult | null;
+  /** What the roll did to the Crit switches, if anything. */
+  critNotice: string;
   onDismiss: () => void;
-  /** On phones, push the page down instead of covering the controls at its top. */
-  pushContent: boolean;
+  /**
+   * On phones, where it goes so that it doesn't cover the controls at the top of the section:
+   * 'push' moves the page down, and 'bottom' sits above the bottom bar, so no row moves under a
+   * finger. Otherwise it covers the top of the page.
+   */
+  onPhones?: 'push' | 'bottom';
 }
 
 const VISIBLE_MS = 6000;
 
+const ON_PHONES = {
+  push: 'max-sm:static max-sm:empty:pt-0',
+  bottom: 'max-sm:fixed max-sm:top-auto max-sm:bottom-[calc(4rem+env(safe-area-inset-bottom))]',
+};
+
 /** The newest roll made on this device, shown over any section. Tap to dismiss. */
-export default function RollToast({ roll, onDismiss, pushContent }: RollToastProps) {
+export default function RollToast({ roll, critNotice, onDismiss, onPhones }: RollToastProps) {
   useEffect(() => {
     if (!roll) return;
     const timer = setTimeout(onDismiss, VISIBLE_MS);
@@ -24,7 +36,7 @@ export default function RollToast({ roll, onDismiss, pushContent }: RollToastPro
     <div
       role="status"
       className={`absolute inset-x-0 top-full px-4 pt-2 pointer-events-none ${
-        pushContent ? 'max-sm:static max-sm:empty:pt-0' : ''
+        onPhones ? ON_PHONES[onPhones] : ''
       }`}
     >
       {roll && (
@@ -40,6 +52,8 @@ export default function RollToast({ roll, onDismiss, pushContent }: RollToastPro
             <span className="block text-sm font-mono text-gray-300 break-words">
               {roll.breakdown}
             </span>
+            <NaturalBadge natural={roll.natural} />
+            {critNotice && <span className={`block text-sm ${headingText}`}>{critNotice}</span>}
           </span>
           <span className={`text-3xl font-bold ${headingText}`}>{roll.total}</span>
         </button>

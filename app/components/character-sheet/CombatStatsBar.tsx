@@ -1,12 +1,12 @@
-import { Heart, Shield, Sword, Dice5 } from 'lucide-react';
+import { Heart, Shield, Sword } from 'lucide-react';
 import type { CharacterData, CharacterChangeHandler } from '~/types/character';
+import RollRow from './RollRow';
 import {
   cardBgAlt,
   headingText,
   subHeadingText,
   labelText,
   inputAccent,
-  btnDice,
   touchTarget,
 } from '~/utils/theme';
 
@@ -202,32 +202,40 @@ export default function CombatStatsBar({
       <div
         className={`${cardBgAlt} border-2 border-orange-500 rounded-lg px-4 py-2 text-center min-w-24 max-xl:flex-1 group`}
       >
-        <div className="flex items-center justify-center gap-1 mb-1">
-          <Sword className={headingText} size={14} />
-          <span className={`text-xs font-bold uppercase ${headingText}`}>Init</span>
-        </div>
         {isEditing ? (
-          <input
-            type="text"
-            size={3}
-            aria-label="Initiative"
-            value={character.initiative}
-            onChange={(e) => handleCharacterChange('initiative', e.target.value)}
-            className={`w-full text-2xl font-bold text-center ${inputAccent}`}
-            placeholder={calculatedInitiative}
-          />
+          <>
+            <div className="flex items-center justify-center gap-1 mb-1">
+              <Sword className={headingText} size={14} />
+              <span className={`text-xs font-bold uppercase ${headingText}`}>Init</span>
+            </div>
+            <input
+              type="text"
+              size={3}
+              aria-label="Initiative"
+              value={character.initiative}
+              onChange={(e) => handleCharacterChange('initiative', e.target.value)}
+              className={`w-full text-2xl font-bold text-center ${inputAccent}`}
+              placeholder={calculatedInitiative}
+            />
+          </>
         ) : (
-          <div className="flex items-center justify-center gap-2">
-            <div className={`text-3xl font-bold ${subHeadingText}`}>{calculatedInitiative}</div>
-            <button
-              onClick={onRollInitiative}
-              className={btnDice}
-              title="Roll Initiative"
-              aria-label="Roll Initiative"
-            >
-              <Dice5 className="w-5 h-5" />
-            </button>
-          </div>
+          <RollRow
+            label={`Roll Initiative, ${calculatedInitiative}`}
+            onRoll={onRollInitiative}
+            className="w-full"
+          >
+            <span className="flex-1">
+              <span
+                className={`flex items-center justify-center gap-1 text-xs font-bold uppercase ${headingText}`}
+              >
+                <Sword size={14} aria-hidden />
+                Init
+              </span>
+              <span className={`block text-3xl font-bold text-center ${subHeadingText}`}>
+                {calculatedInitiative}
+              </span>
+            </span>
+          </RollRow>
         )}
       </div>
     </div>

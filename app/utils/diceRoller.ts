@@ -5,6 +5,9 @@
 
 import { parseDamage, type DamageAmount } from '~/utils/damageFormula';
 
+/** How a d20 is rolled. Two dice with advantage or disadvantage, of which one counts. */
+export type RollMode = 'normal' | 'advantage' | 'disadvantage';
+
 export interface RollResult {
   id: string; // unique identifier for the roll
   type: string; // 'ability-check', 'saving-throw', 'skill-check', 'attack', 'damage', 'healing'
@@ -15,6 +18,8 @@ export interface RollResult {
   total: number; // final result
   breakdown: string; // human-readable: "18 + 3 = 21"
   timestamp: Date;
+  /** Set when the d20 that counted shows 20 or 1. */
+  natural?: 20 | 1;
 }
 
 export interface SharedRollResult {
@@ -28,6 +33,7 @@ export interface SharedRollResult {
   total: number;
   breakdown: string;
   timestamp: string; // ISO string for JSON serialization
+  natural?: 20 | 1;
 }
 
 /**
@@ -87,84 +93,68 @@ function rollMultipleDice(count: number, sides: number): number[] {
   return Array.from({ length: count }, () => rollDice(sides));
 }
 
+/** 20 or 1 when a d20 shows it. Says nothing about success, which is for the DM. */
+function naturalOf(die: number): 20 | 1 | undefined {
+  return die === 20 || die === 1 ? die : undefined;
+}
+
 /**
- * Roll for an ability check (d20 + modifier)
+ * Rolls a d20 and adds the modifier. The breakdown says everything about the roll, because it is
+ * all that other players and the Owlbear extension see: "15 + 7 = 22 (advantage: 15 over 9)".
  */
-export function rollAbilityCheck(abilityName: string, modifier: number): RollResult {
-  const rolls = [rollDice(20)];
-  const total = rolls[0] + modifier;
+function rollD20(
+  type: string,
+  name: string,
+  modifier: number,
+  mode: RollMode = 'normal',
+): RollResult {
+  const rolls = rollMultipleDice(mode === 'normal' ? 1 : 2, 20);
+  const [low, high] = [Math.min(...rolls), Math.max(...rolls)];
+  const [counted, dropped] = mode === 'disadvantage' ? [low, high] : [high, low];
+  const total = counted + modifier;
+  const natural = naturalOf(counted);
+  const notes = [
+    ...(natural ? [`natural ${natural}`] : []),
+    ...(mode === 'normal' ? [] : [`${mode}: ${counted} over ${dropped}`]),
+  ];
+  const note = notes.length > 0 ? ` (${notes.join('; ')})` : '';
 
   return {
     id: generateId(),
-    type: 'ability-check',
-    name: abilityName,
+    type,
+    name,
     formula: `d20${modifier >= 0 ? '+' : ''}${modifier}`,
     rolls,
     modifier,
     total,
-    breakdown: `${rolls[0]} ${modifier >= 0 ? '+' : ''} ${modifier} = ${total}`,
+    breakdown: `${counted} ${modifier >= 0 ? '+' : ''} ${modifier} = ${total}${note}`,
     timestamp: new Date(),
+    ...(natural && { natural }),
   };
 }
 
-/**
- * Roll for a saving throw (d20 + modifier)
- */
-export function rollSavingThrow(throwName: string, modifier: number): RollResult {
-  const rolls = [rollDice(20)];
-  const total = rolls[0] + modifier;
-
-  return {
-    id: generateId(),
-    type: 'saving-throw',
-    name: throwName,
-    formula: `d20${modifier >= 0 ? '+' : ''}${modifier}`,
-    rolls,
-    modifier,
-    total,
-    breakdown: `${rolls[0]} ${modifier >= 0 ? '+' : ''} ${modifier} = ${total}`,
-    timestamp: new Date(),
-  };
+/** Roll for an ability check (d20 + modifier) */
+export function rollAbilityCheck(
+  abilityName: string,
+  modifier: number,
+  mode?: RollMode,
+): RollResult {
+  return rollD20('ability-check', abilityName, modifier, mode);
 }
 
-/**
- * Roll for a skill check (d20 + modifier)
- */
-export function rollSkillCheck(skillName: string, modifier: number): RollResult {
-  const rolls = [rollDice(20)];
-  const total = rolls[0] + modifier;
-
-  return {
-    id: generateId(),
-    type: 'skill-check',
-    name: skillName,
-    formula: `d20${modifier >= 0 ? '+' : ''}${modifier}`,
-    rolls,
-    modifier,
-    total,
-    breakdown: `${rolls[0]} ${modifier >= 0 ? '+' : ''} ${modifier} = ${total}`,
-    timestamp: new Date(),
-  };
+/** Roll for a saving throw (d20 + modifier) */
+export function rollSavingThrow(throwName: string, modifier: number, mode?: RollMode): RollResult {
+  return rollD20('saving-throw', throwName, modifier, mode);
 }
 
-/**
- * Roll for attack (d20 + attack bonus)
- */
-export function rollAttack(weaponName: string, attackBonus: number): RollResult {
-  const rolls = [rollDice(20)];
-  const total = rolls[0] + attackBonus;
+/** Roll for a skill check (d20 + modifier) */
+export function rollSkillCheck(skillName: string, modifier: number, mode?: RollMode): RollResult {
+  return rollD20('skill-check', skillName, modifier, mode);
+}
 
-  return {
-    id: generateId(),
-    type: 'attack',
-    name: `${weaponName} (To Hit)`,
-    formula: `d20${attackBonus >= 0 ? '+' : ''}${attackBonus}`,
-    rolls,
-    modifier: attackBonus,
-    total,
-    breakdown: `${rolls[0]} ${attackBonus >= 0 ? '+' : ''} ${attackBonus} = ${total}`,
-    timestamp: new Date(),
-  };
+/** Roll for attack (d20 + attack bonus) */
+export function rollAttack(weaponName: string, attackBonus: number, mode?: RollMode): RollResult {
+  return rollD20('attack', `${weaponName} (To Hit)`, attackBonus, mode);
 }
 
 /**
@@ -212,12 +202,14 @@ function rollAmount({ groups, notes }: DamageAmount) {
 /**
  * Roll for damage using a damage formula (e.g., "1d8+2 slashing + 1d6 fire").
  * Optionally override the sides of the first die (e.g., for Toll the Dead: d8 vs d12).
+ * A crit rolls twice the dice, and adds flat amounts once.
  * Returns null, without rolling, when the formula can't be read.
  */
 export function rollDamage(
   weaponName: string,
   damageFormula: string,
   overrideDiceSides?: number,
+  crit = false,
 ): RollResult | null {
   // Update formula if dice sides were overridden
   const formula =
@@ -226,13 +218,18 @@ export function rollDamage(
       : damageFormula;
   const amount = parseDamage(formula);
   if (!amount) return null;
+  if (crit) {
+    for (const term of amount.groups.flatMap((group) => group.terms)) {
+      if ('sides' in term) term.count *= 2;
+    }
+  }
   const result = rollAmount(amount);
 
   return {
     id: generateId(),
     type: 'damage',
-    name: `${weaponName} (Damage)`,
-    formula,
+    name: `${weaponName} (${crit ? 'Crit damage' : 'Damage'})`,
+    formula: crit ? `${formula} (crit)` : formula,
     ...result,
     timestamp: new Date(),
   };
@@ -291,6 +288,7 @@ export function rollCustomFormula(formula: string): RollResult | null {
   const rollsBreakdown = rolls.length === 1 ? `${rolls[0]}` : rolls.join(' + ');
   const modifierPart =
     modifier > 0 ? ` + ${modifier}` : modifier < 0 ? ` - ${Math.abs(modifier)}` : '';
+  const natural = diceCount === 1 && diceSides === 20 ? naturalOf(rolls[0]) : undefined;
   const displayFormula = `${diceCount === 1 ? '' : diceCount}d${diceSides}${modifier >= 0 && match[3] ? '+' + modifier : modifier < 0 ? modifier : ''}`;
 
   return {
@@ -301,8 +299,9 @@ export function rollCustomFormula(formula: string): RollResult | null {
     rolls,
     modifier,
     total,
-    breakdown: `[${rollsBreakdown}]${modifierPart} = ${total}`,
+    breakdown: `[${rollsBreakdown}]${modifierPart} = ${total}${natural ? ` (natural ${natural})` : ''}`,
     timestamp: new Date(),
+    ...(natural && { natural }),
   };
 }
 

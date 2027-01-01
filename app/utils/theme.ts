@@ -64,6 +64,10 @@ export const btnDanger =
 export const btnDice =
   'inline-flex items-center justify-center p-1 rounded opacity-60 hover:opacity-100 focus-visible:opacity-100 any-pointer-coarse:opacity-100 hover:bg-gray-600 text-orange-400 hover:text-orange-300 transition-all flex-shrink-0 any-pointer-coarse:min-h-11 any-pointer-coarse:min-w-11';
 
+/** A whole row that rolls. The border and die show that it can be tapped, without hovering. */
+export const rollRow =
+  'flex items-center gap-2 px-2 py-1 rounded border border-gray-500 bg-gray-900/40 hover:bg-gray-600 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 any-pointer-coarse:min-h-11 any-pointer-coarse:min-w-11';
+
 // ─── Tab navigation ─────────────────────────────────────────────────────────
 export const tabActive = 'text-orange-400 border-b-2 border-orange-400';
 export const tabInactive = 'text-gray-400 hover:text-orange-300';
