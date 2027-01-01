@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { deriveStats, preserveImpliedBonuses } from '~/utils/characterDerive';
+import {
+  deriveStats,
+  initiativeOf,
+  preserveImpliedBonuses,
+  setDexterity,
+  setInitiative,
+  syncInitiative,
+} from '~/utils/characterDerive';
 import type { CharacterData } from '~/types/character';
+import { INITIATIVE, withInitiative } from './fixtures/initiative';
 import { sampleCharacter } from './fixtures/sampleCharacter';
 
 const ranger = () => structuredClone(sampleCharacter);
@@ -119,5 +127,47 @@ describe('preserveImpliedBonuses', () => {
     const kept = preserveImpliedBonuses(bard);
     expect(kept.skills.perception.bonus).toBeUndefined();
     expect(deriveStats(kept).skills.perception.value).toBe('+3');
+  });
+});
+
+describe('initiative', () => {
+  it.each(INITIATIVE)('%s', (_situation, dexterity, initiative, bonus, total) => {
+    const character = withInitiative(dexterity, initiative, bonus);
+    const before = structuredClone(character);
+    expect(initiativeOf(character)).toBe(total);
+    expect(initiativeOf(deriveStats(preserveImpliedBonuses(character)))).toBe(total);
+    expect(initiativeOf(syncInitiative(character))).toBe(total);
+    expect(character).toEqual(before);
+  });
+
+  it('is the Dexterity modifier when the saved number is missing', () => {
+    const character: Partial<CharacterData> = withInitiative('14', '');
+    delete character.initiative;
+    expect(initiativeOf(character as CharacterData)).toBe(2);
+  });
+
+  it.each([
+    ['+9', 9],
+    ['9', 9],
+    ['-3', -3],
+    ['', 0],
+    ['+', 0],
+    ['abc', 0],
+  ])('typing %j keeps the text and sets the bonus', (text, bonus) => {
+    const typed = setInitiative(withInitiative('10', '+5', 5), text);
+    expect(typed).toMatchObject({ initiative: text, initiativeBonus: bonus });
+    expect(initiativeOf(typed)).toBe(bonus);
+  });
+
+  it('follows Dexterity and keeps the bonus, whatever is typed on the way', () => {
+    let character = syncInitiative(withInitiative('10', '+5'));
+    for (const text of ['1', '', '1', '14']) character = setDexterity(character, text);
+    expect(character).toMatchObject({ dexterity: '14', initiative: '+7', initiativeBonus: 5 });
+  });
+
+  it('keeps an initiative set below the Dexterity modifier', () => {
+    const lowered = setInitiative(withInitiative('14', '+2'), '0');
+    expect(initiativeOf(lowered)).toBe(0);
+    expect(initiativeOf(setDexterity(lowered, '16'))).toBe(1);
   });
 });

@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { PDFDocument } from 'pdf-lib';
 import { sampleCaster } from '../fixtures/sampleCaster';
 import { sampleCharacter, withoutClasses } from '../fixtures/sampleCharacter';
+import { samplePaladin } from '../fixtures/samplePaladin';
 import { goTo, jsonFile, openSheet, PHONE, SECTIONS } from './helpers';
 
 test.use({ viewport: PHONE, acceptDownloads: true });
@@ -225,4 +226,24 @@ test('a damaged or missing play style is not shown, and one can be written', asy
   await expect(heading).toHaveCount(0);
   await editPlayStyle(page, 'Written by hand.');
   await expectPlayStyle(page, 'Written by hand.');
+});
+
+test('initiative survives export and import, and an unchanged file comes back as it was', async ({
+  page,
+}) => {
+  await openSheet(page, samplePaladin);
+  expect(JSON.parse(String(await exportFile(page, 'Export JSON')))).toEqual(samplePaladin);
+
+  await menu(page, 'Edit');
+  await page.getByLabel('Initiative', { exact: true }).fill('+9');
+  await page.getByRole('button', { name: 'Save', exact: true }).filter({ visible: true }).click();
+  const exported = JSON.parse(String(await exportFile(page, 'Export JSON')));
+  expect(exported).toMatchObject({ initiative: '+9', initiativeBonus: 9 });
+
+  await page
+    .locator('input[type=file]')
+    .setInputFiles(jsonFile({ ...exported, characterName: 'Back again' }));
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Back again');
+  await page.getByRole('button', { name: 'Roll Initiative' }).filter({ visible: true }).click();
+  await expect(page.getByRole('status')).toContainText('+ 9 =');
 });

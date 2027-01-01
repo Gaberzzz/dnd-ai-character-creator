@@ -2,7 +2,7 @@
 // Shapes and rules: specs/004-faster-character-generation/data-model.md
 import type { CharacterClass, CharacterData, Feature } from '~/types/character';
 import { skillToAbility } from '~/utils/characterUtils';
-import { ABILITIES, proficiencyBonusFor, type DerivableCharacter } from '~/utils/characterDerive';
+import { ABILITIES, proficiencyBonusFor } from '~/utils/characterDerive';
 
 /** A spell the model picked: a name, and its level when it gives one. */
 export interface SpellPick {
@@ -140,7 +140,7 @@ const emptyProficiencies = (keys: readonly string[]): Record<string, Proficiency
  * Builds a full character from a new-character reply. Derived numbers are left for
  * deriveStats, and spell details for enrichSpells.
  */
-export function completeDraft(draft: Reply): DerivableCharacter {
+export function completeDraft(draft: Reply): CharacterData {
   const base = Object.fromEntries(STRING_FIELDS.map((k) => [k, str(draft[k])])) as Record<
     (typeof STRING_FIELDS)[number],
     string
@@ -181,7 +181,7 @@ export function completeDraft(draft: Reply): DerivableCharacter {
     }
   }
 
-  const character: DerivableCharacter = {
+  const character: CharacterData = {
     ...base,
     strengthMod: '',
     dexterityMod: '',
@@ -221,7 +221,7 @@ export function completeDraft(draft: Reply): DerivableCharacter {
     if (k) skills[k] = { ...skills[k], proficient: true, bonus: pb };
   }
 
-  return syncSingleClassFields(character) as DerivableCharacter;
+  return syncSingleClassFields(character);
 }
 
 /** Fields a level-up's `set` may replace. */
@@ -249,11 +249,11 @@ const removeByName = <T extends { name: string }>(list: T[], names: unknown[]): 
 export function applyLevelUp(
   existing: CharacterData,
   change: Reply,
-): { character: DerivableCharacter; addedSpellNames: Set<string> } {
+): { character: CharacterData; addedSpellNames: Set<string> } {
   const set = obj(change.set);
   const add = obj(change.add);
   const remove = obj(change.remove);
-  const merged: DerivableCharacter = structuredClone(existing);
+  const merged: CharacterData = structuredClone(existing);
   const writable = merged as unknown as Reply;
 
   for (const [key, value] of Object.entries(set)) {
@@ -342,7 +342,7 @@ export function applyLevelUp(
   );
 
   return {
-    character: syncSingleClassFields(merged) as DerivableCharacter,
+    character: syncSingleClassFields(merged),
     addedSpellNames,
   };
 }

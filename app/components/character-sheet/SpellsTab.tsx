@@ -3,7 +3,7 @@ import SpellEditForm from '~/components/character-sheet/SpellEditForm';
 import type { CharacterData, CharacterChangeHandler } from '~/types/character';
 import {
   getSpellAttackType,
-  hasVariableDamage,
+  alternateDamage,
   detectHealingSpell,
   getHealingSpell,
   extractHealingFormulaFromDescription,
@@ -318,15 +318,6 @@ export default function SpellsTab({
                 const idx = spellIndexByLevel[lvl][localIdx];
                 const spellConfig = getSpellAttackType(spell.name);
                 const attackType = spell.attackType || spellConfig.attackType;
-                const hasVarDamage = hasVariableDamage(spell.name);
-                let altDamage: string | undefined;
-                if (
-                  hasVarDamage &&
-                  spellConfig.variableDamage &&
-                  spellConfig.variableDamage.length > 1
-                ) {
-                  altDamage = spell.altDamage || `1d${spellConfig.variableDamage[1].diceSides}`;
-                }
                 const healingInfo = detectHealingSpell(spell.name, spell.description);
                 let healingFormula: string | undefined;
                 if (healingInfo.isHealing) {
@@ -351,7 +342,7 @@ export default function SpellsTab({
                     components={spell.components}
                     attackType={attackType}
                     damage={spell.damage}
-                    altDamage={altDamage}
+                    altDamage={alternateDamage(spell.name, spell.damage)}
                     spellAttackBonus={character.spellAttackBonus}
                     spellSaveDC={spell.saveDC || character.spellSaveDC}
                     onRollAttack={handleRollAttack}

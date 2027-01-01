@@ -253,6 +253,19 @@ describe('POST /api/character: level-up', () => {
     expect(content.skills.stealth.value).toBe('+7'); // DEX +3, PB +2, expertise +2
   });
 
+  it.each([
+    ['keeps an edited initiative', {}, '+9'],
+    ['uses a bonus set by the reply', { initiativeBonus: 5 }, '+5'],
+    ['adds a raised Dexterity', { dexterity: '12' }, '+10'],
+  ])('%s', async (_case, set, initiative) => {
+    stubServices({ ...levelUpChange, set: { ...levelUpChange.set, ...set } });
+    const form = levelUpForm();
+    const edited = { ...sampleCharacter, dexterity: '10', initiative: '+9' };
+    form.set('existingCharacter', JSON.stringify(edited));
+    const { content } = await postAndRead(form);
+    expect(content.initiative).toBe(initiative);
+  });
+
   it('asks for a new play style and returns it', async () => {
     const spy = stubServices(levelUpChange);
     const { content } = await postAndRead(levelUpForm());

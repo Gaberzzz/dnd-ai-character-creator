@@ -75,7 +75,7 @@ function RollItem({ roll, compact = false }: RollItemProps) {
           <p className={`text-gray-200 font-semibold truncate ${compact ? 'text-xs' : 'text-sm'}`}>
             {roll.name}
           </p>
-          <p className={`text-orange-300 font-mono truncate ${compact ? 'text-xs' : 'text-sm'}`}>
+          <p className={`text-orange-300 font-mono break-words ${compact ? 'text-xs' : 'text-sm'}`}>
             {roll.breakdown}
           </p>
           {!compact && (

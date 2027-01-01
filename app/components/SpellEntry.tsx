@@ -1,3 +1,4 @@
+import { readAttackBonus } from '~/utils/attacks';
 import { useState } from 'react';
 import { Dice5, ChevronDown, ChevronRight } from 'lucide-react';
 import {
@@ -420,6 +421,7 @@ export default function SpellEntry({
   const { display: rangeDisplay, area } = parseRange(range);
   const timeAbbrev = abbrevCastingTime(castingTime);
   const hitDC = abbrevHitDC(attackType, spellAttackBonus, spellSaveDC, isHealing);
+  const canRollAttack = attackType === 'attack' && readAttackBonus(spellAttackBonus).kind === 'hit';
   const effect = abbrevEffect(damage, altDamage, isHealing, healingFormula, appliesModifier);
   const notes = buildNotes(duration, concentration, components, area);
 
@@ -519,7 +521,7 @@ export default function SpellEntry({
           {/* Roll buttons */}
           {hasRollContent && (
             <div className="flex flex-wrap items-center gap-2">
-              {attackType === 'attack' && spellAttackBonus && onRollAttack && (
+              {canRollAttack && spellAttackBonus && onRollAttack && (
                 <button
                   onClick={() => onRollAttack(name, spellAttackBonus)}
                   className={`${btnDice} gap-1.5 px-3 py-1.5 text-xs`}

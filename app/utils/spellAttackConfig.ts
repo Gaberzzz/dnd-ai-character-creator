@@ -207,6 +207,15 @@ export function getVariableDamageOptions(spellName: string): VariableDamageOptio
 }
 
 /**
+ * The damage with the spell's other die, for a spell whose die depends on the target: "2d8 necrotic"
+ * gives "2d12 necrotic" for Toll the Dead. Undefined for other spells.
+ */
+export function alternateDamage(spellName: string, damage: string | undefined): string | undefined {
+  const other = getVariableDamageOptions(spellName)[1];
+  return other && damage ? damage.replace(/d\d+/i, `d${other.diceSides}`) : undefined;
+}
+
+/**
  * Healing Spell Configuration
  * Defines healing spells and their properties
  */
@@ -232,7 +241,7 @@ export const HEALING_SPELLS: Record<string, HealingSpellConfig> = {
   },
   'prayer of healing': {
     name: 'Prayer of Healing',
-    healingDice: '1d4',
+    healingDice: '2d8',
     appliesAbilityModifier: true,
   },
   'mass cure wounds': {

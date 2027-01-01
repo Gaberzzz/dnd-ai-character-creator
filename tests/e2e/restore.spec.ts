@@ -130,11 +130,12 @@ test('blocked storage is reported once, and the sheet still works', async ({ pag
     });
   });
   await openSheet(page, sampleCharacter);
-  await expect(page.getByRole('alert')).toContainText("isn't saving your character");
+  const warning = page.getByRole('alert').filter({ hasText: "isn't saving your character" });
+  await expect(warning).toBeVisible();
   await page.getByRole('button', { name: 'Dismiss' }).click();
   await damage(page, 3);
   await expect(hp(page)).toHaveAccessibleName('Hit points 25 of 28. Change');
-  await expect(page.getByRole('alert')).toBeHidden();
+  await expect(warning).toBeHidden();
 });
 
 test('a stored character that breaks the sheet does not trap the player', async ({ page }) => {
