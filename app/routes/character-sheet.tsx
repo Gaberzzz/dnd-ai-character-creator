@@ -94,7 +94,7 @@ export default function CharacterSheet({
       </div>
 
       {/* Pinned. While editing it comes first, so that Save and Cancel are always on screen. */}
-      <div className={`sticky top-0 z-30 ${sheet.isEditing ? 'order-first' : ''}`}>
+      <div data-pinned className={`sticky top-0 z-30 ${sheet.isEditing ? 'order-first' : ''}`}>
         <div className="xl:hidden">
           <VitalsStrip
             character={sheet.character}

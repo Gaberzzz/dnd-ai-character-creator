@@ -264,13 +264,18 @@ test.describe('status', () => {
   test('a spell level clears the pinned area while dying', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     await openSheet(page, downed);
+    // Some fonts wrap more, which makes the pinned area taller.
+    await page.addStyleTag({ content: '[aria-label="Status"] { padding-bottom: 40px }' });
     await goTo(page, 'Spells');
     await page.getByLabel('Jump to spell level').getByRole('button', { name: '7th' }).click();
-    const pinned = page.getByRole('group', { name: 'Next d20 roll' });
+    const pinned = page.locator('[data-pinned]');
     const heading = page.getByText('7th Level', { exact: true });
+    // Just below, so that this can't pass before the page has scrolled.
     await expect(async () => {
-      const bottom = await pinned.boundingBox();
-      expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(bottom!.y + bottom!.height);
+      const bar = (await pinned.boundingBox())!;
+      const gap = (await heading.boundingBox())!.y - (bar.y + bar.height);
+      expect(gap).toBeGreaterThanOrEqual(0);
+      expect(gap).toBeLessThan(40);
     }).toPass({ timeout: 3000 });
   });
 });

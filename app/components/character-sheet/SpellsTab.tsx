@@ -110,6 +110,15 @@ function SpellSlotPips({
   );
 }
 
+/** Measures the pinned area, because its height depends on the character's state and the font. */
+function jumpToLevel(level: string) {
+  const heading = document.getElementById(`spells-${level}`);
+  if (!heading) return;
+  const pinned = document.querySelector<HTMLElement>('[data-pinned]')?.offsetHeight ?? 0;
+  const gap = 8;
+  window.scrollTo(0, window.scrollY + heading.getBoundingClientRect().top - pinned - gap);
+}
+
 export default function SpellsTab({
   character,
   isEditing,
@@ -278,7 +287,7 @@ export default function SpellsTab({
           {sortedLevels.map((lvl) => (
             <button
               key={lvl}
-              onClick={() => document.getElementById(`spells-${lvl}`)?.scrollIntoView()}
+              onClick={() => jumpToLevel(lvl)}
               className="min-h-11 min-w-11 px-2 rounded bg-gray-700 text-sm font-medium text-gray-300"
             >
               {parseInt(lvl) === 0 ? 'Cantrip' : SPELL_LEVEL_LABELS[parseInt(lvl) - 1]}
@@ -309,7 +318,7 @@ export default function SpellsTab({
         ) : (
           // Display mode: grouped by level
           sortedLevels.map((lvl) => (
-            <div key={lvl} id={`spells-${lvl}`} className="scroll-mt-56">
+            <div key={lvl} id={`spells-${lvl}`}>
               <div className={`flex items-center gap-2 mb-2`}>
                 <div className={`flex-1 h-px bg-gray-600`} />
                 <span className={`text-xs font-semibold uppercase tracking-wide ${labelText}`}>

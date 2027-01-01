@@ -90,7 +90,7 @@ At 375×667 with both rows, all six saves still end at about 513 pixels, above t
 
 **Found while building**: on a small phone that isn't scrolled, a panel under the bars would run behind the bottom bar, so on phones both panels sit above it.
 
-**Consequence**: "Jump to spell level" needs more scroll margin on phones and tablets: `scroll-mt-56` (224 px) instead of `scroll-mt-32`.
+**Consequence**: "Jump to spell level" can't use a fixed scroll margin, because the pinned area's height depends on the state and the font. It measures the pinned area when tapped.
 
 ## R9. Conditions list
 

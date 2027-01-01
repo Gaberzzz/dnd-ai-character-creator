@@ -227,7 +227,7 @@ description: "Task list for Dropping to 0 HP and Status"
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [X] T040 In app/components/character-sheet/StatusBar.tsx and app/routes/character-sheet.tsx, put row 2 beside `RollModeBar` from 1280 pixels up (research.md R8). In app/components/character-sheet/SpellsTab.tsx, raise the spell headings' scroll margin to `scroll-mt-56`.
+- [X] T040 In app/components/character-sheet/StatusBar.tsx and app/routes/character-sheet.tsx, put row 2 beside `RollModeBar` from 1280 pixels up (research.md R8). In app/components/character-sheet/SpellsTab.tsx, measure the pinned area when jumping to a spell level, instead of a fixed scroll margin.
 - [X] T041 In tests/e2e/layout.spec.ts and tests/e2e/touch.spec.ts, add a character that is dying, has exhaustion, three conditions and Inspiration, and has something to undo:
   - no overflow at 320, 360, 390, 768, 1024 and 1440 pixels, with each panel open and closed;
   - no target under 44×44 pixels;
