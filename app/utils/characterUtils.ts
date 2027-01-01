@@ -159,24 +159,31 @@ export const getAbilityModifier = (
   return mod >= 0 ? `+${mod}` : `${mod}`;
 };
 
+const SPELLCASTING_ABILITIES = {
+  str: 'strength',
+  dex: 'dexterity',
+  con: 'constitution',
+  int: 'intelligence',
+  wis: 'wisdom',
+  cha: 'charisma',
+} as const;
+
+/** Reads "CHA" and "Charisma" alike. */
+const spellcastingAbilityKey = (character: CharacterData) =>
+  SPELLCASTING_ABILITIES[
+    (character.spellcastingAbility ?? '')
+      .trim()
+      .slice(0, 3)
+      .toLowerCase() as keyof typeof SPELLCASTING_ABILITIES
+  ];
+
+export const hasSpellcastingAbility = (character: CharacterData): boolean =>
+  spellcastingAbilityKey(character) !== undefined;
+
+/** 10, which adds nothing, when no ability is set. */
 export const getSpellcastingAbilityScore = (character: CharacterData): number => {
-  const ability = character.spellcastingAbility.toLowerCase().trim();
-  switch (ability) {
-    case 'str':
-      return parseInt(character.strength) || 10;
-    case 'dex':
-      return parseInt(character.dexterity) || 10;
-    case 'con':
-      return parseInt(character.constitution) || 10;
-    case 'int':
-      return parseInt(character.intelligence) || 10;
-    case 'wis':
-      return parseInt(character.wisdom) || 10;
-    case 'cha':
-      return parseInt(character.charisma) || 10;
-    default:
-      return 10;
-  }
+  const key = spellcastingAbilityKey(character);
+  return (key && parseInt(character[key])) || 10;
 };
 
 // Full caster spell slots (Bard, Cleric, Druid, Sorcerer, Wizard)
@@ -302,6 +309,16 @@ export const calculateSpellSlots = (character: CharacterData): SpellSlotInfo => 
 
   return { slots, warlockSlots };
 };
+
+/** Slots of one kind: "1"-"9" for regular spell levels, "warlock" for Pact Magic. */
+export function totalSlots(c: CharacterData, key: string): number {
+  const { slots, warlockSlots } = calculateSpellSlots(c);
+  return key === 'warlock' ? (warlockSlots?.count ?? 0) : (slots[(parseInt(key) || 1) - 1] ?? 0);
+}
+
+/** Slots of one kind not used yet. Never negative, even after the character lost levels. */
+export const slotsLeft = (c: CharacterData, key: string): number =>
+  Math.max(0, totalSlots(c, key) - (c.usedSpellSlots?.[key] ?? 0));
 
 export const SPELL_LEVEL_LABELS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
 

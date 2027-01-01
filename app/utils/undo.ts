@@ -12,6 +12,7 @@ const COVERED = [
   'spentHitDice',
   'usedSpellSlots',
   'usedSorceryPoints',
+  'concentratingOn',
   'exhaustion',
 ] as const;
 type Covered = (typeof COVERED)[number];

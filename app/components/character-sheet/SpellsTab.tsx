@@ -1,13 +1,8 @@
 import SpellEntry from '~/components/SpellEntry';
+import ResourceTracker from '~/components/character-sheet/ResourceTracker';
 import SpellEditForm from '~/components/character-sheet/SpellEditForm';
+import type { LastCast } from '~/hooks/useCharacterSheet';
 import type { CharacterData, CharacterChangeHandler } from '~/types/character';
-import {
-  getSpellAttackType,
-  alternateDamage,
-  detectHealingSpell,
-  getHealingSpell,
-  extractHealingFormulaFromDescription,
-} from '~/utils/spellAttackConfig';
 import {
   calculateSpellSlots,
   calculateSorceryPoints,
@@ -19,10 +14,10 @@ import {
   subHeadingText,
   labelText,
   btnSmall,
-  touchTarget,
   divider,
 } from '~/utils/theme';
 import { spellKey, type CritSwitches } from '~/utils/critSwitches';
+import { spellLevel, type CastHow } from '~/utils/spellRolls';
 
 interface SpellsTabProps {
   character: CharacterData;
@@ -32,83 +27,25 @@ interface SpellsTabProps {
   handleCharacterChange: CharacterChangeHandler;
   handleRollAttack: (weaponName: string, bonus: string) => void;
   handleRollDamage: (weaponName: string, damageFormula: string, diceSides?: number) => void;
-  handleRollHealing: (spellName: string, healingFormula: string, applyModifier: boolean) => void;
+  handleRollHealing: (spellName: string, healingFormula: string) => void;
+  handleCast: (list: LastCast['list'], index: number, how: CastHow) => void;
+  lastCast: LastCast | null;
   handleSpellSlotChange: (key: string, delta: number) => void;
   handleSorceryPointChange: (delta: number) => void;
   critSwitches: CritSwitches;
   onToggleCrit: (key: string) => void;
 }
 
-// Too small to tap accurately, so on touch screens they only show the count. The − and + buttons
-// do the same at every size, which is also why the circles are hidden from screen readers.
-const pip = 'w-4 h-4 rounded-full border transition-colors any-pointer-coarse:pointer-events-none';
-const pipProps = { 'aria-hidden': true, tabIndex: -1 } as const;
+const UNKNOWN = 'unknown';
+const SLOT_COLOR = 'bg-orange-500 border-orange-300 hover:border-white';
+const POINT_COLOR = 'bg-purple-500 border-purple-300 hover:border-white';
 
-/** Buttons that give back or use up one of a limited resource. */
-function UseButtons({
-  label,
-  used,
-  total,
-  onChange,
-}: {
-  label: string;
-  used: number;
-  total: number;
-  onChange: (delta: number) => void;
-}) {
-  const className = `w-5 h-5 rounded bg-gray-600 hover:bg-gray-500 text-gray-300 text-xs disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center ${touchTarget}`;
-  return (
-    <div className="flex gap-1 ml-auto">
-      <button
-        onClick={() => onChange(-1)}
-        disabled={used === 0}
-        aria-label={`Restore ${label}`}
-        className={className}
-      >
-        −
-      </button>
-      <button
-        onClick={() => onChange(1)}
-        disabled={used >= total}
-        aria-label={`Use ${label}`}
-        className={className}
-      >
-        +
-      </button>
-    </div>
-  );
-}
-
-function SpellSlotPips({
-  total,
-  used,
-  onToggle,
-}: {
-  total: number;
-  used: number;
-  onToggle: (delta: number) => void;
-}) {
-  return (
-    <div className="flex items-center gap-1">
-      {Array.from({ length: total }).map((_, i) => {
-        const isUsed = i < used;
-        return (
-          <button
-            key={i}
-            {...pipProps}
-            onClick={() => onToggle(isUsed ? -1 : 1)}
-            title={isUsed ? 'Mark slot available' : 'Mark slot used'}
-            className={`${pip} ${
-              isUsed
-                ? 'bg-orange-500 border-orange-400'
-                : 'bg-gray-700 border-gray-500 hover:border-orange-400'
-            }`}
-          />
-        );
-      })}
-    </div>
-  );
-}
+const levelHeading = (level: string) =>
+  level === UNKNOWN
+    ? 'Level unknown'
+    : level === '0'
+      ? 'Cantrip'
+      : `${SPELL_LEVEL_LABELS[Number(level) - 1]} Level`;
 
 /** Measures the pinned area, because its height depends on the character's state and the font. */
 function jumpToLevel(level: string) {
@@ -128,6 +65,8 @@ export default function SpellsTab({
   handleRollAttack,
   handleRollDamage,
   handleRollHealing,
+  handleCast,
+  lastCast,
   handleSpellSlotChange,
   handleSorceryPointChange,
   critSwitches,
@@ -140,19 +79,14 @@ export default function SpellsTab({
 
   const hasAnySlots = slots.some((s) => s > 0) || !!warlockSlots;
 
-  // Group spells by level for display mode
-  const spellsByLevel: Record<string, CharacterData['spells']> = {};
-  const spellIndexByLevel: Record<string, number[]> = {};
+  // Group spells by level for display mode, with each spell's place in the whole list
+  const spellsByLevel: Record<string, number[]> = {};
   character.spells.forEach((spell, idx) => {
-    const lvl = spell.level || '0';
-    if (!spellsByLevel[lvl]) {
-      spellsByLevel[lvl] = [];
-      spellIndexByLevel[lvl] = [];
-    }
-    spellsByLevel[lvl].push(spell);
-    spellIndexByLevel[lvl].push(idx);
+    const level = String(spellLevel(spell, false) ?? UNKNOWN);
+    (spellsByLevel[level] ??= []).push(idx);
   });
-  const sortedLevels = Object.keys(spellsByLevel).sort((a, b) => parseInt(a) - parseInt(b));
+  const order = (level: string) => (level === UNKNOWN ? 10 : Number(level));
+  const sortedLevels = Object.keys(spellsByLevel).sort((a, b) => order(a) - order(b));
 
   return (
     <div className="space-y-4">
@@ -185,58 +119,32 @@ export default function SpellsTab({
           <div className="space-y-1">
             {slots.map((total, i) => {
               if (total === 0) return null;
-              const level = i + 1;
-              const key = String(level);
-              const used = usedSlots[key] || 0;
+              const key = String(i + 1);
               return (
-                <div key={level} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className={`text-xs w-10 flex-shrink-0 ${labelText}`}>
-                    {SPELL_LEVEL_LABELS[i]}
-                  </span>
-                  <SpellSlotPips
-                    total={total}
-                    used={used}
-                    onToggle={(d) => handleSpellSlotChange(key, d)}
-                  />
-                  <span className={`text-xs ${labelText}`}>
-                    {used}/{total}
-                  </span>
-                  <UseButtons
-                    label={`a ${SPELL_LEVEL_LABELS[i]} level slot`}
-                    used={used}
-                    total={total}
-                    onChange={(d) => handleSpellSlotChange(key, d)}
-                  />
-                </div>
+                <ResourceTracker
+                  key={key}
+                  title={SPELL_LEVEL_LABELS[i]}
+                  one={`a ${SPELL_LEVEL_LABELS[i]} level slot`}
+                  used={usedSlots[key] || 0}
+                  total={total}
+                  color={SLOT_COLOR}
+                  onChange={(d) => handleSpellSlotChange(key, d)}
+                />
               );
             })}
-            {warlockSlots &&
-              (() => {
-                const key = 'warlock';
-                const used = usedSlots[key] || 0;
-                const { count, level } = warlockSlots;
-                return (
-                  <div
-                    className={`flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 mt-1 border-t ${divider}`}
-                  >
-                    <span className={`text-xs w-10 flex-shrink-0 ${labelText}`}>Pact</span>
-                    <SpellSlotPips
-                      total={count}
-                      used={used}
-                      onToggle={(d) => handleSpellSlotChange(key, d)}
-                    />
-                    <span className={`text-xs ${labelText}`}>
-                      {used}/{count} (lv{level})
-                    </span>
-                    <UseButtons
-                      label="a pact slot"
-                      used={used}
-                      total={count}
-                      onChange={(d) => handleSpellSlotChange(key, d)}
-                    />
-                  </div>
-                );
-              })()}
+            {warlockSlots && (
+              <div className={`pt-1 mt-1 border-t ${divider}`}>
+                <ResourceTracker
+                  title="Pact"
+                  one="a pact slot"
+                  note={`(${SPELL_LEVEL_LABELS[warlockSlots.level - 1]} level)`}
+                  used={usedSlots.warlock || 0}
+                  total={warlockSlots.count}
+                  color={SLOT_COLOR}
+                  onChange={(d) => handleSpellSlotChange('warlock', d)}
+                />
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -245,35 +153,13 @@ export default function SpellsTab({
       {totalSorceryPoints > 0 && (
         <div className={`${cardBgAlt} rounded-lg p-3 space-y-2`}>
           <h4 className={`text-sm font-semibold ${subHeadingText}`}>Sorcery Points</h4>
-          <div className="flex items-center gap-3">
-            <div className="flex-1 min-w-0 flex items-center gap-1 flex-wrap">
-              {Array.from({ length: totalSorceryPoints }).map((_, i) => {
-                const isUsed = i < usedSorceryPoints;
-                return (
-                  <button
-                    key={i}
-                    onClick={() => handleSorceryPointChange(isUsed ? -1 : 1)}
-                    title={isUsed ? 'Restore point' : 'Spend point'}
-                    {...pipProps}
-                    className={`${pip} ${
-                      isUsed
-                        ? 'bg-purple-500 border-purple-400'
-                        : 'bg-gray-700 border-gray-500 hover:border-purple-400'
-                    }`}
-                  />
-                );
-              })}
-            </div>
-            <span className={`text-xs ${labelText}`}>
-              {usedSorceryPoints}/{totalSorceryPoints}
-            </span>
-            <UseButtons
-              label="a sorcery point"
-              used={usedSorceryPoints}
-              total={totalSorceryPoints}
-              onChange={handleSorceryPointChange}
-            />
-          </div>
+          <ResourceTracker
+            one="a sorcery point"
+            used={usedSorceryPoints}
+            total={totalSorceryPoints}
+            color={POINT_COLOR}
+            onChange={handleSorceryPointChange}
+          />
         </div>
       )}
 
@@ -290,7 +176,7 @@ export default function SpellsTab({
               onClick={() => jumpToLevel(lvl)}
               className="min-h-11 min-w-11 px-2 rounded bg-gray-700 text-sm font-medium text-gray-300"
             >
-              {parseInt(lvl) === 0 ? 'Cantrip' : SPELL_LEVEL_LABELS[parseInt(lvl) - 1]}
+              {levelHeading(lvl).replace(' Level', '')}
             </button>
           ))}
         </div>
@@ -322,53 +208,26 @@ export default function SpellsTab({
               <div className={`flex items-center gap-2 mb-2`}>
                 <div className={`flex-1 h-px bg-gray-600`} />
                 <span className={`text-xs font-semibold uppercase tracking-wide ${labelText}`}>
-                  {parseInt(lvl) === 0
-                    ? 'Cantrip'
-                    : `${SPELL_LEVEL_LABELS[parseInt(lvl) - 1]} Level`}
+                  {levelHeading(lvl)}
                 </span>
                 <div className={`flex-1 h-px bg-gray-600`} />
               </div>
-              {spellsByLevel[lvl].map((spell, localIdx) => {
-                const idx = spellIndexByLevel[lvl][localIdx];
-                const spellConfig = getSpellAttackType(spell.name);
-                const attackType = spell.attackType || spellConfig.attackType;
-                const healingInfo = detectHealingSpell(spell.name, spell.description);
-                let healingFormula: string | undefined;
-                if (healingInfo.isHealing) {
-                  const healConfig = getHealingSpell(spell.name);
-                  healingFormula =
-                    healConfig && healConfig.healingDice !== '0'
-                      ? healConfig.healingDice
-                      : extractHealingFormulaFromDescription(spell.description) || undefined;
-                }
+              {spellsByLevel[lvl].map((idx) => {
+                const spell = character.spells[idx];
                 return (
                   <SpellEntry
                     key={idx}
-                    name={spell.name}
-                    level={spell.level}
-                    school={spell.school}
-                    castingTime={spell.castingTime}
-                    range={spell.range}
-                    duration={spell.duration}
-                    description={spell.description}
-                    concentration={spell.concentration}
-                    ritual={spell.ritual}
-                    components={spell.components}
-                    attackType={attackType}
-                    damage={spell.damage}
-                    altDamage={alternateDamage(spell.name, spell.damage)}
-                    spellAttackBonus={character.spellAttackBonus}
-                    spellSaveDC={spell.saveDC || character.spellSaveDC}
+                    character={character}
+                    spell={spell}
+                    lastCast={
+                      lastCast?.list === 'spells' && lastCast.index === idx ? lastCast : undefined
+                    }
+                    onCast={(how) => handleCast('spells', idx, how)}
                     onRollAttack={handleRollAttack}
                     onRollDamage={handleRollDamage}
+                    onRollHealing={handleRollHealing}
                     critOn={critSwitches.has(spellKey(spell.name))}
                     onToggleCrit={() => onToggleCrit(spellKey(spell.name))}
-                    isHealing={healingInfo.isHealing}
-                    healingFormula={healingFormula}
-                    appliesModifier={healingInfo.appliesModifier}
-                    onRollHealing={handleRollHealing}
-                    higherLevels={spell.higherLevels}
-                    editable={false}
                   />
                 );
               })}

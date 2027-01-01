@@ -40,9 +40,20 @@ const isDeathSaves = (v: unknown) =>
   isCount(v.failures, 0, 3) &&
   (v.outright === true || (v.outright === undefined && !!(v.successes || v.failures)));
 
+const isConcentration = (v: unknown) =>
+  isObject(v) &&
+  typeof v.spell === 'string' &&
+  !!v.spell.trim() &&
+  (v.level === undefined || isCount(v.level, 1, 9)) &&
+  (v.saves === undefined ||
+    (Array.isArray(v.saves) &&
+      v.saves.length > 0 &&
+      v.saves.every((damage) => isCount(damage, 1, Number.MAX_SAFE_INTEGER))));
+
 /** Removes status that can't be right. What is good stays exactly as it was. */
 function cleanStatus(c: Record<string, unknown>) {
   if (!isDeathSaves(c.deathSaves)) delete c.deathSaves;
+  if (!isConcentration(c.concentratingOn)) delete c.concentratingOn;
   if (!isCount(c.exhaustion, 1, MAX_EXHAUSTION)) delete c.exhaustion;
   if (c.inspiration !== true) delete c.inspiration;
   const conditions = (Array.isArray(c.conditions) ? c.conditions : []).filter(

@@ -1,7 +1,14 @@
 import type { CharacterData } from '~/types/character';
+import { endConcentration, requestSave, startConcentration } from '~/utils/concentration';
 import { MAX_EXHAUSTION } from '~/utils/conditions';
 import { lifeState, settleLifeState, withDeathSaves } from '~/utils/lifeState';
-import { calculateSorceryPoints, calculateSpellSlots } from '~/utils/characterUtils';
+import {
+  calculateSorceryPoints,
+  calculateSpellSlots,
+  slotsLeft,
+  totalSlots,
+} from '~/utils/characterUtils';
+import { spellLevel, type CastHow, type Spell } from '~/utils/spellRolls';
 
 /**
  * Changes made in play, as opposed to edits: each takes a character and returns the next one.
@@ -11,9 +18,17 @@ import { calculateSorceryPoints, calculateSpellSlots } from '~/utils/characterUt
 const toInt = (value: string | undefined) => parseInt(value ?? '') || 0;
 const clamp = (value: number, max: number) => Math.max(0, Math.min(max, value));
 
-/** Temporary hit points absorb damage first. Hit points stop at 0, where the rest can kill. */
+/**
+ * While concentrating, a hit also asks for a save, or ends it at 0 hit points. The whole amount
+ * counts for the save, whatever temporary hit points absorb.
+ */
 export function applyDamage(c: CharacterData, amount: number, crit = false): CharacterData {
   if (!(amount > 0)) return c;
+  return settleLifeState(requestSave(takeDamage(c, amount, crit), amount));
+}
+
+/** Temporary hit points absorb damage first. Hit points stop at 0, where the rest can kill. */
+function takeDamage(c: CharacterData, amount: number, crit: boolean): CharacterData {
   const temp = toInt(c.temporaryHitPoints);
   const absorbed = Math.min(Math.max(temp, 0), amount);
   const left = toInt(c.currentHitPoints) - (amount - absorbed);
@@ -50,10 +65,10 @@ export function setTempHp(c: CharacterData, value: number): CharacterData {
   return { ...c, temporaryHitPoints: String(Math.max(0, Math.trunc(value) || 0)) };
 }
 
-/** Ends one level of exhaustion too. Other conditions and Inspiration stay. */
+/** Ends concentration and one level of exhaustion too. Other conditions and Inspiration stay. */
 export function longRest(c: CharacterData): CharacterData {
   return settleLifeState({
-    ...(c.exhaustion ? setExhaustion(c, c.exhaustion - 1) : c),
+    ...endConcentration(c.exhaustion ? setExhaustion(c, c.exhaustion - 1) : c),
     currentHitPoints: c.hitPointMaximum,
     temporaryHitPoints: '0',
     spentHitDice: {},
@@ -91,19 +106,28 @@ export function spendHitDie(c: CharacterData, dieSides: number, healed: number):
   };
 }
 
-function totalSlots(c: CharacterData, key: string): number {
-  const { slots, warlockSlots } = calculateSpellSlots(c);
-  return key === 'warlock' ? (warlockSlots?.count ?? 0) : (slots[(parseInt(key) || 1) - 1] ?? 0);
-}
-
-/** Slots of one kind not used yet. Takes the same keys as `changeSpellSlot`. */
-export const slotsLeft = (c: CharacterData, key: string): number =>
-  Math.max(0, totalSlots(c, key) - (c.usedSpellSlots?.[key] ?? 0));
-
 /** key: "1"-"9" for regular spell levels, "warlock" for Pact Magic */
 export function changeSpellSlot(c: CharacterData, key: string, delta: number): CharacterData {
   const used = clamp((c.usedSpellSlots?.[key] ?? 0) + delta, totalSlots(c, key));
   return { ...c, usedSpellSlots: { ...c.usedSpellSlots, [key]: used } };
+}
+
+/**
+ * Spends the chosen slot, if any, and starts concentration for a spell that needs it, as one
+ * change. Nothing happens when that slot isn't left or is too low.
+ */
+export function castSpell(c: CharacterData, spell: Spell, how: CastHow): CharacterData {
+  let level = spellLevel(spell, how.kind === 'cantrip');
+  let next = c;
+  if (how.kind === 'slot') {
+    const slot =
+      how.key === 'warlock' ? calculateSpellSlots(c).warlockSlots?.level : Number(how.key);
+    if (!level || !slot || slot < level || slotsLeft(c, how.key) <= 0) return c;
+    level = slot;
+    next = changeSpellSlot(c, how.key, 1);
+  }
+  if (how.kind === 'ritual' && !spell.ritual) return c;
+  return spell.concentration ? startConcentration(next, spell.name, level || undefined) : next;
 }
 
 export function changeSorceryPoints(c: CharacterData, delta: number): CharacterData {

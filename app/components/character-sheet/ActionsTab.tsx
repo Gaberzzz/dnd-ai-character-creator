@@ -4,6 +4,7 @@ import CritSwitch from '~/components/character-sheet/CritSwitch';
 import RollRow from '~/components/character-sheet/RollRow';
 import SpellEditForm from '~/components/character-sheet/SpellEditForm';
 import PlayStyleSection from '~/components/character-sheet/PlayStyleSection';
+import type { LastCast } from '~/hooks/useCharacterSheet';
 import type { CharacterData, CharacterChangeHandler } from '~/types/character';
 import { attackKey, spellKey, type CritSwitches } from '~/utils/critSwitches';
 import { attackLabel, readAttackBonus } from '~/utils/attacks';
@@ -12,13 +13,7 @@ import {
   type BonusDamageFeature,
   type SmiteOption,
 } from '~/utils/bonusDamageFeatures';
-import {
-  getSpellAttackType,
-  alternateDamage,
-  detectHealingSpell,
-  getHealingSpell,
-  extractHealingFormulaFromDescription,
-} from '~/utils/spellAttackConfig';
+import type { CastHow } from '~/utils/spellRolls';
 import {
   cardBgAlt,
   cardBorder,
@@ -51,7 +46,9 @@ interface ActionsTabProps {
     diceSides?: number,
     key?: string,
   ) => void;
-  handleRollHealing: (spellName: string, healingFormula: string, applyModifier: boolean) => void;
+  handleRollHealing: (spellName: string, healingFormula: string) => void;
+  handleCast: (list: LastCast['list'], index: number, how: CastHow) => void;
+  lastCast: LastCast | null;
   handleRollBonusDamage: (feature: BonusDamageFeature, weaponDamage: string, key: string) => void;
   handleRollSmite: (featureName: string, option: SmiteOption, key: string) => void;
   critSwitches: CritSwitches;
@@ -134,6 +131,8 @@ export default function ActionsTab({
   handleRollAttack,
   handleRollDamage,
   handleRollHealing,
+  handleCast,
+  lastCast,
   handleRollBonusDamage,
   handleRollSmite,
   critSwitches,
@@ -337,48 +336,23 @@ export default function ActionsTab({
             </div>
           ) : (
             <div className="space-y-3">
-              {character.cantrips.map((cantrip, idx) => {
-                const attackConfig = getSpellAttackType(cantrip.name);
-                const healingInfo = detectHealingSpell(cantrip.name, cantrip.description);
-                let healingFormula: string | undefined;
-                if (healingInfo.isHealing) {
-                  const healConfig = getHealingSpell(cantrip.name);
-                  healingFormula =
-                    healConfig && healConfig.healingDice !== '0'
-                      ? healConfig.healingDice
-                      : extractHealingFormulaFromDescription(cantrip.description) || undefined;
-                }
-                return (
-                  <SpellEntry
-                    key={idx}
-                    name={cantrip.name}
-                    level={cantrip.level}
-                    school={cantrip.school}
-                    castingTime={cantrip.castingTime}
-                    range={cantrip.range}
-                    duration={cantrip.duration}
-                    description={cantrip.description}
-                    concentration={cantrip.concentration}
-                    ritual={cantrip.ritual}
-                    components={cantrip.components}
-                    attackType={cantrip.attackType || attackConfig.attackType}
-                    damage={cantrip.damage}
-                    altDamage={alternateDamage(cantrip.name, cantrip.damage)}
-                    spellAttackBonus={character.spellAttackBonus}
-                    spellSaveDC={cantrip.saveDC || character.spellSaveDC}
-                    onRollAttack={handleRollAttack}
-                    onRollDamage={handleRollDamage}
-                    critOn={critSwitches.has(spellKey(cantrip.name))}
-                    onToggleCrit={() => onToggleCrit(spellKey(cantrip.name))}
-                    isHealing={healingInfo.isHealing}
-                    healingFormula={healingFormula}
-                    appliesModifier={healingInfo.appliesModifier}
-                    onRollHealing={handleRollHealing}
-                    higherLevels={cantrip.higherLevels}
-                    editable={false}
-                  />
-                );
-              })}
+              {character.cantrips.map((cantrip, idx) => (
+                <SpellEntry
+                  key={idx}
+                  character={character}
+                  spell={cantrip}
+                  isCantrip
+                  lastCast={
+                    lastCast?.list === 'cantrips' && lastCast.index === idx ? lastCast : undefined
+                  }
+                  onCast={(how) => handleCast('cantrips', idx, how)}
+                  onRollAttack={handleRollAttack}
+                  onRollDamage={handleRollDamage}
+                  onRollHealing={handleRollHealing}
+                  critOn={critSwitches.has(spellKey(cantrip.name))}
+                  onToggleCrit={() => onToggleCrit(spellKey(cantrip.name))}
+                />
+              ))}
             </div>
           )}
         </div>

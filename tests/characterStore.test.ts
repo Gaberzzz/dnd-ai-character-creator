@@ -144,6 +144,47 @@ describe('status fields', () => {
   });
 });
 
+describe('concentration', () => {
+  const up = { ...sampleCharacter, currentHitPoints: '5' };
+  const load = (concentratingOn: unknown, hp = '5') => {
+    const result = parseCharacter({ ...up, currentHitPoints: hp, concentratingOn });
+    return result.ok ? result.character : null;
+  };
+
+  it.each([
+    { spell: 'Bless' },
+    { spell: 'Bless', level: 9 },
+    { spell: ' Odd  name ', level: 1, saves: [5, 30] },
+  ])('comes back exactly as written: %j', (concentratingOn) => {
+    expect(load(concentratingOn)).toStrictEqual({ ...up, concentratingOn });
+  });
+
+  it.each<[unknown]>([
+    [{}],
+    [{ level: 1 }],
+    [{ spell: '' }],
+    [{ spell: '  ' }],
+    [{ spell: 5 }],
+    ['Bless'],
+    [null],
+    ...[0, 10, 1.5, '1', null].map((level) => [{ spell: 'Bless', level }] as [unknown]),
+    ...[[], [0], [-1], [1.5], ['5'], [5, 0], 5, null].map(
+      (saves) => [{ spell: 'Bless', saves }] as [unknown],
+    ),
+  ])('is removed when damaged: %j', (concentratingOn: unknown) => {
+    expect(load(concentratingOn)).toStrictEqual(up);
+  });
+
+  it('is removed at 0 hit points', () => {
+    expect(load({ spell: 'Bless' }, '0')).not.toHaveProperty('concentratingOn');
+  });
+
+  it('adds nothing to a character without it', () => {
+    const result = parseCharacter(up);
+    expect(result.ok && 'concentratingOn' in result.character).toBe(false);
+  });
+});
+
 describe('the stored character', () => {
   it('comes back as written, with the last view', () => {
     const { items, get } = fakeStorage();

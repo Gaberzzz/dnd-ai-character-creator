@@ -165,6 +165,14 @@ describe('applyLevelUp', () => {
     expect(cleared.skills.stealth.bonus).toBeUndefined();
   });
 
+  it('keeps concentration and spent slots, which the reply can’t change', () => {
+    const status = { concentratingOn: { spell: 'Bless', level: 1 }, usedSpellSlots: { '1': 2 } };
+    const reply = { set: { concentratingOn: { spell: 'Fly' }, usedSpellSlots: {} } };
+    const { character } = applyLevelUp({ ...ranger(), ...status }, reply);
+    expect(character).toMatchObject(status);
+    expect(character.concentratingOn).toEqual(status.concentratingOn);
+  });
+
   it('leaves every field the change set does not name exactly as it was', () => {
     const before = ranger();
     const { character } = applyLevelUp(before, levelUpChange);

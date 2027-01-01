@@ -280,6 +280,50 @@ test.describe('status', () => {
   });
 });
 
+const LONG_NAME = 'Otherworldly Emanation of the Seventh Silver Dawn';
+const concentrating: CharacterData = {
+  ...sampleCaster,
+  spells: sampleCaster.spells.map((spell, i) => (i === 0 ? { ...spell, name: LONG_NAME } : spell)),
+  temporaryHitPoints: '0',
+  concentratingOn: { spell: LONG_NAME, level: 3, saves: [30] },
+  exhaustion: 2,
+  conditions: ['stunned', 'poisoned'],
+  inspiration: true,
+};
+
+test.describe('concentrating', () => {
+  test.use({ hasTouch: true });
+
+  for (const width of [320, 360, 390, 768, 1024, 1440]) {
+    test(`with a save due and a condition fits ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 667 });
+      await openSheet(page, concentrating);
+      const check = async () => {
+        expect(await smallControls(page)).toEqual([]);
+        await expectNoOverflow(page);
+      };
+      // Something to undo, and a second save.
+      if (width < 1280) await page.getByRole('button', { name: /^Hit points/ }).click();
+      await page.getByRole('spinbutton', { name: /^Amount/ }).fill('5');
+      await page.getByRole('button', { name: 'Damage', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Undo 5 damage' })).toBeVisible();
+      await check();
+      await page.getByRole('button', { name: /^Concentrating on / }).click();
+      const panel = page.getByRole('group', { name: 'Concentration', exact: true });
+      await expect(panel).toBeInViewport();
+      await check();
+      await page.keyboard.press('Escape');
+
+      if (width < 640) await goTo(page, 'Spells');
+      else await page.getByRole('button', { name: 'Spells', exact: true }).click();
+      await page.getByRole('button', { name: new RegExp(`^${LONG_NAME}`) }).click();
+      await page.getByRole('button', { name: `Cast ${LONG_NAME}` }).click();
+      await expect(page.getByRole('group', { name: `Cast ${LONG_NAME} with` })).toBeVisible();
+      await check();
+    });
+  }
+});
+
 const SAVES = ['Strength', 'Dexterity', 'Constitution', 'Intelligence', 'Wisdom', 'Charisma'];
 const withSaves = (names: string[]): CharacterData => ({
   ...sampleCharacter,
@@ -326,6 +370,25 @@ test.describe('saving throws', () => {
       exhaustion: 2,
       conditions: ['incapacitated', 'unconscious', 'poisoned'],
     });
+    await goTo(page, 'Stats');
+    await expect(saves(page)).toHaveCount(6);
+    const nav = (await bar(page).boundingBox())!;
+    for (const save of await saves(page).all()) {
+      const box = (await save.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(nav.y);
+    }
+  });
+
+  test('all six still show while concentrating with a save due', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    const { concentratingOn, exhaustion, conditions } = concentrating;
+    await openSheet(page, { ...withSaves(SAVES), concentratingOn, exhaustion, conditions });
+    for (const section of SECTIONS) {
+      await goTo(page, section);
+      for (const name of [/^Concentrating on /, 'Roll concentration save, DC 15']) {
+        await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+      }
+    }
     await goTo(page, 'Stats');
     await expect(saves(page)).toHaveCount(6);
     const nav = (await bar(page).boundingBox())!;

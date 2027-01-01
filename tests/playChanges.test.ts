@@ -3,6 +3,7 @@ import type { CharacterData } from '~/types/character';
 import {
   applyDamage,
   applyHealing,
+  castSpell,
   changeSorceryPoints,
   changeSpellSlot,
   longRest,
@@ -12,7 +13,8 @@ import {
   toggleCondition,
   toggleInspiration,
 } from '~/utils/playChanges';
-import { lifeState } from '~/utils/lifeState';
+import { applyDeathSave, lifeState } from '~/utils/lifeState';
+import type { Spell } from '~/utils/spellRolls';
 import { sampleCaster } from './fixtures/sampleCaster';
 import { sampleCharacter } from './fixtures/sampleCharacter';
 
@@ -173,5 +175,126 @@ describe('conditions, exhaustion and Inspiration', () => {
     expect(rested).toMatchObject({ exhaustion: 2, conditions: ['prone'], inspiration: true });
     expect(longRest({ ...c, exhaustion: 1 })).not.toHaveProperty('exhaustion');
     expect(longRest(c)).not.toHaveProperty('exhaustion');
+  });
+});
+
+describe('casting', () => {
+  const spell = (level: number | string, changes: Partial<Spell> = {}): Spell => ({
+    ...sampleCaster.spells[0],
+    name: 'Test',
+    level: String(level),
+    concentration: false,
+    ...changes,
+  });
+  /** Every level of slot, and pact slots of 5th level. */
+  const archmage: CharacterData = Object.freeze({
+    ...sampleCaster,
+    classes: [
+      { name: 'Wizard', subclass: '', level: 20 },
+      { name: 'Warlock', subclass: '', level: 9 },
+    ],
+  });
+  const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'warlock'];
+  const levelOf = (key: string) => (key === 'warlock' ? 5 : Number(key));
+
+  it('spends exactly the chosen slot, for every level', () => {
+    for (let level = 1; level <= 9; level++) {
+      for (const key of KEYS) {
+        const after = castSpell(archmage, spell(level), { kind: 'slot', key });
+        if (levelOf(key) < level) expect(after).toBe(archmage);
+        else expect(after).toStrictEqual({ ...archmage, usedSpellSlots: { [key]: 1 } });
+      }
+    }
+  });
+
+  it('does nothing without that slot, or a level to compare it with', () => {
+    const slot = (key: string) => ({ kind: 'slot' as const, key });
+    const used = { ...archmage, usedSpellSlots: { '9': 1, warlock: 2 } };
+    expect(castSpell(used, spell(1), slot('9'))).toBe(used);
+    expect(castSpell(used, spell(1), slot('warlock'))).toBe(used);
+    expect(castSpell(sampleCharacter, spell(1), slot('9'))).toBe(sampleCharacter);
+    expect(castSpell(archmage, spell(''), slot('9'))).toBe(archmage);
+  });
+
+  it('spends nothing for a cantrip, a ritual or no slot', () => {
+    expect(castSpell(archmage, spell(0), { kind: 'cantrip' })).toBe(archmage);
+    expect(castSpell(archmage, spell(3), { kind: 'free' })).toBe(archmage);
+    expect(castSpell(archmage, spell(3, { ritual: true }), { kind: 'ritual' })).toBe(archmage);
+  });
+
+  it('concentrates at the level of the slot, or else of the spell', () => {
+    const bless = (changes: Partial<Spell> = {}) =>
+      spell(1, { name: 'Bless', concentration: true, ritual: true, ...changes });
+    const level = (c: CharacterData) => c.concentratingOn?.level;
+    expect(castSpell(archmage, bless(), { kind: 'slot', key: '3' })).toStrictEqual({
+      ...archmage,
+      usedSpellSlots: { '3': 1 },
+      concentratingOn: { spell: 'Bless', level: 3 },
+    });
+    expect(level(castSpell(archmage, bless(), { kind: 'slot', key: 'warlock' }))).toBe(5);
+    expect(level(castSpell(archmage, bless(), { kind: 'ritual' }))).toBe(1);
+    expect(level(castSpell(archmage, bless(), { kind: 'free' }))).toBe(1);
+    const unknown = castSpell(archmage, bless({ level: '' }), { kind: 'free' });
+    expect(unknown.concentratingOn).toStrictEqual({ spell: 'Bless' });
+    const cantrip = castSpell(archmage, bless({ level: '0' }), { kind: 'cantrip' });
+    expect(cantrip.concentratingOn).toStrictEqual({ spell: 'Bless' });
+    // Only a ritual can be cast as one.
+    const not = bless({ ritual: false });
+    expect(castSpell(archmage, not, { kind: 'ritual' })).toBe(archmage);
+  });
+
+  it('replaces concentration only with a concentration spell', () => {
+    const before = { ...archmage, concentratingOn: { spell: 'Fly', level: 3, saves: [30] } };
+    const how = { kind: 'slot' as const, key: '1' };
+    expect(castSpell(before, spell(1), how).concentratingOn).toBe(before.concentratingOn);
+    const bless = spell(1, { name: 'Bless', concentration: true });
+    expect(castSpell(before, bless, how).concentratingOn).toStrictEqual({
+      spell: 'Bless',
+      level: 1,
+    });
+    const down = { ...archmage, currentHitPoints: '0' };
+    expect(castSpell(down, bless, how)).toStrictEqual({ ...down, usedSpellSlots: { '1': 1 } });
+  });
+
+  it('asks for a save with the full damage, also when temporary HP absorb it', () => {
+    const c = { ...withHp('28', '10'), concentratingOn: { spell: 'Bless', level: 1 } };
+    const hit = applyDamage(c, 7);
+    expect([hp(hit), hit.concentratingOn?.saves]).toEqual([['28', '3'], [7]]);
+    expect(applyDamage(hit, 20).concentratingOn?.saves).toEqual([7, 20]);
+  });
+
+  it('ends at 0 HP, on an outright death and on a long rest', () => {
+    const c = { ...withHp('20'), concentratingOn: { spell: 'Bless', level: 1, saves: [5] } };
+    for (const after of [applyDamage(c, 20), applyDamage(c, 500), longRest(c)]) {
+      expect(after).not.toHaveProperty('concentratingOn');
+    }
+    expect(applyDamage(withHp('20'), 5)).not.toHaveProperty('concentratingOn');
+    for (const after of [applyHealing(c, 5), setTempHp(c, 5), toggleCondition(c, 'stunned')]) {
+      expect(after.concentratingOn).toEqual(c.concentratingOn);
+    }
+  });
+
+  it('never concentrates below 1 HP, whatever happens', () => {
+    const bless = spell(1, { name: 'Bless', concentration: true });
+    const cast = (c: CharacterData) => castSpell(c, bless, { kind: 'free' });
+    const changes: ((c: CharacterData) => CharacterData)[] = [
+      cast,
+      (c) => applyDamage(c, 1),
+      (c) => applyDamage(c, 25),
+      (c) => applyDamage(c, 999),
+      (c) => applyHealing(c, 3),
+      (c) => applyDeathSave(c, 20),
+      (c) => applyDeathSave(c, 9),
+      (c) => spendHitDie(c, 10, 2),
+      (c) => setTempHp(c, 4),
+      longRest,
+    ];
+    let states = [withHp('20'), withHp('0')].map((c) => cast(c));
+    for (let depth = 0; depth < 3; depth++) {
+      states = states.flatMap((c) => changes.map((change) => change(c)));
+      for (const c of states) {
+        if (c.concentratingOn) expect(lifeState(c)).toBe('up');
+      }
+    }
   });
 });

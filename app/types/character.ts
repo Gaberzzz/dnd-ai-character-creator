@@ -55,6 +55,12 @@ export interface CharacterData {
   conditions?: string[];
   /** 1 to 6. Absent when there is none. */
   exhaustion?: number;
+  /**
+   * The one spell the character concentrates on, by the name it was cast with. Present only above
+   * 0 hit points. `level` is absent for a cantrip or an unknown level. `saves` has the damage of
+   * each hit that still needs a save, oldest first, and is absent when there are none.
+   */
+  concentratingOn?: { spell: string; level?: number; saves?: number[] };
   /** Absent when the character doesn't have it. */
   inspiration?: true;
   hitDice: string;

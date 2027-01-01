@@ -5,6 +5,7 @@ import { PLAY_STYLE_FIELD } from '~/utils/pdfLink';
 import { INITIATIVE, withInitiative } from './fixtures/initiative';
 import { sampleCaster } from './fixtures/sampleCaster';
 import { sampleCharacter, withoutClasses } from './fixtures/sampleCharacter';
+import { recorded } from './fixtures/srdSpells';
 
 const multiclass: CharacterData = {
   ...sampleCharacter,
@@ -349,5 +350,33 @@ describe('status during play', () => {
       inspiration: true,
     };
     expect(map({ ...status, class: '' })).toEqual(map({ ...plain, class: '' }));
+    const up = { ...sampleCharacter, class: '' };
+    const concentratingOn = { spell: 'Bless', level: 1, saves: [5] };
+    expect(map({ ...up, concentratingOn })).toEqual(map(up));
+  });
+});
+
+describe('cantrip damage', () => {
+  const description = recorded('Fire Bolt').desc!.join(' ');
+  const saved = (damage: string): CharacterData => ({
+    ...wizard,
+    cantrips: [spell('Fire Bolt', '0', { damage, description })],
+  });
+
+  it.each([mapCharacterToPDF, mapCharacterToPDF2024])('follows the level in both PDFs', (map) => {
+    const fields = map({ ...saved('1d10 fire'), class: '' });
+    expect(fields).toEqual(map({ ...saved('2d10 fire'), class: '' }));
+    expect(JSON.stringify(fields)).toContain('2d10 fire');
+    expect(JSON.stringify(fields)).not.toContain('1d10 fire');
+  });
+
+  it('is in the Actions row and the spell notes', () => {
+    const fields = Object.values(mapCharacterToPDF2024(saved('1d10 fire')));
+    expect(fields.filter((value) => /^2d10 fire/.test(String(value)))).toHaveLength(2);
+  });
+
+  it('stays as it is when it was typed by hand', () => {
+    const fields = JSON.stringify(mapCharacterToPDF2024(saved('1d10+4 fire')));
+    expect(fields).toContain('1d10+4 fire');
   });
 });

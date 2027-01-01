@@ -22,6 +22,8 @@ const render = (character: CharacterData, props: Partial<ComponentProps<typeof A
       handleRollAttack: noop,
       handleRollDamage: noop,
       handleRollHealing: noop,
+      handleCast: noop,
+      lastCast: null,
       handleRollBonusDamage: noop,
       handleRollSmite: noop,
       critSwitches: new Set<string>(),
@@ -128,5 +130,25 @@ describe('Crit switch', () => {
 
   it('is hidden in edit mode', () => {
     expect(switches(render(withAttack('+7'), { isEditing: true }))).toEqual([]);
+  });
+});
+
+describe('cantrips', () => {
+  const cantrip = {
+    ...samplePaladin.cantrips[0],
+    name: 'Chill of the Grave',
+    level: '0',
+    school: 'Necromancy',
+    castingTime: '1 action',
+    range: '120 feet',
+    duration: '1 round',
+    description: 'A hand.',
+    damage: '1d8 necrotic',
+    attackType: 'none' as const,
+  };
+
+  // The damage button itself is in the opened spell, which tests/e2e/casting.spec.ts checks.
+  it('show their damage also when the app doesn’t know the attack', () => {
+    expect(text(render({ ...samplePaladin, cantrips: [cantrip] }))).toContain('1d8');
   });
 });

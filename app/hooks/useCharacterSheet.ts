@@ -2,12 +2,13 @@ import { useCallback, useEffect, useState, useMemo, useRef } from 'react';
 import type { CharacterChangeHandler, CharacterData, Feature } from '~/types/character';
 import {
   calculateModifier,
+  calculateSpellSlots,
   calculateTotalLevel,
   normalizeCharacterData,
-  getSpellcastingAbilityScore,
   getHitDiceGroups,
   abilityToSkills,
   skillToAbility,
+  slotsLeft,
   SPELL_LEVEL_LABELS,
 } from '~/utils/characterUtils';
 import {
@@ -34,6 +35,13 @@ import { afterToHit, NO_CRITS, spellKey, toggleCrit } from '~/utils/critSwitches
 import { useSharedRolls } from '~/hooks/useSharedRolls';
 import type { RollProblemDetails } from '~/components/character-sheet/RollProblem';
 import { parseCharacter } from '~/utils/characterStore';
+import {
+  concentrationBonus,
+  concentrationDC,
+  concentrationNotice,
+  endConcentration,
+  resolveSave,
+} from '~/utils/concentration';
 import { CONDITIONS } from '~/utils/conditions';
 import {
   applyDeathSave,
@@ -49,16 +57,17 @@ import { editsBreakUndo, recordChange, sealNewest, undoChange, type UndoEntry } 
 import {
   applyDamage,
   applyHealing,
+  castSpell,
   changeSorceryPoints,
   changeSpellSlot,
   longRest,
   setExhaustion,
   setTempHp,
-  slotsLeft,
   spendHitDie,
   toggleCondition,
   toggleInspiration,
 } from '~/utils/playChanges';
+import { spellLevel, type CastHow } from '~/utils/spellRolls';
 import { buildSheetLink } from '~/utils/pdfLink';
 import { INITIAL_SECTION, selectSection, type Section } from '~/utils/sheetSections';
 
@@ -71,6 +80,20 @@ function startDownload(url: string, filename = '') {
   link.click();
   document.body.removeChild(link);
 }
+
+/** The spell cast last, by its place on the sheet, because two can have the same name. */
+export interface LastCast {
+  list: 'cantrips' | 'spells';
+  index: number;
+  /** The level its rolls are for, or null when it isn't known. */
+  level: number | null;
+  /** Such as "Cast with a 2nd-level slot" */
+  text: string;
+}
+
+/** What a change did to the character's state and concentration, in words. */
+const changeNotice = (before: CharacterData, after: CharacterData) =>
+  [lifeNotice(before, after), concentrationNotice(before, after)].filter(Boolean).join('. ');
 
 /** Downloads a file made here. It is released later, because iPhones read it after the click. */
 function downloadFile(blob: Blob, filename: string) {
@@ -109,6 +132,7 @@ export function useCharacterSheet(
   /** The latest change that isn't a roll, for screen readers. The id makes a repeat count. */
   const [statusNotice, setStatusNotice] = useState({ id: 0, text: '' });
   const [damageIsCrit, setDamageIsCrit] = useState(false);
+  const [lastCast, setLastCast] = useState<LastCast | null>(null);
   const [openSmitePicker, setOpenSmitePicker] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -137,7 +161,7 @@ export function useCharacterSheet(
     setCharacter(change);
     setBeforeEdit((prev) => prev && change(prev));
     if (undoLabel) setUndoList((prev) => recordChange(prev, undoLabel, committed, after, joinKey));
-    announce(notice ?? lifeNotice(committed, after));
+    announce(notice ?? changeNotice(committed, after));
   };
 
   const announce = (text: string) => {
@@ -149,6 +173,7 @@ export function useCharacterSheet(
     if (!newest || isEditing) return;
     setCharacter((prev) => undoChange(prev, newest));
     setUndoList(rest);
+    setLastCast(null);
     announce(`Undone: ${newest.label}`);
   };
 
@@ -515,11 +540,8 @@ export function useCharacterSheet(
     });
   };
 
-  const handleRollHealing = (spellName: string, healingFormula: string, applyModifier: boolean) => {
-    const abilityMod = applyModifier
-      ? calculateModifier(getSpellcastingAbilityScore(character))
-      : 0;
-    addRollOrExplain(rollHealing(spellName, healingFormula, abilityMod), {
+  const handleRollHealing = (spellName: string, healingFormula: string) => {
+    addRollOrExplain(rollHealing(spellName, healingFormula), {
       name: spellName,
       text: healingFormula,
     });
@@ -551,6 +573,49 @@ export function useCharacterSheet(
     addRoll(roll);
     applyPlayChange((c) => changeSpellSlot(c, option.slotKey, 1), `${featureName} slot`);
   };
+
+  /** Casts a spell outside editing: its slot and its concentration are one change, and one undo. */
+  const handleCast = (list: LastCast['list'], index: number, how: CastHow) => {
+    const spell = character[list][index];
+    if (!spell) return;
+    // A second tap can come after the last slot is gone.
+    if (how.kind === 'slot' && slotsLeft(character, how.key) <= 0) return;
+    const change = (c: CharacterData) => castSpell(c, spell, how);
+    let level = spellLevel(spell, list === 'cantrips');
+    let way = '';
+    if (how.kind === 'slot') {
+      const pact = how.key === 'warlock';
+      level = pact ? (calculateSpellSlots(character).warlockSlots?.level ?? null) : Number(how.key);
+      const label = SPELL_LEVEL_LABELS[(level ?? 1) - 1];
+      way = pact ? ` with a pact slot, ${label} level` : ` with a ${label}-level slot`;
+    } else if (how.kind === 'ritual') way = ' as a ritual';
+    else if (how.kind === 'free') way = ' without a slot';
+
+    const now = spell.concentration && change(character).concentratingOn;
+    const started = now ? `. Concentrating on ${now.spell}` : '';
+    applyPlayChange(change, `casting ${spell.name}`, {
+      notice: `Cast ${spell.name}${way}${started}`,
+    });
+    setLastCast({ list, index, level, text: `Cast${way}` });
+  };
+
+  const handleRollConcentrationSave = () => {
+    const on = character.concentratingOn;
+    const bonus = concentrationBonus(character);
+    if (!on?.saves?.length || bonus === null) return;
+    const dc = concentrationDC(on.saves[0]);
+    const { total } = addD20Roll((mode) => rollSavingThrow('Concentration', bonus, mode));
+    const passed = total >= dc;
+    setRollNotice(`${passed ? 'Kept' : 'Lost'} ${on.spell}`);
+    applyPlayChange((c) => resolveSave(c, passed), 'concentration save', { notice: '' });
+  };
+  /** For dice rolled at the table, and for a DM's ruling. */
+  const handleResolveSave = (passed: boolean) =>
+    applyPlayChange((c) => resolveSave(c, passed), 'concentration save', {
+      ...(passed && { notice: `Kept ${character.concentratingOn?.spell}` }),
+    });
+  const handleEndConcentration = () =>
+    applyPlayChange(endConcentration, `ending ${character.concentratingOn?.spell}`);
 
   const handleToggleCrit = (key: string) => setCritSwitches((prev) => toggleCrit(prev, key));
 
@@ -609,8 +674,13 @@ export function useCharacterSheet(
       ...(lifeState(character) === 'up'
         ? []
         : [`It ends the ${lifeState(character)} state and clears death saves.`]),
+      ...(character.concentratingOn
+        ? [`It also ends concentration on ${character.concentratingOn.spell}.`]
+        : []),
     ];
-    if (window.confirm(question.join(' '))) applyPlayChange(longRest, 'long rest');
+    if (!window.confirm(question.join(' '))) return;
+    applyPlayChange(longRest, 'long rest');
+    setLastCast(null);
   };
 
   const handleSpellSlotChange = (key: string, delta: number) =>
@@ -657,6 +727,7 @@ export function useCharacterSheet(
 
   const startEditing = () => {
     setBeforeEdit(character);
+    setLastCast(null);
     setCharacter(syncInitiative);
   };
 
@@ -665,7 +736,7 @@ export function useCharacterSheet(
     setCharacter(edited);
     if (beforeEdit) {
       if (editsBreakUndo(beforeEdit, edited)) setUndoList([]);
-      announce(lifeNotice(beforeEdit, edited));
+      announce(changeNotice(beforeEdit, edited));
     }
     setBeforeEdit(null);
   };
@@ -699,6 +770,7 @@ export function useCharacterSheet(
         if (!parsed.ok) throw new Error(parsed.reason);
         setCharacter(normalizeCharacterData(parsed.character));
         setUndoList([]);
+        setLastCast(null);
         setDamageIsCrit(false);
         setRollProblem(null);
         setRollMode('normal');
@@ -745,6 +817,7 @@ export function useCharacterSheet(
     dismissLatestRoll,
     rollProblem,
     dismissRollProblem,
+    lastCast,
     openSmitePicker,
     setOpenSmitePicker,
     fileInputRef,
@@ -784,6 +857,10 @@ export function useCharacterSheet(
     handleRollHealing,
     handleRollBonusDamage,
     handleRollSmite,
+    handleCast,
+    handleRollConcentrationSave,
+    handleResolveSave,
+    handleEndConcentration,
     handleClearHistory,
     handleApplyHealing,
     handleApplyDamage,
