@@ -1,7 +1,18 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { sampleCaster } from '../fixtures/sampleCaster';
+import { samplePaladin } from '../fixtures/samplePaladin';
 import { sampleCharacter } from '../fixtures/sampleCharacter';
-import { bar, expectNoOverflow, goTo, openSheet, overflowing, PHONE, SECTIONS } from './helpers';
+import type { CharacterData } from '~/types/character';
+import {
+  bar,
+  expectNoOverflow,
+  goTo,
+  openSheet,
+  overflowing,
+  PHONE,
+  SECTIONS,
+  smallControls,
+} from './helpers';
 
 const CHARACTERS = { ranger: sampleCharacter, caster: sampleCaster };
 
@@ -52,6 +63,43 @@ test('everything that opens over the sheet fits the narrowest phone', async ({ p
     await page.getByRole('button', { name }).click();
     await expectNoOverflow(page);
     await page.keyboard.press('Escape');
+  }
+});
+
+test.describe('with touch', () => {
+  test.use({ hasTouch: true });
+
+  for (const width of [320, 360, 1440]) {
+    test(`attacks with crits on, and the longest result, fit ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 740 });
+      await openSheet(page, {
+        ...samplePaladin,
+        attacks: [
+          ...samplePaladin.attacks,
+          {
+            name: 'Moonbrand of the Seventh Silver Dawn',
+            atkBonus: '+7',
+            damage: '2d6 + 4 radiant',
+          },
+        ],
+      });
+      if (width < 640) await goTo(page, 'Actions');
+      for (const crit of await page.getByRole('switch').all()) await crit.click();
+      await page.getByRole('button', { name: 'Divine Smite' }).first().click();
+      await expect(page.getByRole('button', { name: /^2nd level \(6d8\)/ })).toBeVisible();
+      expect(await smallControls(page)).toEqual([]);
+      // Wider screens open the choices over the page, so close them there.
+      if (width >= 640) await page.getByRole('button', { name: 'Divine Smite' }).first().click();
+      await expectNoOverflow(page);
+
+      await page.getByRole('switch', { name: /^Moonbrand/ }).click();
+      await page.evaluate(() => (Math.random = () => 0.99));
+      await page.getByRole('button', { name: 'Advantage', exact: true }).click();
+      await page.getByRole('button', { name: /^Roll Moonbrand .* Attack/ }).click();
+      await expect(page.getByRole('status')).toContainText('Crit on for Moonbrand');
+      await expect(page.getByText('(natural 20; advantage: 20 over 20)').first()).toBeAttached();
+      await expectNoOverflow(page);
+    });
   }
 });
 
@@ -125,8 +173,9 @@ test.describe('on a phone', () => {
       .click();
     const heading = page.getByText('7th Level', { exact: true });
     await expect(heading).toBeInViewport();
-    // Not hidden behind the pinned strip.
-    expect((await heading.boundingBox())!.y).toBeGreaterThan(56);
+    // Not hidden behind the pinned strip and the advantage setting.
+    const pinned = (await page.getByRole('group', { name: 'Next d20 roll' }).boundingBox())!;
+    expect((await heading.boundingBox())!.y).toBeGreaterThan(pinned.y + pinned.height);
   });
 
   test('turning the phone keeps the section', async ({ page }) => {
@@ -144,8 +193,8 @@ test('desktop keeps its four columns in order', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openSheet(page, sampleCharacter);
   const columns = [
-    page.getByText('Strength', { exact: true }),
-    page.getByText('Intelligence', { exact: true }),
+    page.getByText('Strength', { exact: true }).filter({ visible: true }),
+    page.getByText('Intelligence', { exact: true }).filter({ visible: true }),
     page.getByRole('heading', { name: 'Weapons & Attacks' }),
     page.getByRole('heading', { name: 'Roll History' }),
   ];
@@ -155,4 +204,64 @@ test('desktop keeps its four columns in order', async ({ page }) => {
   expect(new Set(x.map(Math.round)).size).toBe(4);
   for (const b of boxes) expect(b!.y).toBeLessThan(500);
   await expect(bar(page)).toBeHidden();
+});
+
+const SAVES = ['Strength', 'Dexterity', 'Constitution', 'Intelligence', 'Wisdom', 'Charisma'];
+const withSaves = (names: string[]): CharacterData => ({
+  ...sampleCharacter,
+  savingThrows: Object.fromEntries(
+    names.map((name) => [name.toLowerCase(), { proficient: name === 'Wisdom', value: '+4' }]),
+  ),
+});
+
+test.describe('saving throws', () => {
+  const saves = (page: Page) =>
+    page.getByRole('button', { name: /^Roll \w+ Save, / }).filter({ visible: true });
+  const card = (page: Page) => page.getByRole('heading', { name: 'Saving Throws' });
+
+  test('all six show on a small phone without scrolling', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await openSheet(page, withSaves(SAVES));
+    await goTo(page, 'Stats');
+    await expect(saves(page)).toHaveCount(6);
+    const pinned = (await page.getByRole('group', { name: 'Next d20 roll' }).boundingBox())!;
+    const nav = (await bar(page).boundingBox())!;
+    for (const [i, name] of SAVES.entries()) {
+      const save = saves(page).nth(i);
+      const label = `Roll ${name} Save, +4${name === 'Wisdom' ? ', proficient' : ''}`;
+      await expect(save).toHaveAccessibleName(label);
+      const box = (await save.boundingBox())!;
+      expect(box.y, name).toBeGreaterThanOrEqual(pinned.y + pinned.height);
+      expect(box.y + box.height, name).toBeLessThanOrEqual(nav.y);
+    }
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+    // The result leaves all of them in place and free to tap.
+    const wisdom = (await saves(page).nth(4).boundingBox())!;
+    for (const i of [0, 1, 2, 3, 4, 5]) await saves(page).nth(i).click({ timeout: 1000 });
+    await expect(page.getByRole('status').getByRole('button')).toBeInViewport({ ratio: 1 });
+    expect(await saves(page).nth(4).boundingBox()).toEqual(wisdom);
+  });
+
+  test('stay with their ability on wider screens and while editing', async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 900 });
+    await openSheet(page, withSaves(SAVES));
+    for (const width of [768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(card(page)).toBeHidden();
+      await expect(saves(page)).toHaveCount(6);
+    }
+    await page.setViewportSize({ width: 375, height: 667 });
+    await expect(card(page)).toBeVisible();
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    await expect(card(page)).toBeHidden();
+    await expect(page.getByLabel('Wisdom save bonus or penalty')).toBeVisible();
+  });
+
+  test('that a file leaves out are skipped', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await openSheet(page, withSaves(SAVES.slice(0, 4)));
+    await expect(saves(page)).toHaveCount(4);
+  });
 });

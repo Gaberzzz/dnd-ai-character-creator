@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
 import { Trash2, Dice5 } from 'lucide-react';
+import NaturalBadge from '~/components/character-sheet/NaturalBadge';
 import type { DisplayRoll } from '~/components/RollHistoryPanel';
 import { formatTimestamp, rollCustomFormula } from '~/utils/diceRoller';
 import type { RollResult } from '~/utils/diceRoller';
@@ -78,6 +79,7 @@ function RollItem({ roll, compact = false }: RollItemProps) {
           <p className={`text-orange-300 font-mono break-words ${compact ? 'text-xs' : 'text-sm'}`}>
             {roll.breakdown}
           </p>
+          <NaturalBadge natural={roll.natural} />
           {!compact && (
             <p className="text-xs text-gray-500 mt-1">{formatTimestamp(roll.timestamp)}</p>
           )}

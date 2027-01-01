@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Dice5, Heart, Shield, Sword } from 'lucide-react';
+import { Heart, Shield, Sword } from 'lucide-react';
+import RollRow from '~/components/character-sheet/RollRow';
 import { useDismiss } from '~/hooks/useDismiss';
 import type { CharacterData } from '~/types/character';
 import {
-  btnDice,
   btnPrimary,
   btnSecondary,
   cardBg,
@@ -92,14 +92,11 @@ export default function VitalsStrip({
           <span className={`text-xs font-bold ${headingText}`}>AC</span>
           <span className={`text-lg font-bold ${subHeadingText}`}>{character.armorClass}</span>
         </div>
-        <div className="flex items-center gap-1">
+        <RollRow label={`Roll Initiative, ${calculatedInitiative}`} onRoll={onRollInitiative}>
           <Sword className={headingText} size={14} aria-hidden />
           <span className={`text-xs font-bold ${headingText}`}>Init</span>
           <span className={`text-lg font-bold ${subHeadingText}`}>{calculatedInitiative}</span>
-          <button onClick={onRollInitiative} className={btnDice} aria-label="Roll Initiative">
-            <Dice5 className="w-5 h-5" />
-          </button>
-        </div>
+        </RollRow>
       </div>
 
       {panelOpen && (

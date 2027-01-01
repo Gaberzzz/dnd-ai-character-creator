@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { CharacterData, CharacterChangeHandler } from '~/types/character';
 import AbilityCardsPanel, { type AbilityDef } from './AbilityCardsPanel';
+import SavingThrowsCard from './SavingThrowsCard';
 import { card, headingText, subHeadingText, labelText, divider, touchTarget } from '~/utils/theme';
 import { getHitDiceByClass, getHitDiceGroups } from '~/utils/characterUtils';
 
@@ -75,6 +76,13 @@ export default function LeftStatsPanel({
 
   return (
     <div className="space-y-3">
+      {!isEditing && (
+        <SavingThrowsCard
+          savingThrows={character.savingThrows}
+          handleRollSavingThrow={handleRollSavingThrow}
+        />
+      )}
+
       {/* Proficiency, Speed, Hit Dice, Passive Senses */}
       <div className={card}>
         <div className="space-y-2">

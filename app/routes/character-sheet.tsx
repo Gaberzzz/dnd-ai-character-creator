@@ -10,11 +10,10 @@ import InventoryTab from '~/components/character-sheet/InventoryTab';
 import FeaturesTab from '~/components/character-sheet/FeaturesTab';
 import BackgroundTab from '~/components/character-sheet/BackgroundTab';
 import BottomNav from '~/components/character-sheet/BottomNav';
+import RollModeBar from '~/components/character-sheet/RollModeBar';
 import RollProblem from '~/components/character-sheet/RollProblem';
 import RollToast from '~/components/character-sheet/RollToast';
 import VitalsStrip from '~/components/character-sheet/VitalsStrip';
-import { initiativeOf } from '~/utils/characterDerive';
-import { rollAbilityCheck } from '~/utils/diceRoller';
 import { SECTION_LABELS, TABS, type Section } from '~/utils/sheetSections';
 import type { CharacterData } from '~/types/character';
 import { pageBg, cardBg, cardBorder, tabActive, tabInactive, divider } from '~/utils/theme';
@@ -43,8 +42,6 @@ export default function CharacterSheet({
     sheet.selectSection(section);
     window.scrollTo(0, 0);
   };
-  const rollInitiative = () =>
-    sheet.addRoll(rollAbilityCheck('Initiative', initiativeOf(sheet.character)));
 
   return (
     <div
@@ -86,7 +83,7 @@ export default function CharacterSheet({
                 handleApplyHealing={sheet.handleApplyHealing}
                 handleApplyDamage={sheet.handleApplyDamage}
                 handleSetTempHp={sheet.handleSetTempHp}
-                onRollInitiative={rollInitiative}
+                onRollInitiative={sheet.handleRollInitiative}
               />
             </div>
           </div>
@@ -94,25 +91,34 @@ export default function CharacterSheet({
       </div>
 
       {/* Pinned. While editing it comes first, so that Save and Cancel are always on screen. */}
-      <div className={`sticky top-0 z-30 xl:hidden ${sheet.isEditing ? 'order-first' : ''}`}>
-        <VitalsStrip
-          character={sheet.character}
-          isEditing={sheet.isEditing}
-          calculatedInitiative={sheet.calculatedInitiative}
-          hpAdjustAmount={sheet.hpAdjustAmount}
-          setHpAdjustAmount={sheet.setHpAdjustAmount}
-          handleApplyHealing={sheet.handleApplyHealing}
-          handleApplyDamage={sheet.handleApplyDamage}
-          handleSetTempHp={sheet.handleSetTempHp}
-          onRollInitiative={rollInitiative}
-          saveEditing={sheet.saveEditing}
-          cancelEditing={sheet.cancelEditing}
-        />
-        <RollToast
-          roll={sheet.latestRoll}
-          onDismiss={sheet.dismissLatestRoll}
-          pushContent={sheet.section === 'rolls'}
-        />
+      <div className={`sticky top-0 z-30 ${sheet.isEditing ? 'order-first' : ''}`}>
+        <div className="xl:hidden">
+          <VitalsStrip
+            character={sheet.character}
+            isEditing={sheet.isEditing}
+            calculatedInitiative={sheet.calculatedInitiative}
+            hpAdjustAmount={sheet.hpAdjustAmount}
+            setHpAdjustAmount={sheet.setHpAdjustAmount}
+            handleApplyHealing={sheet.handleApplyHealing}
+            handleApplyDamage={sheet.handleApplyDamage}
+            handleSetTempHp={sheet.handleSetTempHp}
+            onRollInitiative={sheet.handleRollInitiative}
+            saveEditing={sheet.saveEditing}
+            cancelEditing={sheet.cancelEditing}
+          />
+        </div>
+        {!sheet.isEditing && <RollModeBar mode={sheet.rollMode} onChange={sheet.setRollMode} />}
+        {/* Desktop shows the roll history beside the sheet instead. */}
+        <div className="xl:hidden">
+          <RollToast
+            roll={sheet.latestRoll}
+            critNotice={sheet.critNotice}
+            onDismiss={sheet.dismissLatestRoll}
+            onPhones={
+              sheet.section === 'rolls' ? 'push' : sheet.section === 'stats' ? 'bottom' : undefined
+            }
+          />
+        </div>
       </div>
 
       {/* Main Content: one column on phones, two on tablets, four on desktop */}
@@ -200,6 +206,8 @@ export default function CharacterSheet({
                     handleRollHealing={sheet.handleRollHealing}
                     handleRollBonusDamage={sheet.handleRollBonusDamage}
                     handleRollSmite={sheet.handleRollSmite}
+                    critSwitches={sheet.critSwitches}
+                    onToggleCrit={sheet.handleToggleCrit}
                   />
                 )}
                 {sheet.activeTab === 'spells' && (
@@ -214,6 +222,8 @@ export default function CharacterSheet({
                     handleRollHealing={sheet.handleRollHealing}
                     handleSpellSlotChange={sheet.handleSpellSlotChange}
                     handleSorceryPointChange={sheet.handleSorceryPointChange}
+                    critSwitches={sheet.critSwitches}
+                    onToggleCrit={sheet.handleToggleCrit}
                   />
                 )}
                 {sheet.activeTab === 'inventory' && (
@@ -258,6 +268,14 @@ export default function CharacterSheet({
         </div>
       </div>
 
+      {/* Desktop has no pop-up, so screen readers hear the result from here. */}
+      <div role="status" className="sr-only max-xl:hidden">
+        {sheet.latestRoll && (
+          <p key={sheet.latestRoll.id}>
+            {sheet.latestRoll.name}: {sheet.latestRoll.breakdown}. {sheet.critNotice}
+          </p>
+        )}
+      </div>
       <RollProblem problem={sheet.rollProblem} onDismiss={sheet.dismissRollProblem} />
       <BottomNav section={sheet.section} onSelect={goToSection} />
     </div>

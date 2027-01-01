@@ -15,8 +15,9 @@ async function open(page: Page, section: SectionName) {
   }
 }
 
+/** Rows that roll have their number after the name: "Roll Longbow Damage, 1d8 piercing". */
 const visible = (page: Page, name: string) =>
-  page.getByRole('button', { name, exact: true }).filter({ visible: true });
+  page.getByRole('button', { name: new RegExp(`^${name}(,|$)`) }).filter({ visible: true });
 // Not the pop-up with the result, which is a button too
 const smites = (page: Page) =>
   page.getByRole('button', { name: /^Divine Smite(: no slots left)?$/ });
@@ -92,7 +93,9 @@ for (const [device, size] of Object.entries(WIDTHS)) {
       const expectInitiative = async (bonus: number) => {
         await visible(page, 'Roll Initiative').click();
         await open(page, 'Rolls');
-        await expect(page.getByText(new RegExp(`^\\d+ \\+ ${bonus} = \\d+$`)).last()).toBeVisible();
+        await expect(
+          page.getByText(new RegExp(`^\\d+ \\+ ${bonus} = \\d+( \\(natural (20|1)\\))?$`)).last(),
+        ).toBeVisible();
       };
       await expectInitiative(5);
 

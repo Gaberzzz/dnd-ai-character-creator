@@ -18,7 +18,7 @@ import {
   rollHealing,
   calculateProficiencyBonus,
 } from '~/utils/diceRoller';
-import type { RollResult } from '~/utils/diceRoller';
+import type { RollMode, RollResult } from '~/utils/diceRoller';
 import { readAttackBonus } from '~/utils/attacks';
 import type { BonusDamageFeature, SmiteOption } from '~/utils/bonusDamageFeatures';
 import {
@@ -28,6 +28,7 @@ import {
   setInitiative,
   syncInitiative,
 } from '~/utils/characterDerive';
+import { afterToHit, NO_CRITS, spellKey, toggleCrit } from '~/utils/critSwitches';
 import { useSharedRolls } from '~/hooks/useSharedRolls';
 import type { RollProblemDetails } from '~/components/character-sheet/RollProblem';
 import { parseCharacter } from '~/utils/characterStore';
@@ -83,6 +84,10 @@ export function useCharacterSheet(
   const [rollHistory, setRollHistory] = useState<RollResult[]>([]);
   const [latestRoll, setLatestRoll] = useState<RollResult | null>(null);
   const [rollProblem, setRollProblem] = useState<RollProblemDetails | null>(null);
+  const [rollMode, setRollMode] = useState<RollMode>('normal');
+  const [critSwitches, setCritSwitches] = useState(NO_CRITS);
+  /** What the latest roll did to the Crit switches, if anything. */
+  const [critNotice, setCritNotice] = useState('');
   const [openSmitePicker, setOpenSmitePicker] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -383,6 +388,8 @@ export function useCharacterSheet(
   };
 
   const handleDeleteAttack = (index: number) => {
+    // The switches go by position, which this changes.
+    setCritSwitches(NO_CRITS);
     handleCharacterChange(
       'attacks',
       character.attacks.filter((_, i) => i !== index),
@@ -395,9 +402,10 @@ export function useCharacterSheet(
     return match ? parseInt(match[1], 10) : 0;
   };
 
-  const addRoll = (roll: RollResult) => {
+  const addRoll = (roll: RollResult, notice = '') => {
     setRollHistory((prev) => [roll, ...prev].slice(0, 50));
     setLatestRoll(roll);
+    setCritNotice(notice);
     setRollProblem(null);
     submitRoll({
       ...roll,
@@ -412,25 +420,47 @@ export function useCharacterSheet(
     else setRollProblem(problem);
   };
 
+  /** Makes a d20 roll with the chosen advantage setting, which is used up. */
+  const addD20Roll = (roll: (mode: RollMode) => RollResult) => {
+    const result = roll(rollMode);
+    addRoll(result);
+    setRollMode('normal');
+    return result;
+  };
+
   const handleRollAbilityCheck = (abilityName: string, modifier: string) => {
-    addRoll(rollAbilityCheck(abilityName, parseModifier(modifier)));
+    addD20Roll((mode) => rollAbilityCheck(abilityName, parseModifier(modifier), mode));
+  };
+
+  const handleRollInitiative = () => {
+    addD20Roll((mode) => rollAbilityCheck('Initiative', initiativeOf(character), mode));
   };
 
   const handleRollSavingThrow = (throwName: string, modifier: string) => {
-    addRoll(rollSavingThrow(throwName, parseModifier(modifier)));
+    addD20Roll((mode) => rollSavingThrow(throwName, parseModifier(modifier), mode));
   };
 
   const handleRollSkillCheck = (skillName: string, modifier: string) => {
-    addRoll(rollSkillCheck(skillName, parseModifier(modifier)));
+    addD20Roll((mode) => rollSkillCheck(skillName, parseModifier(modifier), mode));
   };
 
-  const handleRollAttack = (weaponName: string, bonus: string) => {
+  /** @param key the attack's Crit switch: a spell's, unless an attack in the list gives its own */
+  const handleRollAttack = (weaponName: string, bonus: string, key = spellKey(weaponName)) => {
     const reading = readAttackBonus(bonus);
-    if (reading.kind === 'hit') addRoll(rollAttack(weaponName, reading.bonus));
+    if (reading.kind !== 'hit') return;
+    const { natural } = addD20Roll((mode) => rollAttack(weaponName, reading.bonus, mode));
+    const crit = afterToHit(critSwitches, key, weaponName, natural);
+    setCritSwitches(crit.switches);
+    setCritNotice(crit.notice);
   };
 
-  const handleRollDamage = (weaponName: string, damageFormula: string, diceSides?: number) => {
-    addRollOrExplain(rollDamage(weaponName, damageFormula, diceSides), {
+  const handleRollDamage = (
+    weaponName: string,
+    damageFormula: string,
+    diceSides?: number,
+    key = spellKey(weaponName),
+  ) => {
+    addRollOrExplain(rollDamage(weaponName, damageFormula, diceSides, critSwitches.has(key)), {
       name: weaponName,
       text: damageFormula,
     });
@@ -447,23 +477,33 @@ export function useCharacterSheet(
   };
 
   /** @param weaponDamage the attack's damage, for features that roll the weapon's die again */
-  const handleRollBonusDamage = (feature: BonusDamageFeature, weaponDamage: string) => {
-    addRollOrExplain(feature.dice ? rollDamage(feature.name, feature.dice) : null, {
-      name: feature.name,
-      text: weaponDamage,
-      missingDie: true,
-    });
+  const handleRollBonusDamage = (
+    feature: BonusDamageFeature,
+    weaponDamage: string,
+    key: string,
+  ) => {
+    const crit = critSwitches.has(key) && !feature.critOnly;
+    addRollOrExplain(
+      feature.dice ? rollDamage(feature.name, feature.dice, undefined, crit) : null,
+      {
+        name: feature.name,
+        text: weaponDamage,
+        missingDie: true,
+      },
+    );
   };
 
   /** Rolls a smite and spends its slot in one step. */
-  const handleRollSmite = (featureName: string, option: SmiteOption) => {
+  const handleRollSmite = (featureName: string, option: SmiteOption, key: string) => {
     setOpenSmitePicker(null);
     if (slotsLeft(character, option.slotKey) <= 0) return;
-    const roll = rollDamage(featureName, option.dice);
+    const roll = rollDamage(featureName, option.dice, undefined, critSwitches.has(key));
     if (!roll) return;
     addRoll(roll);
     applyPlayChange((c) => changeSpellSlot(c, option.slotKey, 1));
   };
+
+  const handleToggleCrit = (key: string) => setCritSwitches((prev) => toggleCrit(prev, key));
 
   const dismissLatestRoll = useCallback(() => setLatestRoll(null), []);
   const dismissRollProblem = useCallback(() => setRollProblem(null), []);
@@ -543,6 +583,7 @@ export function useCharacterSheet(
   /** Undoes the edits made since Edit was pressed, and nothing else. */
   const cancelEditing = () => {
     if (beforeEdit) setCharacter(beforeEdit);
+    setCritSwitches(NO_CRITS);
     setBeforeEdit(null);
   };
 
@@ -568,6 +609,8 @@ export function useCharacterSheet(
         if (!parsed.ok) throw new Error(parsed.reason);
         setCharacter(normalizeCharacterData(parsed.character));
         setRollProblem(null);
+        setRollMode('normal');
+        setCritSwitches(NO_CRITS);
         alert(`Successfully imported character: ${parsed.character.characterName}`);
       } catch (error) {
         console.error('Error importing JSON:', error);
@@ -598,6 +641,11 @@ export function useCharacterSheet(
     expandedFeatures,
     pdfVersion,
     setPdfVersion,
+    rollMode,
+    setRollMode,
+    critSwitches,
+    critNotice,
+    handleToggleCrit,
     latestRoll,
     dismissLatestRoll,
     rollProblem,
@@ -633,6 +681,7 @@ export function useCharacterSheet(
     parseModifier,
     addRoll,
     handleRollAbilityCheck,
+    handleRollInitiative,
     handleRollSavingThrow,
     handleRollSkillCheck,
     handleRollAttack,

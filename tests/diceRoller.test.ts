@@ -172,6 +172,117 @@ describe('d20 roll formulas', () => {
   );
 });
 
+const D20_ROLLS = [rollAbilityCheck, rollSavingThrow, rollSkillCheck, rollAttack];
+
+describe('advantage and disadvantage', () => {
+  describe.each(D20_ROLLS)('%o', (roll) => {
+    it.each([
+      ['normal', [15], 7, 22, '15 + 7 = 22'],
+      ['advantage', [9, 15], 7, 22, '15 + 7 = 22 (advantage: 15 over 9)'],
+      ['disadvantage', [9, 15], 7, 16, '9 + 7 = 16 (disadvantage: 9 over 15)'],
+      ['disadvantage', [15, 9], -2, 7, '9  -2 = 7 (disadvantage: 9 over 15)'],
+      ['advantage', [12, 12], 0, 12, '12 + 0 = 12 (advantage: 12 over 12)'],
+    ] as const)('%s with %j', (mode, dice, modifier, total, breakdown) => {
+      fixDice([...dice], [20, 20]);
+      const formula = `d20${modifier < 0 ? '' : '+'}${modifier}`;
+      expect(roll('X', modifier, mode)).toMatchObject({
+        rolls: dice,
+        modifier,
+        total,
+        breakdown,
+        formula,
+      });
+    });
+  });
+
+  it.each([
+    ['advantage', Math.max],
+    ['disadvantage', Math.min],
+  ] as const)('%s always counts the right die', (mode, pick) => {
+    for (let i = 0; i < 1000; i++) {
+      const { rolls, total, breakdown } = rollAttack('X', 5, mode);
+      expect(rolls).toHaveLength(2);
+      expect(total).toBe(pick(...rolls) + 5);
+      expect(breakdown).toContain(`${total - 5} + 5 = ${total} (`);
+    }
+  });
+});
+
+describe('natural 20s and 1s', () => {
+  it.each([
+    ['normal', [20], 7, 20, '20 + 7 = 27 (natural 20)'],
+    ['normal', [1], 7, 1, '1 + 7 = 8 (natural 1)'],
+    ['advantage', [20, 6], 7, 20, '20 + 7 = 27 (natural 20; advantage: 20 over 6)'],
+    ['disadvantage', [1, 6], 7, 1, '1 + 7 = 8 (natural 1; disadvantage: 1 over 6)'],
+    ['disadvantage', [20, 6], 7, undefined, '6 + 7 = 13 (disadvantage: 6 over 20)'],
+    ['advantage', [1, 6], 7, undefined, '6 + 7 = 13 (advantage: 6 over 1)'],
+    ['normal', [15], 5, undefined, '15 + 5 = 20'],
+  ] as const)('%s with %j and %i', (mode, dice, modifier, natural, breakdown) => {
+    for (const roll of D20_ROLLS) {
+      fixDice([...dice], [20, 20]);
+      const result = roll('X', modifier, mode);
+      expect(result.natural).toBe(natural);
+      expect(result.breakdown).toBe(breakdown);
+    }
+  });
+
+  it.each([
+    ['d20+5', 20, 20, '[20] + 5 = 25 (natural 20)'],
+    ['1d20', 1, 1, '[1] = 1 (natural 1)'],
+    ['d20', 19, undefined, '[19] = 19'],
+  ])('custom %s showing %i', (formula, die, natural, breakdown) => {
+    fixDice([die], [20]);
+    expect(rollCustomFormula(formula)).toMatchObject({ breakdown });
+    fixDice([die], [20]);
+    expect(rollCustomFormula(formula)!.natural).toBe(natural);
+  });
+
+  it('are never other dice', () => {
+    for (const random of [0, 0.9999]) {
+      vi.spyOn(Math, 'random').mockReturnValue(random);
+      for (const formula of ['2d20', 'd12', 'd100']) {
+        expect(rollCustomFormula(formula)!.natural).toBeUndefined();
+      }
+      expect(rollDamage('X', '1d20')!.natural).toBeUndefined();
+      expect(rollHealing('X', '1d20')!.natural).toBeUndefined();
+    }
+  });
+});
+
+describe('crit damage', () => {
+  it.each([
+    ['1d8 + 4', 6, 20, 2],
+    ['1d8 + 4 slashing + 2d6 fire', 10, 44, 6],
+    ['1 + 3 bludgeoning', 4, 4, 0],
+    ['1d8 + 3 slashing (+2 while raging)', 5, 19, 2],
+    ['60d6', 120, 720, 120],
+    ['2d6', 4, 24, 4],
+    ['3d8', 6, 48, 6],
+  ])('%s', (text, min, max, dice) => {
+    for (let i = 0; i < 1000; i++) {
+      const roll = rollDamage('Axe', text, undefined, true)!;
+      expect(roll.rolls).toHaveLength(dice);
+      expect(roll.total).toBeGreaterThanOrEqual(min);
+      expect(roll.total).toBeLessThanOrEqual(max);
+      expect(roll.total).toBe(roll.rolls.reduce((a, b) => a + b, 0) + roll.modifier);
+    }
+  });
+
+  it('says what it is', () => {
+    fixDice([5, 3], [8, 8]);
+    expect(rollDamage('Axe', '1d8 + 4 slashing', undefined, true)).toMatchObject({
+      type: 'damage',
+      name: 'Axe (Crit damage)',
+      formula: '1d8 + 4 slashing (crit)',
+      breakdown: '[5 + 3] + 4 = 12',
+    });
+  });
+
+  it('refuses what normal damage refuses', () => {
+    for (const text of REFUSED) expect(rollDamage('Axe', text, undefined, true)).toBeNull();
+  });
+});
+
 /** Recorded before feature 008. These rolls were right, so they must not change. */
 describe('results that must stay the same', () => {
   const outcome = (roll: RollResult | null) => {

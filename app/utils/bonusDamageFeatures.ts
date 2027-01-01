@@ -49,30 +49,38 @@ function isSpellAttack(name: string): boolean {
   return Object.hasOwn(OFFENSIVE_SPELLS, spell) && !WEAPON_SPELLS.includes(spell);
 }
 
-function divineSmiteOptions(character: CharacterData): SmiteOption[] {
+/** The dice a feature rolls: twice as many on a crit. */
+type ShowDice = (dice: string) => string;
+const doubleDice: ShowDice = (dice) => dice.replace(/^\d+/, (count) => String(Number(count) * 2));
+
+function divineSmiteOptions(character: CharacterData, show: ShowDice): SmiteOption[] {
   const { slots } = calculateSpellSlots(character);
   const ordinary = slots.flatMap((total, i) => {
     if (total === 0) return [];
     const dice = `${Math.min(2 + i, 5)}d8`; // 2d8 at 1st level, 5d8 at most
     const slotKey = String(i + 1);
     return {
-      label: `${SPELL_LEVEL_LABELS[i]} level (${dice})`,
+      label: `${SPELL_LEVEL_LABELS[i]} level (${show(dice)})`,
       dice,
       slotKey,
       left: slotsLeft(character, slotKey),
     };
   });
-  return [...ordinary, ...pactSlotOptions(character, 5)];
+  return [...ordinary, ...pactSlotOptions(character, show, 5)];
 }
 
 /** 1d8, and 1d8 more for each level of the slot */
-function pactSlotOptions(character: CharacterData, maxDice = Infinity): SmiteOption[] {
+function pactSlotOptions(
+  character: CharacterData,
+  show: ShowDice,
+  maxDice = Infinity,
+): SmiteOption[] {
   const { warlockSlots } = calculateSpellSlots(character);
   if (!warlockSlots) return [];
   const dice = `${Math.min(1 + warlockSlots.level, maxDice)}d8`;
   return [
     {
-      label: `Pact slot, ${SPELL_LEVEL_LABELS[warlockSlots.level - 1]} level (${dice})`,
+      label: `Pact slot, ${SPELL_LEVEL_LABELS[warlockSlots.level - 1]} level (${show(dice)})`,
       dice,
       slotKey: 'warlock',
       left: slotsLeft(character, 'warlock'),
@@ -90,11 +98,14 @@ function brutalCriticalDice(barbarianLevel: number): number {
 /**
  * The features that can add damage to an attack, each at the level of the class that grants it.
  * A weapon the app doesn't know gets them all, and the player decides.
+ * @param crit shows doubled dice in the labels. `dice` stays the normal amount: the roll doubles it.
  */
 export function getBonusDamageFeatures(
   character: CharacterData,
   attack: Attack,
+  crit = false,
 ): BonusDamageFeature[] {
+  const show: ShowDice = crit ? doubleDice : (dice) => dice;
   if (readAttackBonus(attack.atkBonus).kind === 'save' || isSpellAttack(attack.name)) return [];
 
   const weapon = findWeapon(attack.name);
@@ -116,7 +127,7 @@ export function getBonusDamageFeatures(
     const dice = `${Math.ceil(rogue / 2)}d6`;
     result.push({
       name: 'Sneak Attack',
-      label: `Sneak Attack (${dice})`,
+      label: `Sneak Attack (${show(dice)})`,
       dice,
       condition: 'Once per turn with advantage or ally within 5ft of target',
     });
@@ -128,13 +139,13 @@ export function getBonusDamageFeatures(
       name: 'Divine Smite',
       label: 'Divine Smite',
       condition: 'On melee hit, expend a spell slot (+1d8 vs undead/fiends)',
-      options: divineSmiteOptions(character),
+      options: divineSmiteOptions(character, show),
     });
   }
   if (paladin >= 11 && melee) {
     result.push({
       name: 'Improved Divine Smite',
-      label: 'Imp. Smite (1d8)',
+      label: `Imp. Smite (${show('1d8')})`,
       dice: '1d8',
       condition: 'Automatic on every melee weapon hit',
     });
@@ -143,7 +154,7 @@ export function getBonusDamageFeatures(
   if (has('Colossus Slayer')) {
     result.push({
       name: 'Colossus Slayer',
-      label: 'Colossus Slayer (1d8)',
+      label: `Colossus Slayer (${show('1d8')})`,
       dice: '1d8',
       condition: 'Once per turn vs creature below max HP',
     });
@@ -151,7 +162,7 @@ export function getBonusDamageFeatures(
   if (has('Dread Ambusher')) {
     result.push({
       name: 'Dread Ambusher',
-      label: 'Dread Ambusher (1d8)',
+      label: `Dread Ambusher (${show('1d8')})`,
       dice: '1d8',
       condition: 'Extra damage on first attack of first turn in combat',
     });
@@ -160,14 +171,14 @@ export function getBonusDamageFeatures(
     const dice = levelIn('ranger') >= 11 ? '2d8' : '1d8';
     result.push({
       name: 'Planar Warrior',
-      label: `Planar Warrior (${dice})`,
+      label: `Planar Warrior (${show(dice)})`,
       dice,
       condition: 'Bonus action to mark creature, once per turn',
     });
   }
 
   if (has('Eldritch Smite')) {
-    const options = pactSlotOptions(character);
+    const options = pactSlotOptions(character, show);
     if (options.length > 0) {
       result.push({
         name: 'Eldritch Smite',
