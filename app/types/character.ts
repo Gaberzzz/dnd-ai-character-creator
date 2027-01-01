@@ -38,7 +38,10 @@ export interface CharacterData {
   charisma: string;
   charismaMod: string;
   armorClass: string;
+  /** The total, such as "+5". Read it with `initiativeOf`, which also covers older characters. */
   initiative: string;
+  /** Added to the Dexterity modifier. Can be negative. Absent on older characters. */
+  initiativeBonus?: number;
   speed: string;
   hitPointMaximum: string;
   currentHitPoints: string;

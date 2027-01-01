@@ -3,6 +3,8 @@
  * Handles all dice rolling operations with formula parsing and history tracking
  */
 
+import { parseDamage, type DamageAmount } from '~/utils/damageFormula';
+
 export interface RollResult {
   id: string; // unique identifier for the roll
   type: string; // 'ability-check', 'saving-throw', 'skill-check', 'attack', 'damage', 'healing'
@@ -86,51 +88,6 @@ function rollMultipleDice(count: number, sides: number): number[] {
 }
 
 /**
- * Parse a damage formula like "1d8 + 2 piercing" or "2d6 - 1 slashing" into components
- */
-export function parseDamageFormula(formula: string): {
-  diceCount: number;
-  diceSides: number;
-  modifier: number;
-} {
-  // Remove all spaces first and convert to lowercase
-  let normalized = formula.replace(/\s/g, '').toLowerCase();
-
-  // Remove damage type suffix (piercing, slashing, bludgeoning, fire, cold, etc.)
-  normalized = normalized.replace(
-    /(piercing|slashing|bludgeoning|fire|cold|acid|poison|psychic|radiant|necrotic|force|thunder|lightning)$/,
-    '',
-  );
-
-  // Match patterns like "1d8+2", "2d6-1", "1d20+3"
-  const match = normalized.match(/^(\d+)d(\d+)([+-])(\d+)$/);
-
-  if (!match) {
-    // Try to match without modifier (e.g., "1d8" or "2d6")
-    const matchNoMod = normalized.match(/^(\d+)d(\d+)$/);
-    if (matchNoMod) {
-      return {
-        diceCount: parseInt(matchNoMod[1], 10),
-        diceSides: parseInt(matchNoMod[2], 10),
-        modifier: 0,
-      };
-    }
-
-    // If parsing still fails, log a warning with the original formula
-    console.warn(`Could not parse damage formula: "${formula}". Using d20 as fallback.`);
-    return { diceCount: 1, diceSides: 20, modifier: 0 };
-  }
-
-  const diceCount = parseInt(match[1], 10);
-  const diceSides = parseInt(match[2], 10);
-  const sign = match[3];
-  const modifierValue = parseInt(match[4], 10);
-  const modifier = sign === '+' ? modifierValue : -modifierValue;
-
-  return { diceCount, diceSides, modifier };
-}
-
-/**
  * Roll for an ability check (d20 + modifier)
  */
 export function rollAbilityCheck(abilityName: string, modifier: number): RollResult {
@@ -211,79 +168,102 @@ export function rollAttack(weaponName: string, attackBonus: number): RollResult 
 }
 
 /**
- * Roll for damage using a damage formula (e.g., "1d8+2")
- * Optionally override the dice sides (e.g., for Toll the Dead: d8 vs d12)
+ * Rolls everything in an amount and explains the result, such as
+ * "[5] + 4 slashing + [3 + 6] fire = 18".
+ */
+function rollAmount({ groups, notes }: DamageAmount) {
+  const rolls: number[] = [];
+  let modifier = 0;
+  let sum = 0;
+  let explained = '';
+  let parts = 0;
+
+  for (const { type, terms } of groups) {
+    for (const term of terms) {
+      let value: number;
+      let shown: string;
+      if ('sides' in term) {
+        const dice = rollMultipleDice(term.count, term.sides);
+        rolls.push(...dice);
+        value = dice.reduce((total, die) => total + die, 0);
+        shown = `[${dice.join(' + ')}]`;
+      } else {
+        value = term.amount;
+        shown = String(value);
+        modifier += term.sign * value;
+        // "+ 0" explains nothing
+        if (value === 0 && !(parts === 0 && term === terms[terms.length - 1])) continue;
+      }
+      sum += term.sign * value;
+      if (parts === 0) explained = term.sign < 0 ? `-${shown}` : shown;
+      else explained += ` ${term.sign < 0 ? '-' : '+'} ${shown}`;
+      parts++;
+    }
+    if (type && groups.length > 1) explained += ` ${type}`;
+  }
+
+  const total = Math.max(0, sum);
+  let breakdown = explained === String(total) ? explained : `${explained} = ${total}`;
+  if (sum < 0) breakdown += " (can't go below 0)";
+  if (notes.length > 0) breakdown += ` (not included: ${notes.join('; ')})`;
+  return { rolls, modifier, total, breakdown };
+}
+
+/**
+ * Roll for damage using a damage formula (e.g., "1d8+2 slashing + 1d6 fire").
+ * Optionally override the sides of the first die (e.g., for Toll the Dead: d8 vs d12).
+ * Returns null, without rolling, when the formula can't be read.
  */
 export function rollDamage(
   weaponName: string,
   damageFormula: string,
   overrideDiceSides?: number,
-): RollResult {
-  const parsed = parseDamageFormula(damageFormula);
-  const { diceCount, modifier } = parsed;
-  // Override dice sides if provided (e.g., for variable damage cantrips)
-  const diceSides = overrideDiceSides !== undefined ? overrideDiceSides : parsed.diceSides;
-
-  const rolls = rollMultipleDice(diceCount, diceSides);
-  const rollTotal = rolls.reduce((sum, roll) => sum + roll, 0);
-  const total = rollTotal + modifier;
-
-  const rollsBreakdown = rolls.join(' + ');
-  const modifierPart =
-    modifier > 0 ? ` + ${modifier}` : modifier < 0 ? ` - ${Math.abs(modifier)}` : '';
-
+): RollResult | null {
   // Update formula if dice sides were overridden
-  const displayFormula =
+  const formula =
     overrideDiceSides !== undefined
-      ? damageFormula.replace(/d\d+/, `d${diceSides}`)
+      ? damageFormula.replace(/d\d+/i, `d${overrideDiceSides}`)
       : damageFormula;
+  const amount = parseDamage(formula);
+  if (!amount) return null;
+  const result = rollAmount(amount);
 
   return {
     id: generateId(),
     type: 'damage',
     name: `${weaponName} (Damage)`,
-    formula: displayFormula,
-    rolls,
-    modifier,
-    total,
-    breakdown: `[${rollsBreakdown}]${modifierPart} = ${total}`,
+    formula,
+    ...result,
     timestamp: new Date(),
   };
 }
 
 /**
- * Roll for healing using a healing formula (e.g., "1d4", "2d8")
- * Optionally adds an ability modifier based on the healing spell type
+ * Roll for healing using a healing formula (e.g., "1d4", "2d8", "70").
+ * Optionally adds an ability modifier based on the healing spell type.
+ * Returns null, without rolling, when the formula can't be read.
  */
 export function rollHealing(
   spellName: string,
   healingFormula: string,
   abilityModifier: number = 0,
-): RollResult {
-  const parsed = parseDamageFormula(healingFormula);
-  const { diceCount, diceSides } = parsed;
-
-  // For healing, the ability modifier is added to the parsed modifier
-  // (or replaces it if there was no modifier in the formula)
-  const modifier = abilityModifier !== 0 ? abilityModifier : parsed.modifier;
-
-  const rolls = rollMultipleDice(diceCount, diceSides);
-  const rollTotal = rolls.reduce((sum, roll) => sum + roll, 0);
-  const total = rollTotal + modifier;
-
-  const rollsBreakdown = rolls.join(' + ');
-  const modifierPart =
-    modifier > 0 ? ` + ${modifier}` : modifier < 0 ? ` - ${Math.abs(modifier)}` : '';
+): RollResult | null {
+  const amount = parseDamage(healingFormula);
+  if (!amount) return null;
+  if (abilityModifier !== 0) {
+    amount.groups[amount.groups.length - 1].terms.push({
+      sign: abilityModifier < 0 ? -1 : 1,
+      amount: Math.abs(abilityModifier),
+    });
+  }
+  const result = rollAmount(amount);
 
   return {
     id: generateId(),
     type: 'healing',
     name: `${spellName} (Healing)`,
     formula: healingFormula,
-    rolls,
-    modifier,
-    total,
-    breakdown: `[${rollsBreakdown}]${modifierPart} = ${total}`,
+    ...result,
     timestamp: new Date(),
   };
 }

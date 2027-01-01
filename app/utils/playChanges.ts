@@ -52,12 +52,18 @@ export function spendHitDie(c: CharacterData, dieSides: number, healed: number):
   };
 }
 
+function totalSlots(c: CharacterData, key: string): number {
+  const { slots, warlockSlots } = calculateSpellSlots(c);
+  return key === 'warlock' ? (warlockSlots?.count ?? 0) : (slots[(parseInt(key) || 1) - 1] ?? 0);
+}
+
+/** Slots of one kind not used yet. Takes the same keys as `changeSpellSlot`. */
+export const slotsLeft = (c: CharacterData, key: string): number =>
+  Math.max(0, totalSlots(c, key) - (c.usedSpellSlots?.[key] ?? 0));
+
 /** key: "1"-"9" for regular spell levels, "warlock" for Pact Magic */
 export function changeSpellSlot(c: CharacterData, key: string, delta: number): CharacterData {
-  const { slots, warlockSlots } = calculateSpellSlots(c);
-  const total =
-    key === 'warlock' ? (warlockSlots?.count ?? 0) : (slots[(parseInt(key) || 1) - 1] ?? 0);
-  const used = clamp((c.usedSpellSlots?.[key] ?? 0) + delta, total);
+  const used = clamp((c.usedSpellSlots?.[key] ?? 0) + delta, totalSlots(c, key));
   return { ...c, usedSpellSlots: { ...c.usedSpellSlots, [key]: used } };
 }
 

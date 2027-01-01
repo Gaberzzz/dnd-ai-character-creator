@@ -26,9 +26,6 @@ const ABBREVIATION_TO_ABILITY: Record<string, Ability> = {
   CHA: 'charisma',
 };
 
-/** A character with the draft-only extras the derive step reads. */
-export type DerivableCharacter = CharacterData & { initiativeBonus?: number };
-
 export const formatSigned = (n: number): string => (n >= 0 ? `+${n}` : `${n}`);
 
 /** Parses "+3", "-1" or "3"; anything else counts as 0. */
@@ -51,6 +48,56 @@ const jackOfAllTradesBonus = (character: CharacterData, pb: number): number => {
   return bard && bard.level >= 2 ? Math.floor(pb / 2) : 0;
 };
 
+/** "+5", "9" or "+5 (Alert)" as a number, or null. */
+const initiativeNumber = (text: string | undefined): number | null => {
+  const match = String(text ?? '')
+    .replace(/[−–]/g, '-')
+    .match(/^\s*([+-]?)\s*(\d{1,3})(?![\dd.])/i);
+  return match ? Number(match[1] + match[2]) : null;
+};
+
+/**
+ * What a character adds to initiative beyond Dexterity. Older versions of the app saved no bonus,
+ * or changed the total without it, so a higher total counts as well.
+ */
+const initiativeBonusOf = (character: CharacterData): number => {
+  const total = initiativeNumber(character.initiative);
+  const implied = total === null ? null : total - abilityMod(character, 'dexterity');
+  const saved = character.initiativeBonus;
+  if (saved === undefined || saved === null || !Number.isFinite(Number(saved))) {
+    return Math.max(0, implied ?? 0);
+  }
+  return Math.max(Number(saved), implied ?? Number(saved));
+};
+
+/** The Dexterity modifier plus the character's bonus. */
+export const initiativeOf = (character: CharacterData): number =>
+  abilityMod(character, 'dexterity') + initiativeBonusOf(character);
+
+/** Writes the total and the bonus together, so that they agree. */
+export const syncInitiative = <T extends CharacterData>(character: T): T => ({
+  ...character,
+  initiative: formatSigned(initiativeOf(character)),
+  initiativeBonus: initiativeBonusOf(character),
+});
+
+/** Sets initiative to what the player typed. Without a number, the bonus is removed. */
+export const setInitiative = <T extends CharacterData>(character: T, text: string): T => {
+  const total = initiativeNumber(text);
+  const initiativeBonus = total === null ? 0 : total - abilityMod(character, 'dexterity');
+  return { ...character, initiative: text, initiativeBonus };
+};
+
+/** Changes Dexterity, and initiative with it. */
+export const setDexterity = <T extends CharacterData>(character: T, dexterity: string): T => {
+  const initiativeBonus = initiativeBonusOf(character);
+  const changed = { ...character, dexterity, initiativeBonus };
+  return {
+    ...changed,
+    initiative: formatSigned(abilityMod(changed, 'dexterity') + initiativeBonus),
+  };
+};
+
 /** The ability a skill uses, e.g. stealth → dexterity. */
 const skillAbility = (skill: string): Ability =>
   ABBREVIATION_TO_ABILITY[skillToAbility[skill] ?? ''] ?? 'strength';
@@ -60,7 +107,7 @@ const skillAbility = (skill: string): Ability =>
  * ability modifiers, proficiency bonus, all 18 skills, all 6 saves, initiative, and the
  * spell save DC and attack bonus when a casting ability is set. Returns a new object.
  */
-export function deriveStats<T extends DerivableCharacter>(character: T): T {
+export function deriveStats<T extends CharacterData>(character: T): T {
   const pb = proficiencyBonusFor(character);
   const jack = jackOfAllTradesBonus(character, pb);
   const mods = Object.fromEntries(ABILITIES.map((a) => [a, abilityMod(character, a)])) as Record<
@@ -120,8 +167,8 @@ export function deriveStats<T extends DerivableCharacter>(character: T): T {
 }
 
 /**
- * Keeps bonuses already baked into a character's skill and save values (Expertise, items),
- * so a recalculation at a new level doesn't lose them. For each entry
+ * Keeps bonuses already baked into a character's skill, save and initiative values (Expertise,
+ * items), so a recalculation at a new level doesn't lose them. For each skill and save
  * with no recorded bonus, the part of its value that ability and proficiency don't explain
  * is stored as `bonus` when it is positive.
  */
@@ -149,5 +196,10 @@ export function preserveImpliedBonuses<T extends CharacterData>(character: T): T
       (ABILITIES as readonly string[]).includes(k) ? implied(v, k as Ability, false)! : v,
     ]),
   );
-  return { ...character, skills, savingThrows };
+  return {
+    ...character,
+    skills,
+    savingThrows,
+    initiativeBonus: initiativeBonusOf(character),
+  };
 }

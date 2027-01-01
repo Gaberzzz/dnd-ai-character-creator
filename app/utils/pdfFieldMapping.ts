@@ -5,6 +5,7 @@ import {
   getHitDiceGroups,
   normalizeCharacterData,
 } from '~/utils/characterUtils';
+import { formatSigned, initiativeOf } from '~/utils/characterDerive';
 import { MAX_PLAY_STYLE_LENGTH, PLAY_STYLE_FIELD, type PdfFields } from '~/utils/pdfLink';
 import { getSpellAttackType } from '~/utils/spellAttackConfig';
 
@@ -318,7 +319,7 @@ export function mapCharacterToPDF(character: CharacterData): PdfFields {
   data.Passive = passivePerception(character);
 
   data.AC = cap(character.armorClass, 3);
-  data.Initiative = cap(character.initiative, 3);
+  data.Initiative = formatSigned(initiativeOf(character));
   data.Speed = cap(character.speed, 50);
   data.HPMax = cap(character.hitPointMaximum, 3);
   data.HPCurrent = cap(character.currentHitPoints, 3);
@@ -488,7 +489,7 @@ export function mapCharacterToPDF2024(character: CharacterData): PdfFields {
   data['PASSIVE PERCEPTION'] = passivePerception(character);
 
   data['Armor Class'] = cap(character.armorClass, 3);
-  data.init = cap(character.initiative, 3);
+  data.init = formatSigned(initiativeOf(character));
   data.SPEED = cap(character.speed, 50);
   data['Max HP'] = cap(character.hitPointMaximum, 3);
   data['Current HP'] = cap(character.currentHitPoints, 3);

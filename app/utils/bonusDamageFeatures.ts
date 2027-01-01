@@ -1,19 +1,30 @@
 /**
  * Bonus Damage Features for D&D 5e
- * Detects class/race features that add bonus damage dice to weapon attacks
- * and provides rollable options for weapon cards.
+ * Finds the class, race and other features that can add damage dice to one attack.
  */
 
-interface Feature {
-  name: string;
-  description: string;
-  category?: string;
-}
+import type { CharacterData } from '~/types/character';
+import { readAttackBonus } from '~/utils/attacks';
+import {
+  calculateSpellSlots,
+  normalizeCharacterData,
+  SPELL_LEVEL_LABELS,
+} from '~/utils/characterUtils';
+import { firstDieSides } from '~/utils/damageFormula';
+import { slotsLeft } from '~/utils/playChanges';
+import { OFFENSIVE_SPELLS } from '~/utils/spellAttackConfig';
+import { findWeapon, type WeaponKind } from '~/utils/weapons';
 
-export interface BonusDamageOption {
+type Attack = CharacterData['attacks'][number];
+
+/** One way to pay for a smite. */
+export interface SmiteOption {
+  /** "2nd level (3d8)" */
   label: string;
   dice: string;
-  damageType?: string;
+  /** "1" to "9", or "warlock" for a pact slot, as in `usedSpellSlots` */
+  slotKey: string;
+  left: number;
 }
 
 export interface BonusDamageFeature {
@@ -21,196 +32,172 @@ export interface BonusDamageFeature {
   label: string;
   condition?: string;
   critOnly?: boolean;
-  // Simple features: single dice formula
+  /** For features with one roll. Missing when it needs the weapon's die and there is none. */
   dice?: string;
-  damageType?: string;
-  // Picker features: multiple options (e.g., Divine Smite by slot level)
-  options?: BonusDamageOption[];
+  /** For smites, which spend a spell slot */
+  options?: SmiteOption[];
 }
 
-function hasFeature(features: Feature[], name: string): boolean {
-  return features.some((f) => f.name.toLowerCase().includes(name.toLowerCase()));
+/** Spells that are an attack with a weapon, so weapon features do apply. */
+const WEAPON_SPELLS = ['booming blade', 'green-flame blade'];
+
+function isSpellAttack(name: string): boolean {
+  const spell = name
+    .replace(/\(.*?\)/g, '')
+    .trim()
+    .toLowerCase();
+  return Object.hasOwn(OFFENSIVE_SPELLS, spell) && !WEAPON_SPELLS.includes(spell);
 }
 
-function getSneakAttackDice(level: number): string {
-  return `${Math.ceil(level / 2)}d6`;
+function divineSmiteOptions(character: CharacterData): SmiteOption[] {
+  const { slots } = calculateSpellSlots(character);
+  const ordinary = slots.flatMap((total, i) => {
+    if (total === 0) return [];
+    const dice = `${Math.min(2 + i, 5)}d8`; // 2d8 at 1st level, 5d8 at most
+    const slotKey = String(i + 1);
+    return {
+      label: `${SPELL_LEVEL_LABELS[i]} level (${dice})`,
+      dice,
+      slotKey,
+      left: slotsLeft(character, slotKey),
+    };
+  });
+  return [...ordinary, ...pactSlotOptions(character, 5)];
 }
 
-/** Returns max spell slot level available for a paladin at the given level */
-function paladinMaxSlotLevel(level: number): number {
-  if (level < 2) return 0;
-  if (level <= 4) return 1;
-  if (level <= 8) return 2;
-  if (level <= 12) return 3;
-  if (level <= 16) return 4;
-  return 5;
+/** 1d8, and 1d8 more for each level of the slot */
+function pactSlotOptions(character: CharacterData, maxDice = Infinity): SmiteOption[] {
+  const { warlockSlots } = calculateSpellSlots(character);
+  if (!warlockSlots) return [];
+  const dice = `${Math.min(1 + warlockSlots.level, maxDice)}d8`;
+  return [
+    {
+      label: `Pact slot, ${SPELL_LEVEL_LABELS[warlockSlots.level - 1]} level (${dice})`,
+      dice,
+      slotKey: 'warlock',
+      left: slotsLeft(character, 'warlock'),
+    },
+  ];
 }
 
-/** Returns max spell slot level for a warlock at the given level */
-function warlockMaxSlotLevel(level: number): number {
-  if (level < 2) return 1;
-  if (level <= 2) return 1;
-  if (level <= 4) return 2;
-  if (level <= 6) return 3;
-  if (level <= 8) return 4;
-  return 5;
-}
-
-function getDivineSmiteOptions(level: number): BonusDamageOption[] {
-  const maxSlot = paladinMaxSlotLevel(level);
-  if (maxSlot === 0) return [];
-
-  const options: BonusDamageOption[] = [];
-  for (let slot = 1; slot <= maxSlot; slot++) {
-    const dice = Math.min(1 + slot, 5); // 2d8 at 1st, caps at 5d8
-    options.push({
-      label: `${ordinal(slot)} level (${dice}d8)`,
-      dice: `${dice}d8`,
-      damageType: 'radiant',
-    });
-  }
-  return options;
-}
-
-function getEldritchSmiteOptions(level: number): BonusDamageOption[] {
-  const maxSlot = warlockMaxSlotLevel(level);
-  const options: BonusDamageOption[] = [];
-  for (let slot = 1; slot <= maxSlot; slot++) {
-    const dice = 1 + slot; // 1d8 base + 1d8 per slot level
-    options.push({
-      label: `${ordinal(slot)} level (${dice}d8)`,
-      dice: `${dice}d8`,
-      damageType: 'force',
-    });
-  }
-  return options;
-}
-
-function ordinal(n: number): string {
-  const s = ['th', 'st', 'nd', 'rd'];
-  const v = n % 100;
-  return n + (s[(v - 20) % 10] || s[v] || s[0]);
-}
-
-function getBrutalCriticalDice(level: number): number {
-  if (level >= 17) return 3;
-  if (level >= 13) return 2;
-  if (level >= 9) return 1;
+function brutalCriticalDice(barbarianLevel: number): number {
+  if (barbarianLevel >= 17) return 3;
+  if (barbarianLevel >= 13) return 2;
+  if (barbarianLevel >= 9) return 1;
   return 0;
 }
 
+/**
+ * The features that can add damage to an attack, each at the level of the class that grants it.
+ * A weapon the app doesn't know gets them all, and the player decides.
+ */
 export function getBonusDamageFeatures(
-  className: string,
-  level: string,
-  features: Feature[],
-  race: string,
+  character: CharacterData,
+  attack: Attack,
 ): BonusDamageFeature[] {
-  const result: BonusDamageFeature[] = [];
-  const levelNum = parseInt(level) || 1;
-  const cls = className.toLowerCase().trim();
-  const raceLower = race.toLowerCase().trim();
+  if (readAttackBonus(attack.atkBonus).kind === 'save' || isSpellAttack(attack.name)) return [];
 
-  // Rogue — Sneak Attack
-  if (cls.includes('rogue')) {
+  const weapon = findWeapon(attack.name);
+  const allows = (test: (weapon: WeaponKind) => boolean) => !weapon || test(weapon);
+  const melee = allows((w) => w.melee);
+
+  const classes = normalizeCharacterData(character).classes ?? [];
+  const levelIn = (className: string) =>
+    classes
+      .filter((cls) => cls.name.toLowerCase().includes(className))
+      .reduce((sum, cls) => sum + (Number(cls.level) || 0), 0);
+  const has = (feature: string) =>
+    (character.features ?? []).some((f) => f.name.toLowerCase().includes(feature.toLowerCase()));
+
+  const result: BonusDamageFeature[] = [];
+
+  const rogue = levelIn('rogue');
+  if (rogue > 0 && allows((w) => w.finesse || w.ranged)) {
+    const dice = `${Math.ceil(rogue / 2)}d6`;
     result.push({
       name: 'Sneak Attack',
-      label: `Sneak Attack (${getSneakAttackDice(levelNum)})`,
-      dice: getSneakAttackDice(levelNum),
+      label: `Sneak Attack (${dice})`,
+      dice,
       condition: 'Once per turn with advantage or ally within 5ft of target',
     });
   }
 
-  // Paladin — Divine Smite (picker) + Improved Divine Smite (simple)
-  if (cls.includes('paladin')) {
-    const smiteOptions = getDivineSmiteOptions(levelNum);
-    if (smiteOptions.length > 0) {
-      result.push({
-        name: 'Divine Smite',
-        label: 'Divine Smite',
-        condition: 'On melee hit, expend a spell slot (+1d8 vs undead/fiends)',
-        options: smiteOptions,
-      });
-    }
-    if (levelNum >= 11) {
-      result.push({
-        name: 'Improved Divine Smite',
-        label: 'Imp. Smite (1d8)',
-        dice: '1d8',
-        damageType: 'radiant',
-        condition: 'Automatic on every melee weapon hit',
-      });
-    }
+  const paladin = levelIn('paladin');
+  if (paladin >= 2 && melee) {
+    result.push({
+      name: 'Divine Smite',
+      label: 'Divine Smite',
+      condition: 'On melee hit, expend a spell slot (+1d8 vs undead/fiends)',
+      options: divineSmiteOptions(character),
+    });
+  }
+  if (paladin >= 11 && melee) {
+    result.push({
+      name: 'Improved Divine Smite',
+      label: 'Imp. Smite (1d8)',
+      dice: '1d8',
+      condition: 'Automatic on every melee weapon hit',
+    });
   }
 
-  // Ranger subclass features (detected via features array)
-  if (
-    cls.includes('ranger') ||
-    hasFeature(features, 'Colossus Slayer') ||
-    hasFeature(features, 'Dread Ambusher') ||
-    hasFeature(features, 'Planar Warrior')
-  ) {
-    if (hasFeature(features, 'Colossus Slayer')) {
-      result.push({
-        name: 'Colossus Slayer',
-        label: 'Colossus Slayer (1d8)',
-        dice: '1d8',
-        condition: 'Once per turn vs creature below max HP',
-      });
-    }
-    if (hasFeature(features, 'Dread Ambusher')) {
-      result.push({
-        name: 'Dread Ambusher',
-        label: 'Dread Ambusher (1d8)',
-        dice: '1d8',
-        condition: 'Extra damage on first attack of first turn in combat',
-      });
-    }
-    if (hasFeature(features, 'Planar Warrior')) {
-      const planarDice = levelNum >= 11 ? '2d8' : '1d8';
-      result.push({
-        name: 'Planar Warrior',
-        label: `Planar Warrior (${planarDice})`,
-        dice: planarDice,
-        damageType: 'force',
-        condition: 'Bonus action to mark creature, once per turn',
-      });
-    }
+  if (has('Colossus Slayer')) {
+    result.push({
+      name: 'Colossus Slayer',
+      label: 'Colossus Slayer (1d8)',
+      dice: '1d8',
+      condition: 'Once per turn vs creature below max HP',
+    });
+  }
+  if (has('Dread Ambusher')) {
+    result.push({
+      name: 'Dread Ambusher',
+      label: 'Dread Ambusher (1d8)',
+      dice: '1d8',
+      condition: 'Extra damage on first attack of first turn in combat',
+    });
+  }
+  if (has('Planar Warrior')) {
+    const dice = levelIn('ranger') >= 11 ? '2d8' : '1d8';
+    result.push({
+      name: 'Planar Warrior',
+      label: `Planar Warrior (${dice})`,
+      dice,
+      condition: 'Bonus action to mark creature, once per turn',
+    });
   }
 
-  // Warlock — Eldritch Smite (detected via features)
-  if (hasFeature(features, 'Eldritch Smite')) {
-    const smiteOptions = getEldritchSmiteOptions(levelNum);
-    if (smiteOptions.length > 0) {
+  if (has('Eldritch Smite')) {
+    const options = pactSlotOptions(character);
+    if (options.length > 0) {
       result.push({
         name: 'Eldritch Smite',
         label: 'Eldritch Smite',
         condition:
           'On pact weapon hit, expend warlock spell slot. Knocks prone if Huge or smaller.',
-        options: smiteOptions,
+        options,
       });
     }
   }
 
-  // Barbarian — Brutal Critical (crit only)
-  if (cls.includes('barbarian')) {
-    const extraDice = getBrutalCriticalDice(levelNum);
-    if (extraDice > 0) {
-      result.push({
-        name: 'Brutal Critical',
-        label: `Brutal Crit (+${extraDice} die)`,
-        dice: `${extraDice}d6`, // placeholder — actual die depends on weapon
-        critOnly: true,
-        condition: `On critical hit, roll ${extraDice} extra weapon damage ${extraDice === 1 ? 'die' : 'dice'}`,
-      });
-    }
-  }
+  // Critical hits roll the weapon's own die again.
+  const sides = firstDieSides(attack.damage ?? '');
+  const weaponDice = (count: number) => (sides ? { dice: `${count}d${sides}` } : {});
 
-  // Half-Orc — Savage Attacks (crit only)
-  if (raceLower.includes('half-orc')) {
+  const brutal = brutalCriticalDice(levelIn('barbarian'));
+  if (brutal > 0 && melee) {
+    result.push({
+      name: 'Brutal Critical',
+      label: `Brutal Crit (+${brutal} ${brutal === 1 ? 'die' : 'dice'})`,
+      ...weaponDice(brutal),
+      critOnly: true,
+      condition: `On critical hit, roll ${brutal} extra weapon damage ${brutal === 1 ? 'die' : 'dice'}`,
+    });
+  }
+  if ((character.race ?? '').toLowerCase().includes('half-orc') && melee) {
     result.push({
       name: 'Savage Attacks',
       label: 'Savage Attacks (+1 die)',
-      dice: '1d6', // placeholder — actual die depends on weapon
+      ...weaponDice(1),
       critOnly: true,
       condition: 'On critical hit with melee weapon, roll 1 extra weapon damage die',
     });

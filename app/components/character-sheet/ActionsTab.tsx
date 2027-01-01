@@ -3,10 +3,15 @@ import SpellEntry from '~/components/SpellEntry';
 import SpellEditForm from '~/components/character-sheet/SpellEditForm';
 import PlayStyleSection from '~/components/character-sheet/PlayStyleSection';
 import type { CharacterData, CharacterChangeHandler } from '~/types/character';
-import type { BonusDamageFeature } from '~/utils/bonusDamageFeatures';
+import { attackLabel, readAttackBonus } from '~/utils/attacks';
+import {
+  getBonusDamageFeatures,
+  type BonusDamageFeature,
+  type SmiteOption,
+} from '~/utils/bonusDamageFeatures';
 import {
   getSpellAttackType,
-  hasVariableDamage,
+  alternateDamage,
   detectHealingSpell,
   getHealingSpell,
   extractHealingFormulaFromDescription,
@@ -29,7 +34,6 @@ import {
 interface ActionsTabProps {
   character: CharacterData;
   isEditing: boolean;
-  bonusDamageFeatures: BonusDamageFeature[];
   openSmitePicker: string | null;
   setOpenSmitePicker: (key: string | null) => void;
   handleCharacterChange: CharacterChangeHandler;
@@ -41,13 +45,28 @@ interface ActionsTabProps {
   handleRollAttack: (weaponName: string, bonus: string) => void;
   handleRollDamage: (weaponName: string, damageFormula: string, diceSides?: number) => void;
   handleRollHealing: (spellName: string, healingFormula: string, applyModifier: boolean) => void;
-  handleRollBonusDamage: (featureName: string, dice: string) => void;
+  handleRollBonusDamage: (feature: BonusDamageFeature, weaponDamage: string) => void;
+  handleRollSmite: (featureName: string, option: SmiteOption) => void;
+}
+
+/** "+7 to hit" or "DEX save, DC 13". Screen readers get the ability's full name. */
+function AttackBonusText({ text }: { text: string }) {
+  const { shown, spoken } = attackLabel(text);
+  const className = `text-sm font-medium group-hover:text-orange-200 transition-colors ${subHeadingText}`;
+  if (shown === spoken) return <span className={className}>{shown}</span>;
+  return (
+    <>
+      <span aria-hidden="true" className={className}>
+        {shown}
+      </span>
+      <span className="sr-only">{spoken}</span>
+    </>
+  );
 }
 
 export default function ActionsTab({
   character,
   isEditing,
-  bonusDamageFeatures,
   openSmitePicker,
   setOpenSmitePicker,
   handleCharacterChange,
@@ -60,8 +79,15 @@ export default function ActionsTab({
   handleRollDamage,
   handleRollHealing,
   handleRollBonusDamage,
+  handleRollSmite,
 }: ActionsTabProps) {
-  const conditions = bonusDamageFeatures.filter((feature) => feature.condition);
+  const bonusDamage = character.attacks.map((attack) =>
+    isEditing ? [] : getBonusDamageFeatures(character, attack),
+  );
+  // Each feature once, however many attacks offer it
+  const conditions = [
+    ...new Map(bonusDamage.flat().map((feature) => [feature.name, feature] as const)).values(),
+  ].filter((feature) => feature.condition);
 
   return (
     <div className="space-y-6">
@@ -119,19 +145,17 @@ export default function ActionsTab({
                     </>
                   ) : (
                     <div className="flex items-center gap-1 group">
-                      <span
-                        className={`text-sm font-medium group-hover:text-orange-200 transition-colors ${subHeadingText}`}
-                      >
-                        {attack.atkBonus} to hit
-                      </span>
-                      <button
-                        onClick={() => handleRollAttack(attack.name, attack.atkBonus)}
-                        className={btnDice}
-                        title={`Roll ${attack.name} Attack`}
-                        aria-label={`Roll ${attack.name} Attack`}
-                      >
-                        <Dice5 className="w-4 h-4" />
-                      </button>
+                      <AttackBonusText text={attack.atkBonus} />
+                      {readAttackBonus(attack.atkBonus).kind === 'hit' && (
+                        <button
+                          onClick={() => handleRollAttack(attack.name, attack.atkBonus)}
+                          className={btnDice}
+                          title={`Roll ${attack.name} Attack`}
+                          aria-label={`Roll ${attack.name} Attack`}
+                        >
+                          <Dice5 className="w-4 h-4" />
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -148,27 +172,42 @@ export default function ActionsTab({
                     <div className={`text-sm flex-1 min-w-0 break-words ${bodyText}`}>
                       {attack.damage}
                     </div>
-                    <button
-                      onClick={() => handleRollDamage(attack.name, attack.damage)}
-                      className={btnDice}
-                      title={`Roll ${attack.name} Damage`}
-                      aria-label={`Roll ${attack.name} Damage`}
-                    >
-                      <Dice5 className="w-4 h-4" />
-                    </button>
+                    {attack.damage?.trim() && (
+                      <button
+                        onClick={() => handleRollDamage(attack.name, attack.damage)}
+                        className={btnDice}
+                        title={`Roll ${attack.name} Damage`}
+                        aria-label={`Roll ${attack.name} Damage`}
+                      >
+                        <Dice5 className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 )}
                 {/* Bonus Damage Feature Buttons */}
-                {!isEditing && bonusDamageFeatures.length > 0 && (
+                {bonusDamage[idx].length > 0 && (
                   <div className={`flex flex-wrap gap-1.5 mt-2 pt-2 border-t ${divider}`}>
-                    {bonusDamageFeatures.map((feature, fIdx) => {
+                    {bonusDamage[idx].map((feature, fIdx) => {
                       const pickerKey = `${feature.name}-${idx}`;
                       const isPickerOpen = openSmitePicker === pickerKey;
                       if (feature.options) {
+                        if (feature.options.every((opt) => opt.left === 0)) {
+                          return (
+                            <button
+                              key={fIdx}
+                              disabled
+                              className={`px-2 py-1 text-xs bg-gray-600 text-gray-300 rounded cursor-not-allowed ${touchTarget}`}
+                              title={feature.condition}
+                            >
+                              {feature.name}: no slots left
+                            </button>
+                          );
+                        }
                         return (
                           <div key={fIdx} className="relative">
                             <button
                               onClick={() => setOpenSmitePicker(isPickerOpen ? null : pickerKey)}
+                              aria-expanded={isPickerOpen}
                               className={`px-2 py-1 text-xs bg-orange-700 hover:bg-orange-600 text-white rounded transition-colors flex items-center gap-1 ${touchTarget}`}
                               title={feature.condition}
                             >
@@ -179,15 +218,18 @@ export default function ActionsTab({
                             </button>
                             {isPickerOpen && (
                               <div
-                                className={`max-sm:static absolute left-0 top-full mt-1 ${cardBgAlt} border border-orange-500 rounded-lg shadow-lg z-10 min-w-[160px]`}
+                                className={`max-sm:static absolute left-0 top-full mt-1 ${cardBgAlt} border border-orange-500 rounded-lg shadow-lg z-10 min-w-[220px]`}
                               >
                                 {feature.options.map((opt, oIdx) => (
                                   <button
                                     key={oIdx}
-                                    onClick={() => handleRollBonusDamage(feature.name, opt.dice)}
-                                    className={`w-full text-left px-3 py-1.5 text-xs hover:bg-gray-600 ${bodyText} hover:text-orange-300 transition-colors first:rounded-t-lg last:rounded-b-lg any-pointer-coarse:min-h-11 flex items-center justify-between gap-2`}
+                                    disabled={opt.left === 0}
+                                    onClick={() => handleRollSmite(feature.name, opt)}
+                                    className={`w-full text-left px-3 py-1.5 text-xs enabled:hover:bg-gray-600 ${bodyText} enabled:hover:text-orange-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors first:rounded-t-lg last:rounded-b-lg any-pointer-coarse:min-h-11 flex items-center justify-between gap-2`}
                                   >
-                                    <span>{opt.label}</span>
+                                    <span>
+                                      {opt.label} · {opt.left} left
+                                    </span>
                                     <Dice5 className={`w-3 h-3 ${headingText}`} />
                                   </button>
                                 ))}
@@ -199,7 +241,7 @@ export default function ActionsTab({
                       return (
                         <button
                           key={fIdx}
-                          onClick={() => handleRollBonusDamage(feature.name, feature.dice!)}
+                          onClick={() => handleRollBonusDamage(feature, attack.damage)}
                           className={`px-2 py-1 text-xs text-white rounded transition-colors flex items-center gap-1 ${touchTarget} ${feature.critOnly ? 'bg-red-800 hover:bg-red-700' : 'bg-orange-700 hover:bg-orange-600'}`}
                           title={feature.condition}
                         >
@@ -261,15 +303,6 @@ export default function ActionsTab({
             <div className="space-y-3">
               {character.cantrips.map((cantrip, idx) => {
                 const attackConfig = getSpellAttackType(cantrip.name);
-                const hasVarDamage = hasVariableDamage(cantrip.name);
-                let altDamage: string | undefined;
-                if (
-                  hasVarDamage &&
-                  attackConfig.variableDamage &&
-                  attackConfig.variableDamage.length > 1
-                ) {
-                  altDamage = cantrip.altDamage || `1d${attackConfig.variableDamage[1].diceSides}`;
-                }
                 const healingInfo = detectHealingSpell(cantrip.name, cantrip.description);
                 let healingFormula: string | undefined;
                 if (healingInfo.isHealing) {
@@ -294,7 +327,7 @@ export default function ActionsTab({
                     components={cantrip.components}
                     attackType={cantrip.attackType || attackConfig.attackType}
                     damage={cantrip.damage}
-                    altDamage={altDamage}
+                    altDamage={alternateDamage(cantrip.name, cantrip.damage)}
                     spellAttackBonus={character.spellAttackBonus}
                     spellSaveDC={cantrip.saveDC || character.spellSaveDC}
                     onRollAttack={handleRollAttack}

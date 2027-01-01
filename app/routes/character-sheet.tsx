@@ -10,8 +10,10 @@ import InventoryTab from '~/components/character-sheet/InventoryTab';
 import FeaturesTab from '~/components/character-sheet/FeaturesTab';
 import BackgroundTab from '~/components/character-sheet/BackgroundTab';
 import BottomNav from '~/components/character-sheet/BottomNav';
+import RollProblem from '~/components/character-sheet/RollProblem';
 import RollToast from '~/components/character-sheet/RollToast';
 import VitalsStrip from '~/components/character-sheet/VitalsStrip';
+import { initiativeOf } from '~/utils/characterDerive';
 import { rollAbilityCheck } from '~/utils/diceRoller';
 import { SECTION_LABELS, TABS, type Section } from '~/utils/sheetSections';
 import type { CharacterData } from '~/types/character';
@@ -42,7 +44,7 @@ export default function CharacterSheet({
     window.scrollTo(0, 0);
   };
   const rollInitiative = () =>
-    sheet.addRoll(rollAbilityCheck('Initiative', sheet.abilityModifiers.dexterity));
+    sheet.addRoll(rollAbilityCheck('Initiative', initiativeOf(sheet.character)));
 
   return (
     <div
@@ -185,7 +187,6 @@ export default function CharacterSheet({
                   <ActionsTab
                     character={sheet.character}
                     isEditing={sheet.isEditing}
-                    bonusDamageFeatures={sheet.bonusDamageFeatures}
                     openSmitePicker={sheet.openSmitePicker}
                     setOpenSmitePicker={sheet.setOpenSmitePicker}
                     handleCharacterChange={sheet.handleCharacterChange}
@@ -198,6 +199,7 @@ export default function CharacterSheet({
                     handleRollDamage={sheet.handleRollDamage}
                     handleRollHealing={sheet.handleRollHealing}
                     handleRollBonusDamage={sheet.handleRollBonusDamage}
+                    handleRollSmite={sheet.handleRollSmite}
                   />
                 )}
                 {sheet.activeTab === 'spells' && (
@@ -256,6 +258,7 @@ export default function CharacterSheet({
         </div>
       </div>
 
+      <RollProblem problem={sheet.rollProblem} onDismiss={sheet.dismissRollProblem} />
       <BottomNav section={sheet.section} onSelect={goToSection} />
     </div>
   );

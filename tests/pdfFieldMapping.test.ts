@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CharacterData } from '~/types/character';
 import { mapCharacterToPDF, mapCharacterToPDF2024 } from '~/utils/pdfFieldMapping';
 import { PLAY_STYLE_FIELD } from '~/utils/pdfLink';
+import { INITIATIVE, withInitiative } from './fixtures/initiative';
 import { sampleCaster } from './fixtures/sampleCaster';
 import { sampleCharacter, withoutClasses } from './fixtures/sampleCharacter';
 
@@ -325,5 +326,14 @@ describe.each([
     const { [PLAY_STYLE_FIELD]: sent, ...rest } = mapFields({ ...sampleCaster, playStyle: 'Hide' });
     expect(sent).toBe('Hide');
     expect(rest).toEqual(mapFields({ ...sampleCaster, playStyle: undefined }));
+  });
+});
+
+describe('initiative', () => {
+  it.each(INITIATIVE)('matches the sheet: %s', (_situation, dexterity, text, bonus, total) => {
+    const character = withInitiative(dexterity, text, bonus);
+    const expected = total >= 0 ? `+${total}` : String(total);
+    expect(mapCharacterToPDF(character).Initiative).toBe(expected);
+    expect(mapCharacterToPDF2024(character).init).toBe(expected);
   });
 });

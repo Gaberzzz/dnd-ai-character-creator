@@ -19,8 +19,17 @@ import {
   calculateProficiencyBonus,
 } from '~/utils/diceRoller';
 import type { RollResult } from '~/utils/diceRoller';
-import { getBonusDamageFeatures } from '~/utils/bonusDamageFeatures';
+import { readAttackBonus } from '~/utils/attacks';
+import type { BonusDamageFeature, SmiteOption } from '~/utils/bonusDamageFeatures';
+import {
+  formatSigned,
+  initiativeOf,
+  setDexterity,
+  setInitiative,
+  syncInitiative,
+} from '~/utils/characterDerive';
 import { useSharedRolls } from '~/hooks/useSharedRolls';
+import type { RollProblemDetails } from '~/components/character-sheet/RollProblem';
 import { parseCharacter } from '~/utils/characterStore';
 import {
   applyDamage,
@@ -29,6 +38,7 @@ import {
   changeSpellSlot,
   longRest,
   setTempHp,
+  slotsLeft,
   spendHitDie,
 } from '~/utils/playChanges';
 import { buildSheetLink } from '~/utils/pdfLink';
@@ -72,6 +82,7 @@ export function useCharacterSheet(
   const [pdfVersion, setPdfVersion] = useState<'2024' | 'original'>('2024');
   const [rollHistory, setRollHistory] = useState<RollResult[]>([]);
   const [latestRoll, setLatestRoll] = useState<RollResult | null>(null);
+  const [rollProblem, setRollProblem] = useState<RollProblemDetails | null>(null);
   const [openSmitePicker, setOpenSmitePicker] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -115,20 +126,6 @@ export function useCharacterSheet(
       .slice(0, 100);
   }, [rollHistory, sharedRolls, character.characterName]);
 
-  const bonusDamageFeatures = useMemo(() => {
-    const primaryClassName =
-      character.classes && character.classes.length > 0
-        ? character.classes[0].name
-        : character.class || '';
-    const totalLevel = calculateTotalLevel(character);
-    return getBonusDamageFeatures(
-      primaryClassName,
-      totalLevel.toString(),
-      character.features,
-      character.race,
-    );
-  }, [character.classes, character.class, character.features, character.race]);
-
   const proficiencyBonus = useMemo(() => {
     const totalLevel = calculateTotalLevel(character);
     return calculateProficiencyBonus(totalLevel);
@@ -153,10 +150,7 @@ export function useCharacterSheet(
     ],
   );
 
-  const calculatedInitiative = useMemo(() => {
-    const dexMod = abilityModifiers.dexterity;
-    return dexMod >= 0 ? `+${dexMod}` : `${dexMod}`;
-  }, [abilityModifiers.dexterity]);
+  const calculatedInitiative = formatSigned(initiativeOf(character));
 
   const sortedSkills = useMemo(() => {
     return Object.entries(character.skills).sort(([a], [b]) => a.localeCompare(b));
@@ -207,8 +201,11 @@ export function useCharacterSheet(
           newSavingThrows[stKey] = { ...st, value: formatMod(total) };
         }
 
-        return { ...prev, [key]: value, skills: newSkills, savingThrows: newSavingThrows };
+        const next = { ...prev, skills: newSkills, savingThrows: newSavingThrows };
+        return key === 'dexterity' ? setDexterity(next, String(value)) : { ...next, [key]: value };
       });
+    } else if (key === 'initiative') {
+      setCharacter((prev) => setInitiative(prev, String(value)));
     } else {
       setCharacter((prev) => ({ ...prev, [key]: value }));
     }
@@ -401,11 +398,18 @@ export function useCharacterSheet(
   const addRoll = (roll: RollResult) => {
     setRollHistory((prev) => [roll, ...prev].slice(0, 50));
     setLatestRoll(roll);
+    setRollProblem(null);
     submitRoll({
       ...roll,
       characterName: character.characterName || 'Unknown',
       timestamp: roll.timestamp.toISOString(),
     });
+  };
+
+  /** Adds a damage or healing roll, or says why there is none. */
+  const addRollOrExplain = (roll: RollResult | null, problem: RollProblemDetails) => {
+    if (roll) addRoll(roll);
+    else setRollProblem(problem);
   };
 
   const handleRollAbilityCheck = (abilityName: string, modifier: string) => {
@@ -421,26 +425,48 @@ export function useCharacterSheet(
   };
 
   const handleRollAttack = (weaponName: string, bonus: string) => {
-    addRoll(rollAttack(weaponName, parseModifier(bonus)));
+    const reading = readAttackBonus(bonus);
+    if (reading.kind === 'hit') addRoll(rollAttack(weaponName, reading.bonus));
   };
 
   const handleRollDamage = (weaponName: string, damageFormula: string, diceSides?: number) => {
-    addRoll(rollDamage(weaponName, damageFormula, diceSides));
+    addRollOrExplain(rollDamage(weaponName, damageFormula, diceSides), {
+      name: weaponName,
+      text: damageFormula,
+    });
   };
 
   const handleRollHealing = (spellName: string, healingFormula: string, applyModifier: boolean) => {
     const abilityMod = applyModifier
       ? calculateModifier(getSpellcastingAbilityScore(character))
       : 0;
-    addRoll(rollHealing(spellName, healingFormula, abilityMod));
+    addRollOrExplain(rollHealing(spellName, healingFormula, abilityMod), {
+      name: spellName,
+      text: healingFormula,
+    });
   };
 
-  const handleRollBonusDamage = (featureName: string, dice: string) => {
-    addRoll(rollDamage(featureName, dice));
+  /** @param weaponDamage the attack's damage, for features that roll the weapon's die again */
+  const handleRollBonusDamage = (feature: BonusDamageFeature, weaponDamage: string) => {
+    addRollOrExplain(feature.dice ? rollDamage(feature.name, feature.dice) : null, {
+      name: feature.name,
+      text: weaponDamage,
+      missingDie: true,
+    });
+  };
+
+  /** Rolls a smite and spends its slot in one step. */
+  const handleRollSmite = (featureName: string, option: SmiteOption) => {
     setOpenSmitePicker(null);
+    if (slotsLeft(character, option.slotKey) <= 0) return;
+    const roll = rollDamage(featureName, option.dice);
+    if (!roll) return;
+    addRoll(roll);
+    applyPlayChange((c) => changeSpellSlot(c, option.slotKey, 1));
   };
 
   const dismissLatestRoll = useCallback(() => setLatestRoll(null), []);
+  const dismissRollProblem = useCallback(() => setRollProblem(null), []);
 
   const handleClearHistory = () => {
     if (window.confirm('Clear your rolls from this list?')) setRollHistory([]);
@@ -475,6 +501,7 @@ export function useCharacterSheet(
     const group = getHitDiceGroups(character).find((g) => g.dieSides === dieSides);
     if (!group || group.remaining <= 0) return;
     const result = rollHealing('Hit Die', `1d${dieSides}`, abilityModifiers.constitution);
+    if (!result) return;
     addRoll(result);
     applyPlayChange((c) => spendHitDie(c, dieSides, result.total));
   };
@@ -503,9 +530,15 @@ export function useCharacterSheet(
     }
   };
 
-  const startEditing = () => setBeforeEdit(character);
+  const startEditing = () => {
+    setBeforeEdit(character);
+    setCharacter(syncInitiative);
+  };
 
-  const saveEditing = () => setBeforeEdit(null);
+  const saveEditing = () => {
+    setCharacter(syncInitiative);
+    setBeforeEdit(null);
+  };
 
   /** Undoes the edits made since Edit was pressed, and nothing else. */
   const cancelEditing = () => {
@@ -534,6 +567,7 @@ export function useCharacterSheet(
         const parsed = parseCharacter(JSON.parse(e.target?.result as string));
         if (!parsed.ok) throw new Error(parsed.reason);
         setCharacter(normalizeCharacterData(parsed.character));
+        setRollProblem(null);
         alert(`Successfully imported character: ${parsed.character.characterName}`);
       } catch (error) {
         console.error('Error importing JSON:', error);
@@ -566,12 +600,13 @@ export function useCharacterSheet(
     setPdfVersion,
     latestRoll,
     dismissLatestRoll,
+    rollProblem,
+    dismissRollProblem,
     openSmitePicker,
     setOpenSmitePicker,
     fileInputRef,
     // Derived
     combinedRolls,
-    bonusDamageFeatures,
     proficiencyBonus,
     abilityModifiers,
     calculatedInitiative,
@@ -604,6 +639,7 @@ export function useCharacterSheet(
     handleRollDamage,
     handleRollHealing,
     handleRollBonusDamage,
+    handleRollSmite,
     handleClearHistory,
     handleApplyHealing,
     handleApplyDamage,

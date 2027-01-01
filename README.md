@@ -148,6 +148,9 @@ visit), so export characters you care about as JSON.
 - **Skills**: All 18 D&D 5e skills with proficiency toggles and bonus values
 - **Tabs**:
   - **Actions**: Suggested play style for the build, plus weapons and attacks with attack bonuses and damage
+    - Write damage as `1d8 + 3 slashing + 1d6 fire`. Every part is rolled, except notes in (brackets). If the text can't be read, the sheet says so and rolls nothing
+    - Attacks with a save, such as `DC 13 DEX`, show the save and roll only their damage
+    - Divine Smite and Eldritch Smite spend the spell slot you choose
   - **Spells**: Placeholder for spell list (expandable feature)
   - **Inventory**: Currency (CP, SP, EP, GP, PP) and equipment list
   - **Features**: Class features, racial traits, and other special abilities
