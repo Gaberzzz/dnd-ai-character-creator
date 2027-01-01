@@ -5,8 +5,8 @@ import { headingText, subHeadingText } from '~/utils/theme';
 
 interface RollToastProps {
   roll: RollResult | null;
-  /** What the roll did to the Crit switches, if anything. */
-  critNotice: string;
+  /** What the roll did to the Crit switches or the death saves, if anything. */
+  rollNotice: string;
   onDismiss: () => void;
   /**
    * On phones, where it goes so that it doesn't cover the controls at the top of the section:
@@ -24,7 +24,7 @@ const ON_PHONES = {
 };
 
 /** The newest roll made on this device, shown over any section. Tap to dismiss. */
-export default function RollToast({ roll, critNotice, onDismiss, onPhones }: RollToastProps) {
+export default function RollToast({ roll, rollNotice, onDismiss, onPhones }: RollToastProps) {
   useEffect(() => {
     if (!roll) return;
     const timer = setTimeout(onDismiss, VISIBLE_MS);
@@ -53,7 +53,7 @@ export default function RollToast({ roll, critNotice, onDismiss, onPhones }: Rol
               {roll.breakdown}
             </span>
             <NaturalBadge natural={roll.natural} />
-            {critNotice && <span className={`block text-sm ${headingText}`}>{critNotice}</span>}
+            {rollNotice && <span className={`block text-sm ${headingText}`}>{rollNotice}</span>}
           </span>
           <span className={`text-3xl font-bold ${headingText}`}>{roll.total}</span>
         </button>

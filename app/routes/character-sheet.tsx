@@ -13,6 +13,7 @@ import BottomNav from '~/components/character-sheet/BottomNav';
 import RollModeBar from '~/components/character-sheet/RollModeBar';
 import RollProblem from '~/components/character-sheet/RollProblem';
 import RollToast from '~/components/character-sheet/RollToast';
+import StatusBar from '~/components/character-sheet/StatusBar';
 import VitalsStrip from '~/components/character-sheet/VitalsStrip';
 import { SECTION_LABELS, TABS, type Section } from '~/utils/sheetSections';
 import type { CharacterData } from '~/types/character';
@@ -70,7 +71,7 @@ export default function CharacterSheet({
               handleLongRest={sheet.handleLongRest}
             />
             {/* Below desktop width the vitals strip shows these, except the fields to edit them. */}
-            <div className={sheet.isEditing ? '' : 'max-xl:hidden'}>
+            <div className={`xl:flex-shrink-0 ${sheet.isEditing ? '' : 'max-xl:hidden'}`}>
               <CombatStatsBar
                 character={sheet.character}
                 isEditing={sheet.isEditing}
@@ -83,6 +84,8 @@ export default function CharacterSheet({
                 handleApplyHealing={sheet.handleApplyHealing}
                 handleApplyDamage={sheet.handleApplyDamage}
                 handleSetTempHp={sheet.handleSetTempHp}
+                onStartTempHp={sheet.handleStartTempHp}
+                damageCrit={sheet.damageCrit}
                 onRollInitiative={sheet.handleRollInitiative}
               />
             </div>
@@ -102,17 +105,34 @@ export default function CharacterSheet({
             handleApplyHealing={sheet.handleApplyHealing}
             handleApplyDamage={sheet.handleApplyDamage}
             handleSetTempHp={sheet.handleSetTempHp}
+            onStartTempHp={sheet.handleStartTempHp}
+            damageCrit={sheet.damageCrit}
             onRollInitiative={sheet.handleRollInitiative}
             saveEditing={sheet.saveEditing}
             cancelEditing={sheet.cancelEditing}
           />
         </div>
-        {!sheet.isEditing && <RollModeBar mode={sheet.rollMode} onChange={sheet.setRollMode} />}
+        {!sheet.isEditing && (
+          <StatusBar
+            character={sheet.character}
+            undoLabel={sheet.undoLabel}
+            onUndo={sheet.handleUndo}
+            onRollDeathSave={sheet.handleRollDeathSave}
+            onSetDeathSaves={sheet.handleSetDeathSaves}
+            onSetStable={sheet.handleSetStable}
+            onNotDead={sheet.handleNotDead}
+            onToggleCondition={sheet.handleToggleCondition}
+            onSetExhaustion={sheet.handleSetExhaustion}
+            onToggleInspiration={sheet.handleToggleInspiration}
+          >
+            <RollModeBar mode={sheet.rollMode} onChange={sheet.setRollMode} />
+          </StatusBar>
+        )}
         {/* Desktop shows the roll history beside the sheet instead. */}
         <div className="xl:hidden">
           <RollToast
             roll={sheet.latestRoll}
-            critNotice={sheet.critNotice}
+            rollNotice={sheet.rollNotice}
             onDismiss={sheet.dismissLatestRoll}
             onPhones={
               sheet.section === 'rolls' ? 'push' : sheet.section === 'stats' ? 'bottom' : undefined
@@ -272,9 +292,13 @@ export default function CharacterSheet({
       <div role="status" className="sr-only max-xl:hidden">
         {sheet.latestRoll && (
           <p key={sheet.latestRoll.id}>
-            {sheet.latestRoll.name}: {sheet.latestRoll.breakdown}. {sheet.critNotice}
+            {sheet.latestRoll.name}: {sheet.latestRoll.breakdown}. {sheet.rollNotice}
           </p>
         )}
+      </div>
+      {/* Changes that aren't rolls, such as dying or an undo. Always there, so each is read. */}
+      <div aria-live="polite" data-status-notice className="sr-only">
+        <p key={sheet.statusNotice.id}>{sheet.statusNotice.text}</p>
       </div>
       <RollProblem problem={sheet.rollProblem} onDismiss={sheet.dismissRollProblem} />
       <BottomNav section={sheet.section} onSelect={goToSection} />

@@ -92,6 +92,58 @@ describe('parseCharacter', () => {
   );
 });
 
+describe('status fields', () => {
+  const load = (fields: object) => {
+    const result = parseCharacter({ ...sampleCharacter, currentHitPoints: '0', ...fields });
+    return result.ok ? result.character : null;
+  };
+  const plain = { ...sampleCharacter, currentHitPoints: '0' };
+
+  it('come back exactly as written', () => {
+    const fields = {
+      deathSaves: { successes: 1, failures: 2 },
+      conditions: ['prone', 'blinded'],
+      exhaustion: 6,
+      inspiration: true,
+    };
+    expect(load(fields)).toStrictEqual({ ...plain, ...fields });
+    const dead = { deathSaves: { successes: 0, failures: 0, outright: true } };
+    expect(load(dead)).toStrictEqual({ ...plain, ...dead });
+  });
+
+  it('leave out unknown and repeated conditions', () => {
+    expect(load({ conditions: ['prone', 'hasted', 7, 'prone'] })?.conditions).toEqual(['prone']);
+    expect(load({ conditions: ['hasted'] })).toStrictEqual(plain);
+  });
+
+  it.each([
+    { deathSaves: { successes: 7, failures: 0 } },
+    { deathSaves: { successes: -1, failures: 0 } },
+    { deathSaves: { successes: 1.5, failures: 0 } },
+    { deathSaves: { successes: '1', failures: 0 } },
+    { deathSaves: { failures: 1 } },
+    { deathSaves: { successes: 0, failures: 0 } },
+    { deathSaves: { successes: 1, failures: 0, outright: 'yes' } },
+    { deathSaves: [1] },
+    { conditions: 'prone' },
+    { conditions: [] },
+    { exhaustion: 0 },
+    { exhaustion: 9 },
+    { exhaustion: 2.5 },
+    { exhaustion: '2' },
+    { inspiration: 'yes' },
+    { inspiration: false },
+    { deathSaves: null, conditions: null, exhaustion: null, inspiration: null },
+  ])('are removed when damaged or empty: %j', (fields) => {
+    expect(load(fields)).toStrictEqual(plain);
+  });
+
+  it('have no death saves above 0 hit points', () => {
+    const deathSaves = { successes: 1, failures: 2 };
+    expect(load({ currentHitPoints: '4', deathSaves })).not.toHaveProperty('deathSaves');
+  });
+});
+
 describe('the stored character', () => {
   it('comes back as written, with the last view', () => {
     const { items, get } = fakeStorage();

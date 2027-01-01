@@ -8,6 +8,7 @@ import {
   getHitDiceGroups,
   abilityToSkills,
   skillToAbility,
+  SPELL_LEVEL_LABELS,
 } from '~/utils/characterUtils';
 import {
   rollAbilityCheck,
@@ -15,6 +16,7 @@ import {
   rollSkillCheck,
   rollAttack,
   rollDamage,
+  rollDeathSave,
   rollHealing,
   calculateProficiencyBonus,
 } from '~/utils/diceRoller';
@@ -32,15 +34,30 @@ import { afterToHit, NO_CRITS, spellKey, toggleCrit } from '~/utils/critSwitches
 import { useSharedRolls } from '~/hooks/useSharedRolls';
 import type { RollProblemDetails } from '~/components/character-sheet/RollProblem';
 import { parseCharacter } from '~/utils/characterStore';
+import { CONDITIONS } from '~/utils/conditions';
+import {
+  applyDeathSave,
+  deathSaveOutcome,
+  lifeNotice,
+  lifeState,
+  reviveToDying,
+  setDeathSaves,
+  setStable,
+  settleLifeState,
+} from '~/utils/lifeState';
+import { editsBreakUndo, recordChange, sealNewest, undoChange, type UndoEntry } from '~/utils/undo';
 import {
   applyDamage,
   applyHealing,
   changeSorceryPoints,
   changeSpellSlot,
   longRest,
+  setExhaustion,
   setTempHp,
   slotsLeft,
   spendHitDie,
+  toggleCondition,
+  toggleInspiration,
 } from '~/utils/playChanges';
 import { buildSheetLink } from '~/utils/pdfLink';
 import { INITIAL_SECTION, selectSection, type Section } from '~/utils/sheetSections';
@@ -86,8 +103,12 @@ export function useCharacterSheet(
   const [rollProblem, setRollProblem] = useState<RollProblemDetails | null>(null);
   const [rollMode, setRollMode] = useState<RollMode>('normal');
   const [critSwitches, setCritSwitches] = useState(NO_CRITS);
-  /** What the latest roll did to the Crit switches, if anything. */
-  const [critNotice, setCritNotice] = useState('');
+  /** What the latest roll did to the Crit switches or the death saves, if anything. */
+  const [rollNotice, setRollNotice] = useState('');
+  const [undoList, setUndoList] = useState<UndoEntry[]>([]);
+  /** The latest change that isn't a roll, for screen readers. The id makes a repeat count. */
+  const [statusNotice, setStatusNotice] = useState({ id: 0, text: '' });
+  const [damageIsCrit, setDamageIsCrit] = useState(false);
   const [openSmitePicker, setOpenSmitePicker] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -105,10 +126,30 @@ export function useCharacterSheet(
   /**
    * Makes a change that belongs to play rather than to editing. While editing it also goes into
    * the copy without the edits, so neither Cancel nor a reload undoes it.
+   * @param undoLabel what undo calls it, or null for a change that undo doesn't cover
    */
-  const applyPlayChange = (change: (c: CharacterData) => CharacterData) => {
+  const applyPlayChange = (
+    change: (c: CharacterData) => CharacterData,
+    undoLabel: string | null,
+    { joinKey, notice }: { joinKey?: string; notice?: string } = {},
+  ) => {
+    const after = change(committed);
     setCharacter(change);
     setBeforeEdit((prev) => prev && change(prev));
+    if (undoLabel) setUndoList((prev) => recordChange(prev, undoLabel, committed, after, joinKey));
+    announce(notice ?? lifeNotice(committed, after));
+  };
+
+  const announce = (text: string) => {
+    if (text) setStatusNotice((prev) => ({ id: prev.id + 1, text }));
+  };
+
+  const handleUndo = () => {
+    const [newest, ...rest] = undoList;
+    if (!newest || isEditing) return;
+    setCharacter((prev) => undoChange(prev, newest));
+    setUndoList(rest);
+    announce(`Undone: ${newest.label}`);
   };
 
   // Derived values
@@ -405,7 +446,7 @@ export function useCharacterSheet(
   const addRoll = (roll: RollResult, notice = '') => {
     setRollHistory((prev) => [roll, ...prev].slice(0, 50));
     setLatestRoll(roll);
-    setCritNotice(notice);
+    setRollNotice(notice);
     setRollProblem(null);
     submitRoll({
       ...roll,
@@ -440,6 +481,14 @@ export function useCharacterSheet(
     addD20Roll((mode) => rollSavingThrow(throwName, parseModifier(modifier), mode));
   };
 
+  const handleRollDeathSave = () => {
+    if (lifeState(character) !== 'dying') return;
+    // Nothing is added to the die, so the total is the die that counted.
+    const { total } = addD20Roll(rollDeathSave);
+    setRollNotice(deathSaveOutcome(character, total));
+    applyPlayChange((c) => applyDeathSave(c, total), 'death save', { notice: '' });
+  };
+
   const handleRollSkillCheck = (skillName: string, modifier: string) => {
     addD20Roll((mode) => rollSkillCheck(skillName, parseModifier(modifier), mode));
   };
@@ -451,7 +500,7 @@ export function useCharacterSheet(
     const { natural } = addD20Roll((mode) => rollAttack(weaponName, reading.bonus, mode));
     const crit = afterToHit(critSwitches, key, weaponName, natural);
     setCritSwitches(crit.switches);
-    setCritNotice(crit.notice);
+    setRollNotice(crit.notice);
   };
 
   const handleRollDamage = (
@@ -500,7 +549,7 @@ export function useCharacterSheet(
     const roll = rollDamage(featureName, option.dice, undefined, critSwitches.has(key));
     if (!roll) return;
     addRoll(roll);
-    applyPlayChange((c) => changeSpellSlot(c, option.slotKey, 1));
+    applyPlayChange((c) => changeSpellSlot(c, option.slotKey, 1), `${featureName} slot`);
   };
 
   const handleToggleCrit = (key: string) => setCritSwitches((prev) => toggleCrit(prev, key));
@@ -513,29 +562,65 @@ export function useCharacterSheet(
   };
 
   // HP handlers
-  const applyHpAmount = (change: typeof applyDamage) => {
+  const applyHpAmount = (change: typeof applyDamage, label: string, crit = false) => {
     const amount = parseInt(hpAdjustAmount) || 0;
     if (amount <= 0) return;
-    applyPlayChange((c) => change(c, amount));
+    applyPlayChange((c) => change(c, amount, crit), `${amount} ${label}`);
     setHpAdjustAmount('');
+    setDamageIsCrit(false);
   };
-  const handleApplyHealing = () => applyHpAmount(applyHealing);
-  const handleApplyDamage = () => applyHpAmount(applyDamage);
+  const handleApplyHealing = () => applyHpAmount(applyHealing, 'healing');
+  const handleApplyDamage = () => {
+    const crit = damageIsCrit && lifeState(character) !== 'up';
+    applyHpAmount(applyDamage, crit ? 'crit damage' : 'damage', crit);
+  };
+  const damageCrit =
+    lifeState(character) === 'up'
+      ? undefined
+      : { on: damageIsCrit, toggle: () => setDamageIsCrit((prev) => !prev) };
 
-  const handleSetTempHp = (value: string) => applyPlayChange((c) => setTempHp(c, parseInt(value)));
+  const handleSetTempHp = (value: string) =>
+    applyPlayChange((c) => setTempHp(c, parseInt(value)), 'temporary HP', { joinKey: 'temp' });
+  const handleStartTempHp = () => setUndoList(sealNewest);
+
+  // Status handlers
+  const handleSetDeathSaves = (successes: number, failures: number) =>
+    applyPlayChange((c) => setDeathSaves(c, successes, failures), 'death save');
+  const handleSetStable = (stable: boolean) =>
+    applyPlayChange((c) => setStable(c, stable), stable ? 'stable' : 'not stable');
+  const handleNotDead = () => applyPlayChange(reviveToDying, 'not dead');
+
+  const handleToggleCondition = (key: string) => {
+    const name = CONDITIONS.find((condition) => condition.key === key)?.name ?? key;
+    const notice = `${name} ${character.conditions?.includes(key) ? 'off' : 'on'}`;
+    applyPlayChange((c) => toggleCondition(c, key), null, { notice });
+  };
+  const handleSetExhaustion = (level: number) =>
+    applyPlayChange((c) => setExhaustion(c, level), null, { notice: `Exhaustion ${level}` });
+  const handleToggleInspiration = () =>
+    applyPlayChange(toggleInspiration, null, {
+      notice: `Inspiration ${character.inspiration ? 'off' : 'on'}`,
+    });
 
   const handleLongRest = () => {
-    const confirmed = window.confirm(
+    const question = [
       'Take a long rest? This restores hit points, hit dice, spell slots and sorcery points, and removes temporary HP.',
-    );
-    if (confirmed) applyPlayChange(longRest);
+      ...(character.exhaustion ? ['It also lowers exhaustion by one level.'] : []),
+      ...(lifeState(character) === 'up'
+        ? []
+        : [`It ends the ${lifeState(character)} state and clears death saves.`]),
+    ];
+    if (window.confirm(question.join(' '))) applyPlayChange(longRest, 'long rest');
   };
 
   const handleSpellSlotChange = (key: string, delta: number) =>
-    applyPlayChange((c) => changeSpellSlot(c, key, delta));
+    applyPlayChange(
+      (c) => changeSpellSlot(c, key, delta),
+      key === 'warlock' ? 'pact slot' : `${SPELL_LEVEL_LABELS[Number(key) - 1]}-level slot`,
+    );
 
   const handleSorceryPointChange = (delta: number) =>
-    applyPlayChange((c) => changeSorceryPoints(c, delta));
+    applyPlayChange((c) => changeSorceryPoints(c, delta), 'sorcery point');
 
   const handleSpendHitDie = (dieSides: number) => {
     const group = getHitDiceGroups(character).find((g) => g.dieSides === dieSides);
@@ -543,7 +628,7 @@ export function useCharacterSheet(
     const result = rollHealing('Hit Die', `1d${dieSides}`, abilityModifiers.constitution);
     if (!result) return;
     addRoll(result);
-    applyPlayChange((c) => spendHitDie(c, dieSides, result.total));
+    applyPlayChange((c) => spendHitDie(c, dieSides, result.total), `hit die (d${dieSides})`);
   };
 
   // Export / import
@@ -576,7 +661,12 @@ export function useCharacterSheet(
   };
 
   const saveEditing = () => {
-    setCharacter(syncInitiative);
+    const edited = settleLifeState(syncInitiative(character));
+    setCharacter(edited);
+    if (beforeEdit) {
+      if (editsBreakUndo(beforeEdit, edited)) setUndoList([]);
+      announce(lifeNotice(beforeEdit, edited));
+    }
     setBeforeEdit(null);
   };
 
@@ -608,6 +698,8 @@ export function useCharacterSheet(
         const parsed = parseCharacter(JSON.parse(e.target?.result as string));
         if (!parsed.ok) throw new Error(parsed.reason);
         setCharacter(normalizeCharacterData(parsed.character));
+        setUndoList([]);
+        setDamageIsCrit(false);
         setRollProblem(null);
         setRollMode('normal');
         setCritSwitches(NO_CRITS);
@@ -644,7 +736,10 @@ export function useCharacterSheet(
     rollMode,
     setRollMode,
     critSwitches,
-    critNotice,
+    rollNotice,
+    statusNotice,
+    undoLabel: undoList[0]?.label,
+    damageCrit,
     handleToggleCrit,
     latestRoll,
     dismissLatestRoll,
@@ -693,6 +788,15 @@ export function useCharacterSheet(
     handleApplyHealing,
     handleApplyDamage,
     handleSetTempHp,
+    handleStartTempHp,
+    handleUndo,
+    handleRollDeathSave,
+    handleSetDeathSaves,
+    handleSetStable,
+    handleNotDead,
+    handleToggleCondition,
+    handleSetExhaustion,
+    handleToggleInspiration,
     handleLongRest,
     handleSpendHitDie,
     handleSpellSlotChange,

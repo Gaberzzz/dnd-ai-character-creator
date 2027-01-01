@@ -8,6 +8,7 @@ import {
   rollSkillCheck,
   rollAttack,
   rollDamage,
+  rollDeathSave,
   rollHealing,
 } from '~/utils/diceRoller';
 import type { RollResult } from '~/utils/diceRoller';
@@ -354,5 +355,25 @@ describe('results that must stay the same', () => {
       breakdown: '[4 + 4] + 3 = 11',
     });
     expect(outcome(rollCustomFormula('d20'))).toMatchObject({ total: 11, breakdown: '[11] = 11' });
+  });
+});
+
+describe('rollDeathSave', () => {
+  it.each([
+    ['normal', [15], '15 + 0 = 15'],
+    ['normal', [20], '20 + 0 = 20 (natural 20)'],
+    ['normal', [1], '1 + 0 = 1 (natural 1)'],
+    ['advantage', [9, 15], '15 + 0 = 15 (advantage: 15 over 9)'],
+    ['disadvantage', [9, 15], '9 + 0 = 9 (disadvantage: 9 over 15)'],
+  ] as const)('rolls with %s and %j', (mode, dice, breakdown) => {
+    fixDice([...dice], [20, 20]);
+    const roll = rollDeathSave(mode);
+    expect(roll).toMatchObject({
+      type: 'saving-throw',
+      name: 'Death Save',
+      modifier: 0,
+      breakdown,
+      rolls: dice,
+    });
   });
 });

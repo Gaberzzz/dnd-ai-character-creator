@@ -1,5 +1,7 @@
 import type { CharacterData } from '~/types/character';
 import { migrateCharacterData } from '~/utils/characterMigration';
+import { CONDITIONS, MAX_EXHAUSTION } from '~/utils/conditions';
+import { settleLifeState } from '~/utils/lifeState';
 
 /**
  * Keeps the last open character in the browser, so that a reload doesn't lose it. Nothing here
@@ -29,6 +31,27 @@ const namedList = (v: unknown) =>
     ? v.filter(isObject).map((x) => (typeof x.name === 'string' ? x : { ...x, name: '' }))
     : [];
 
+const isCount = (v: unknown, min: number, max: number) =>
+  Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
+
+const isDeathSaves = (v: unknown) =>
+  isObject(v) &&
+  isCount(v.successes, 0, 3) &&
+  isCount(v.failures, 0, 3) &&
+  (v.outright === true || (v.outright === undefined && !!(v.successes || v.failures)));
+
+/** Removes status that can't be right. What is good stays exactly as it was. */
+function cleanStatus(c: Record<string, unknown>) {
+  if (!isDeathSaves(c.deathSaves)) delete c.deathSaves;
+  if (!isCount(c.exhaustion, 1, MAX_EXHAUSTION)) delete c.exhaustion;
+  if (c.inspiration !== true) delete c.inspiration;
+  const conditions = (Array.isArray(c.conditions) ? c.conditions : []).filter(
+    (key, i, all) => CONDITIONS.some((x) => x.key === key) && all.indexOf(key) === i,
+  );
+  if (conditions.length > 0) c.conditions = conditions;
+  else delete c.conditions;
+}
+
 /** Checks a character from storage or a file, and fills in the lists the sheet relies on. */
 export function parseCharacter(input: unknown): ParseResult {
   if (!isObject(input)) return { ok: false, reason: 'Invalid character data' };
@@ -48,7 +71,8 @@ export function parseCharacter(input: unknown): ParseResult {
   };
   // Left as it is when it is good: a file must come back exactly as it was exported.
   if (typeof filled.playStyle !== 'string' || !filled.playStyle.trim()) delete filled.playStyle;
-  return { ok: true, character: migrateCharacterData(filled) };
+  cleanStatus(filled);
+  return { ok: true, character: settleLifeState(migrateCharacterData(filled)) };
 }
 
 export function readLastCharacter(getStorage: GetStorage): StoredCharacter {

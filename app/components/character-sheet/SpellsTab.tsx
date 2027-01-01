@@ -309,7 +309,7 @@ export default function SpellsTab({
         ) : (
           // Display mode: grouped by level
           sortedLevels.map((lvl) => (
-            <div key={lvl} id={`spells-${lvl}`} className="scroll-mt-32">
+            <div key={lvl} id={`spells-${lvl}`} className="scroll-mt-56">
               <div className={`flex items-center gap-2 mb-2`}>
                 <div className={`flex-1 h-px bg-gray-600`} />
                 <span className={`text-xs font-semibold uppercase tracking-wide ${labelText}`}>
