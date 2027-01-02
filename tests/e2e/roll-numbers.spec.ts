@@ -149,7 +149,7 @@ for (const [device, size] of Object.entries(WIDTHS)) {
 
       await use('2nd');
       await open(page, 'Spells');
-      await expect(page.getByText('1/2', { exact: true })).toBeVisible();
+      await expect(page.getByText('1 of 2 left', { exact: true })).toBeVisible();
 
       await open(page, 'Actions');
       await use('2nd');

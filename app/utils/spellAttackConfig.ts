@@ -70,7 +70,7 @@ export const OFFENSIVE_SPELLS: Record<string, SpellAttackConfig> = {
     name: 'Thunderwave',
     attackType: 'save',
     damageDice: '2d8',
-    saveType: 'STR',
+    saveType: 'CON',
   },
 
   // Cantrips - Saving Throw
@@ -266,8 +266,8 @@ export const HEALING_SPELLS: Record<string, HealingSpellConfig> = {
   },
   regenerate: {
     name: 'Regenerate',
-    healingDice: '4',
-    appliesAbilityModifier: false, // Fixed 4 HP at start of turn
+    healingDice: '4d8 + 15',
+    appliesAbilityModifier: false,
   },
   'mass healing word': {
     name: 'Mass Healing Word',
@@ -279,60 +279,12 @@ export const HEALING_SPELLS: Record<string, HealingSpellConfig> = {
     healingDice: '70',
     appliesAbilityModifier: false, // Fixed amount
   },
+  'mass heal': {
+    name: 'Mass Heal',
+    healingDice: '700',
+    appliesAbilityModifier: false, // Fixed amount, to divide
+  },
 };
-
-/**
- * Detect if a spell is a healing spell by parsing the description
- * Looks for common healing keywords and patterns
- */
-export function detectHealingSpell(
-  spellName: string,
-  description?: string,
-): { isHealing: boolean; appliesModifier: boolean } {
-  const normalizedName = spellName.toLowerCase().trim();
-
-  // Check hardcoded healing spells first
-  const healingConfig = HEALING_SPELLS[normalizedName];
-  if (healingConfig) {
-    return {
-      isHealing: true,
-      appliesModifier: healingConfig.appliesAbilityModifier,
-    };
-  }
-
-  // Auto-detect from description with keywords
-  if (description) {
-    const lowerDesc = description.toLowerCase();
-
-    // Keywords that indicate healing without ability modifier
-    const noModifierKeywords = [
-      'regenerate',
-      'restore',
-      'cure disease',
-      'lesser restoration',
-      'greater restoration',
-      'remove',
-      'cleanse',
-    ];
-    if (noModifierKeywords.some((keyword) => lowerDesc.includes(keyword))) {
-      return { isHealing: true, appliesModifier: false };
-    }
-
-    // Keywords that indicate healing WITH ability modifier
-    const modifierKeywords = [
-      'gain.*hit points',
-      'restore.*hit points',
-      'heal',
-      'regain.*hit points',
-      'recover.*hit point',
-    ];
-    if (modifierKeywords.some((keyword) => new RegExp(keyword, 'i').test(lowerDesc))) {
-      return { isHealing: true, appliesModifier: true };
-    }
-  }
-
-  return { isHealing: false, appliesModifier: false };
-}
 
 /**
  * Get healing configuration for a spell
@@ -342,23 +294,24 @@ export function getHealingSpell(spellName: string): HealingSpellConfig | null {
   return HEALING_SPELLS[normalizedName] || null;
 }
 
+const HEALS_WITH_MODIFIER =
+  /\bregains? (?:a number of )?hit points equal to (\d+d\d+)(\s*\+\s*your spellcasting ability modifier)?/i;
+const HEALS_AMOUNT = /\bregains? (\d+d\d+(?:\s*\+\s*\d+)?|\d+) hit points?\b/i;
+
 /**
- * Extract healing formula from spell description using pattern matching
- * Looks for patterns like "1d4", "2d8+WIS", etc.
+ * How much a spell heals: from the list, or from the two ways that descriptions state it. Null when
+ * it isn't known, because other dice in the description can mean anything.
  */
-export function extractHealingFormulaFromDescription(description?: string): string | null {
-  if (!description) return null;
-
-  // Match patterns like "1d4", "2d8+3", "1d4+WIS modifier", etc.
-  const match = description.match(
-    /(\d+)d(\d+)(?:\s*\+\s*(?:your\s+)?(\w+(?:\s+modifier)?|Wisdom(?:\s+modifier)?|Intelligence(?:\s+modifier)?|Charisma(?:\s+modifier)?))?/i,
-  );
-
-  if (match) {
-    const diceCount = match[1];
-    const diceSides = match[2];
-    return `${diceCount}d${diceSides}`;
+export function readHealing(
+  spellName: string,
+  description?: string,
+): Omit<HealingSpellConfig, 'name'> | null {
+  const known = getHealingSpell(spellName);
+  if (known) return known.healingDice === '0' ? null : known;
+  const withModifier = description?.match(HEALS_WITH_MODIFIER);
+  if (withModifier) {
+    return { healingDice: withModifier[1], appliesAbilityModifier: !!withModifier[2] };
   }
-
-  return null;
+  const amount = description?.match(HEALS_AMOUNT);
+  return amount ? { healingDice: amount[1], appliesAbilityModifier: false } : null;
 }

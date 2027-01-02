@@ -18,7 +18,7 @@ export interface DamageAmount {
   notes: string[];
 }
 
-const DAMAGE_TYPES = new Set([
+export const DAMAGE_TYPES = new Set([
   'acid',
   'bludgeoning',
   'cold',

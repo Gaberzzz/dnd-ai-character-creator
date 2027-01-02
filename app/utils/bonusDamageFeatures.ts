@@ -8,10 +8,10 @@ import { readAttackBonus } from '~/utils/attacks';
 import {
   calculateSpellSlots,
   normalizeCharacterData,
+  slotsLeft,
   SPELL_LEVEL_LABELS,
 } from '~/utils/characterUtils';
 import { firstDieSides } from '~/utils/damageFormula';
-import { slotsLeft } from '~/utils/playChanges';
 import { OFFENSIVE_SPELLS } from '~/utils/spellAttackConfig';
 import { findWeapon, type WeaponKind } from '~/utils/weapons';
 

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { CharacterData } from '~/types/character';
+import { endConcentration, resolveSave } from '~/utils/concentration';
 import { applyDeathSave, reviveToDying, setDeathSaves, setStable } from '~/utils/lifeState';
 import {
   applyDamage,
   applyHealing,
+  castSpell,
   changeSorceryPoints,
   changeSpellSlot,
   longRest,
@@ -30,6 +32,9 @@ const down = (successes = 0, failures = 0) =>
     temporaryHitPoints: '0',
     ...(successes + failures > 0 && { deathSaves: { successes, failures } }),
   });
+const holding = (saves?: number[]) =>
+  caster({ concentratingOn: { spell: 'Fly', level: 3, ...(saves && { saves }) } });
+const bless = { ...sampleCaster.spells[0], name: 'Bless', level: '1', concentration: true };
 const record = (before: CharacterData, change: Change, list: UndoEntry[] = [], key?: string) =>
   recordChange(list, 'change', before, change(before), key);
 
@@ -53,6 +58,14 @@ describe('undoing one change', () => {
     ['a pact slot', caster(), (c) => changeSpellSlot(c, 'warlock', 1)],
     ['a sorcery point', caster(), (c) => changeSorceryPoints(c, 1)],
     ['a hit die', caster(), (c) => spendHitDie(c, 6, 4)],
+    ['a cast', caster(), (c) => castSpell(c, bless, { kind: 'slot', key: '1' })],
+    ['a cast that ends another', holding([5]), (c) => castSpell(c, bless, { kind: 'free' })],
+    ['a hit while concentrating', holding([5]), (c) => applyDamage(c, 7)],
+    ['a hit to 0 while concentrating', holding([5]), (c) => applyDamage(c, 60)],
+    ['a save that was passed', holding([5, 30]), (c) => resolveSave(c, true)],
+    ['a save that was failed', holding([5, 30]), (c) => resolveSave(c, false)],
+    ['ending concentration', holding(), endConcentration],
+    ['a long rest while concentrating', holding([5]), longRest],
     [
       'a long rest',
       { ...down(1, 2), exhaustion: 1, usedSpellSlots: { '1': 2 }, spentHitDice: { '6': 1 } },

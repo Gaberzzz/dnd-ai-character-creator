@@ -1,5 +1,6 @@
 import type { CharacterData, Feature } from '~/types/character';
 import {
+  calculateTotalLevel,
   calculateModifier,
   calculateSpellSlots,
   getHitDiceGroups,
@@ -8,6 +9,7 @@ import {
 import { formatSigned, initiativeOf } from '~/utils/characterDerive';
 import { MAX_PLAY_STYLE_LENGTH, PLAY_STYLE_FIELD, type PdfFields } from '~/utils/pdfLink';
 import { getSpellAttackType } from '~/utils/spellAttackConfig';
+import { cantripDamage } from '~/utils/spellGrowth';
 
 // The field names below are the PDFs' own, odd spaces, typos and jumbled numbers included. The
 // numbers follow no order on the page, so each table lists fields by where they are printed.
@@ -80,6 +82,12 @@ const spellLevel = (spell: Spell): number | null => {
   return /cantrip/i.test(spell.level ?? '') ? 0 : null;
 };
 
+/** A cantrip with its damage at the character's level, as on the sheet. */
+const atCharacterLevel = (character: CharacterData, cantrip: Spell): Spell => ({
+  ...cantrip,
+  damage: cantripDamage(cantrip, calculateTotalLevel(character)).damage,
+});
+
 /** Every named spell with its level, lowest first and unknown levels last. */
 const spellsInOrder = (character: CharacterData): Array<{ spell: Spell; level: number | null }> =>
   [
@@ -87,6 +95,10 @@ const spellsInOrder = (character: CharacterData): Array<{ spell: Spell; level: n
     ...(character.spells ?? []).map((spell) => ({ spell, level: spellLevel(spell) })),
   ]
     .filter(({ spell }) => spell.name?.trim())
+    .map(({ spell, level }) => ({
+      spell: level === 0 ? atCharacterLevel(character, spell) : spell,
+      level,
+    }))
     .sort((a, b) => (a.level ?? 10) - (b.level ?? 10));
 
 /** Total and used slots for spell levels 1-9. The sheets have no separate place for Pact Magic. */
@@ -192,7 +204,8 @@ const damageCantripRows = (character: CharacterData): AttackRow[] =>
         spell.damage &&
         !character.attacks.some((a) => a.name.toLowerCase() === spell.name.toLowerCase()),
     )
-    .map((spell) => {
+    .map((cantrip) => {
+      const spell = atCharacterLevel(character, cantrip);
       const save = saveAbility(spell);
       const type = spell.attackType ?? (save ? 'save' : 'attack');
       const range = shortRange(spell.range);

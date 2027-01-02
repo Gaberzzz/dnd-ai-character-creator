@@ -87,7 +87,7 @@ export default function CharacterSheetHeader({
         <button
           onClick={handleLongRest}
           className={`${btnSecondary} flex-shrink-0 whitespace-nowrap`}
-          title="Long Rest: restore HP, hit dice, spell slots and sorcery points, remove temp HP, and lower exhaustion by one"
+          title="Long Rest: restore HP, hit dice, spell slots and sorcery points, remove temp HP, end concentration, and lower exhaustion by one"
         >
           <Moon size={16} className="inline mr-1" />
           Long Rest

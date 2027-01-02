@@ -27,9 +27,17 @@ export function withDeathSaves(c: CharacterData, marks: DeathSaves): CharacterDa
   return next;
 }
 
-/** Above 0 hit points there are no death saves. Old ones would come back at the next 0. */
+/**
+ * Above 0 hit points there are no death saves: old ones would come back at the next 0. At 0 there
+ * is no concentration.
+ */
 export function settleLifeState(c: CharacterData): CharacterData {
-  return c.deathSaves && lifeState(c) === 'up' ? withDeathSaves(c, NO_MARKS) : c;
+  const up = lifeState(c) === 'up';
+  if (up) return c.deathSaves ? withDeathSaves(c, NO_MARKS) : c;
+  if (!c.concentratingOn) return c;
+  const next = { ...c };
+  delete next.concentratingOn;
+  return next;
 }
 
 const clampMark = (n: number) => Math.max(0, Math.min(3, n));

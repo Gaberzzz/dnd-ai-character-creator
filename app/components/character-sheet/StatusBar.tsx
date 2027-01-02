@@ -1,9 +1,12 @@
 import { useState, type ReactNode } from 'react';
-import { HeartCrack, HeartPulse, Skull, Star, Undo2 } from 'lucide-react';
+import { Brain, HeartCrack, HeartPulse, Skull, Star, Undo2 } from 'lucide-react';
+import ConcentrationPanel from '~/components/character-sheet/ConcentrationPanel';
 import ConditionsPanel from '~/components/character-sheet/ConditionsPanel';
 import DeathSavesPanel from '~/components/character-sheet/DeathSavesPanel';
 import { useDismiss } from '~/hooks/useDismiss';
 import type { CharacterData } from '~/types/character';
+import { SPELL_LEVEL_LABELS } from '~/utils/characterUtils';
+import { concentrationBonus, concentrationDC, endingCondition } from '~/utils/concentration';
 import { activeStatus } from '~/utils/conditions';
 import { lifeState } from '~/utils/lifeState';
 import { bodyText, cardBg, divider, labelText } from '~/utils/theme';
@@ -17,12 +20,17 @@ interface StatusBarProps {
   onSetDeathSaves: (successes: number, failures: number) => void;
   onSetStable: (stable: boolean) => void;
   onNotDead: () => void;
+  onRollConcentrationSave: () => void;
+  onResolveSave: (passed: boolean) => void;
+  onEndConcentration: () => void;
   onToggleCondition: (key: string) => void;
   onSetExhaustion: (level: number) => void;
   onToggleInspiration: () => void;
   /** Shown under the status, or beside it on desktop. */
   children: ReactNode;
 }
+
+type Panel = 'saves' | 'concentration' | 'conditions';
 
 /** How many names fit beside the other buttons on a phone. */
 const NAMES_SHOWN = 2;
@@ -59,19 +67,24 @@ export default function StatusBar({
   onSetDeathSaves,
   onSetStable,
   onNotDead,
+  onRollConcentrationSave,
+  onResolveSave,
+  onEndConcentration,
   onToggleCondition,
   onSetExhaustion,
   onToggleInspiration,
   children,
 }: StatusBarProps) {
-  const [open, setOpen] = useState<'saves' | 'conditions' | null>(null);
+  const [open, setOpen] = useState<Panel | null>(null);
   const close = () => setOpen(null);
   const ref = useDismiss<HTMLDivElement>(open !== null, close);
-  const flip = (panel: 'saves' | 'conditions') => setOpen(open === panel ? null : panel);
+  const flip = (panel: Panel) => setOpen(open === panel ? null : panel);
 
   const state = lifeState(character);
-  // Otherwise the panel would be open the next time the character drops.
+  const concentration = state === 'up' ? character.concentratingOn : undefined;
+  // Otherwise the panel would be open the next time the character drops or concentrates.
   if (open === 'saves' && state === 'up') close();
+  if (open === 'concentration' && !concentration) close();
 
   const { successes, failures, outright } = character.deathSaves ?? { successes: 0, failures: 0 };
   const reason = outright ? ': the damage left over reached the HP maximum' : '';
@@ -87,8 +100,62 @@ export default function StatusBar({
   }[state];
   const look = state === 'up' ? null : LOOK[state];
 
+  const [due, ...later] = concentration?.saves ?? [];
+  const dc = due && concentrationDC(due);
+  const ending = concentration ? endingCondition(character) : null;
+  const level = concentration?.level
+    ? `, ${SPELL_LEVEL_LABELS[concentration.level - 1]} level`
+    : '';
+  const spokenConcentration = [
+    `Concentrating on ${concentration?.spell}${level}`,
+    ...(dc
+      ? [`Save DC ${dc} due${later.length > 0 ? `, ${later.length} more after it` : ''}`]
+      : []),
+    ...(ending ? [`${ending} ends it`] : []),
+    'Change',
+  ].join('. ');
+  // Without a number to add, the panel says why and takes the result by hand.
+  const rollSave = () =>
+    concentrationBonus(character) === null ? setOpen('concentration') : onRollConcentrationSave();
+
   return (
     <div ref={ref} role="group" aria-label="Status" className="relative">
+      {concentration && (
+        <div className="flex gap-1.5 px-4 sm:px-6 py-1 border-b bg-indigo-950 border-indigo-400">
+          <button
+            onClick={() => flip('concentration')}
+            aria-expanded={open === 'concentration'}
+            aria-label={spokenConcentration}
+            className={`${plain} flex-1 min-w-0 px-2 py-0.5 flex items-center gap-2`}
+          >
+            <Brain className="w-4 h-4 flex-shrink-0 text-white max-[374px]:hidden" aria-hidden />
+            <span className="min-w-0 leading-tight">
+              <span className="text-sm font-bold text-white line-clamp-2 break-words">
+                Concentrating: {concentration.spell}
+              </span>
+              {ending && <span className={`block text-xs ${bodyText}`}>{ending} ends it</span>}
+            </span>
+          </button>
+          {dc && (
+            <button
+              onClick={rollSave}
+              aria-label={`Roll concentration save, DC ${dc}`}
+              className={`${box} flex-shrink-0 px-3 bg-orange-700 hover:bg-orange-600 border-orange-400 text-sm font-semibold text-white`}
+            >
+              Save DC {dc}
+            </button>
+          )}
+          {ending && (
+            <button
+              onClick={onEndConcentration}
+              aria-label={`End concentration on ${concentration.spell}`}
+              className={`${plain} flex-shrink-0 px-2 text-center text-sm font-semibold text-white`}
+            >
+              End
+            </button>
+          )}
+        </div>
+      )}
       {look && (
         <div className={`flex gap-1.5 px-4 sm:px-6 py-1 border-b ${look.row}`}>
           <button
@@ -183,6 +250,13 @@ export default function StatusBar({
               onSetDeathSaves={onSetDeathSaves}
               onSetStable={onSetStable}
               onNotDead={onNotDead}
+              onClose={close}
+            />
+          ) : open === 'concentration' ? (
+            <ConcentrationPanel
+              character={character}
+              onResolveSave={onResolveSave}
+              onEnd={onEndConcentration}
               onClose={close}
             />
           ) : (

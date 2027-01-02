@@ -57,6 +57,18 @@ describe('settleLifeState', () => {
   });
 });
 
+describe('settleLifeState and concentration', () => {
+  const concentratingOn = { spell: 'Bless', level: 1, saves: [5] };
+
+  it('ends it at 0 HP and keeps it above', () => {
+    for (const c of [at('0'), at('0', marks(3, 0)), at('0', marks(0, 3))]) {
+      expect(settleLifeState({ ...c, concentratingOn })).toStrictEqual(c);
+    }
+    const up = { ...at('3'), concentratingOn };
+    expect(settleLifeState(up)).toBe(up);
+  });
+});
+
 describe('applyDeathSave', () => {
   const dice = Array.from({ length: 20 }, (_, i) => i + 1);
 

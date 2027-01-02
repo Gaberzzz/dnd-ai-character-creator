@@ -121,6 +121,9 @@ export default function CharacterSheet({
             onSetDeathSaves={sheet.handleSetDeathSaves}
             onSetStable={sheet.handleSetStable}
             onNotDead={sheet.handleNotDead}
+            onRollConcentrationSave={sheet.handleRollConcentrationSave}
+            onResolveSave={sheet.handleResolveSave}
+            onEndConcentration={sheet.handleEndConcentration}
             onToggleCondition={sheet.handleToggleCondition}
             onSetExhaustion={sheet.handleSetExhaustion}
             onToggleInspiration={sheet.handleToggleInspiration}
@@ -224,6 +227,8 @@ export default function CharacterSheet({
                     handleRollAttack={sheet.handleRollAttack}
                     handleRollDamage={sheet.handleRollDamage}
                     handleRollHealing={sheet.handleRollHealing}
+                    handleCast={sheet.handleCast}
+                    lastCast={sheet.lastCast}
                     handleRollBonusDamage={sheet.handleRollBonusDamage}
                     handleRollSmite={sheet.handleRollSmite}
                     critSwitches={sheet.critSwitches}
@@ -240,6 +245,8 @@ export default function CharacterSheet({
                     handleRollAttack={sheet.handleRollAttack}
                     handleRollDamage={sheet.handleRollDamage}
                     handleRollHealing={sheet.handleRollHealing}
+                    handleCast={sheet.handleCast}
+                    lastCast={sheet.lastCast}
                     handleSpellSlotChange={sheet.handleSpellSlotChange}
                     handleSorceryPointChange={sheet.handleSorceryPointChange}
                     critSwitches={sheet.critSwitches}
